@@ -50,16 +50,21 @@ function run {
     if [[ "$(uname)" == "Darwin" ]]; then
         export OpenMP_ROOT=/opt/homebrew/opt/libomp
     fi
+    
+    build_dir="${CWD}/build/${BUILD_TYPE}"
 
-    if [[ $cmake_gen == 1 ]]; then
-        cmake ${fresh_build} -DCMAKE_BUILD_TYPE=${BUILD_TYPE} \
-            -DCMAKE_INSTALL_PREFIX=${CWD}/build/${BUILD_TYPE}/installed/usr \
-            -DSMR_BLAS_BACKEND=${SMR_BLAS_BACKEND} \
-            -DMKL_DIR="${MKL_DIR}" \
-            -B build/${BUILD_TYPE} -S . -G Ninja
+    if [[ $cmake_gen == 1 || ! -d "$build_dir" ]]; then
+    cmake ${fresh_build} \
+        -DCMAKE_BUILD_TYPE="${BUILD_TYPE}" \
+        -DCMAKE_INSTALL_PREFIX="${build_dir}/installed/usr" \
+        -DSMR_BLAS_BACKEND="${SMR_BLAS_BACKEND}" \
+        -DMKL_DIR="${MKL_DIR}" \
+        -B "$build_dir" \
+        -S . \
+        -G Ninja
     fi
 
-    cmake --build build/${BUILD_TYPE}
+    cmake --build "$build_dir"
 }
 
 

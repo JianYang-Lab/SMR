@@ -17,7 +17,7 @@ The release package is a single directory (folder name may vary) containing the 
     └── smr_mcp_server.py        # MCP server script
 ```
 
-In the configuration examples below, replace `<SMR_DIR>` with the actual absolute path to the release directory on your system (e.g., `/home/user/smr-1.4.2`).
+In the configuration examples below, replace `<SMR_DIR>` with the actual absolute path to the release directory on your system (e.g., `/home/user/smr-1.4.3`).
 
 > **Note:** The MCP server auto-detects the `smr` binary relative to its own location (`../smr`), so the folder name does not matter. You only need the absolute path for the AI client configuration.
 

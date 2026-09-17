@@ -50,8 +50,8 @@ def find_smr_binary() -> str:
            SMR/build/smr                  ← candidate
 
          Release package:
-           smr-1.4.2-linux-x86_64/mcp/smr_mcp_server.py
-           smr-1.4.2-linux-x86_64/smr     ← candidate (one level up)
+           smr-1.4.3-linux-x86_64/mcp/smr_mcp_server.py
+           smr-1.4.3-linux-x86_64/smr     ← candidate (one level up)
     """
     # 1. SMR_BIN environment variable
     env_bin = os.environ.get("SMR_BIN")

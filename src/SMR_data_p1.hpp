@@ -63,8 +63,6 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
           const char* prbname, char* fromprbname, char* toprbname, int prbWind, int fromprbkb, int toprbkb,
           bool prbwindFlag, char* genename, char* snplstName, char* snplst2exclde, int snpchr, char* snprs,
           char* fromsnprs, char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool smpwindFlag);
-void update_esifile(char* eqtlFileName, char* s_esiFileName);
-void update_epifile(char* eqtlFileName, char* s_epiFileName);
 
 }  // namespace SMRDATA
 

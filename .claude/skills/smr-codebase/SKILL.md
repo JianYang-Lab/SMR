@@ -53,6 +53,7 @@ SMR/
 │   ├── SMR_data_p1.cpp / .hpp     # BESD I/O, lookup, eQTL summary handling
 │   ├── data/besd/import.cpp / .h  # External summary import and BESD creation (make_besd, make_besd_byQfile, etc.)
 │   ├── data/besd/transform.cpp / .h # Existing BESD merge, subset and transform workflows
+│   ├── data/besd/update.cpp / .h  # EPI/ESI metadata reading, writing and in-place updates
 │   ├── bfile.cpp / .hpp           # PLINK bed/bim/fam I/O (bInfo), LD (ldInfo, ld_report, get_ld_layout)
 │   ├── SMR_plot.cpp / .hpp        # Plot data output / visualization support
 │   ├── mmap_read.cpp / .hpp       # Memory-mapped file wrapper (MappedFile)

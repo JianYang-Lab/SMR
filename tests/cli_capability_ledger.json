@@ -551,7 +551,11 @@
       "category": "heidi",
       "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "heidi_min_m_boundary_at_nsnp"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "heidi_min_m_above_max_all_na"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "heidi_min_m_legacy_heidi_boundary"}
+      ]
     },
     {
       "flag": "--make-besd",
@@ -1630,7 +1634,10 @@
       "category": "filter",
       "applicable_routes": ["multi_v1", "multi_v2"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "set_list_explicit_snp_sets"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "set_list_priority_over_gene_list_and_default_ld"}
+      ]
     },
     {
       "flag": "--set-wind",
@@ -2050,7 +2057,13 @@
       "category": "action",
       "applicable_routes": ["meta"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_default_nmecs_diagnostics"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_nmecs5_exact_correlated_meta"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_nmecs_pmecs_combination"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_cis_wind_changes_null_pool"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_extract_probe_filter"}
+      ]
     },
     {
       "flag": "--pmecs",
@@ -2288,7 +2301,11 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "nmecs_negative"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "nmecs_zero"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "nmecs_zero"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_nmecs5_exact_correlated_meta"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_nmecs_pmecs_combination"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_cis_wind_changes_null_pool"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_extract_probe_filter"}
       ]
     },
     {
@@ -2309,7 +2326,10 @@
       "category": "runtime",
       "applicable_routes": ["multi_v1", "multi_v2"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "enable_gwas_comments_smr_multi"},
+        {"ctest": "regression.remaining", "kind": "negative", "scenario": "enable_gwas_comments_without_flag_fails"}
+      ]
     },
     {
       "flag": "--esd-std",
@@ -2336,7 +2356,14 @@
       "category": "action",
       "applicable_routes": ["est_n"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "est_n_besd_flist_est_n_trans"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "est_n_extract_and_threshold_combination"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "est_n_two_besd_flist"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "est_n_single_besd_summary_trans"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "est_n_order_reversed_routes_to_combine"},
+        {"ctest": "regression.remaining", "kind": "negative", "scenario": "est_n_without_trans_routes_to_smr"}
+      ]
     },
     {
       "flag": "--opt-selection",
@@ -2344,7 +2371,11 @@
       "category": "heidi",
       "applicable_routes": ["plot_triple", "e2e", "smr", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "opt_selection_changes_target"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "opt_selection_without_heidi_off"},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "opt_selection_peqtl_candidate_filter"}
+      ]
     }
   ]
 }

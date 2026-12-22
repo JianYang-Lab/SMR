@@ -73,6 +73,14 @@ add_test(
 )
 set_tests_properties(regression.e2e PROPERTIES RUN_SERIAL TRUE)
 
+add_test(
+    NAME regression.remaining
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_remaining_regression.py
+            --smr $<TARGET_FILE:smr>
+            --work-dir ${CMAKE_CURRENT_BINARY_DIR}/output/regression.remaining
+)
+set_tests_properties(regression.remaining PROPERTIES RUN_SERIAL TRUE)
+
 add_executable(
     ld_layout_test
     ld_layout_test.cpp

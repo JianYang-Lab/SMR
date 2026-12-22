@@ -1388,12 +1388,16 @@ def run_suite(binary, reference, work_dir):
             rows = check_smr_rows(Path(cwd) / "out.smr")
             if not rows:
                 raise AssertionError("technical fixed: expected rows for non-technical probes")
+            if "Shown below is the technical eQTL and will be excluded from the analysis." not in (
+                result.stdout + result.stderr
+            ):
+                raise AssertionError("technical fixed: missing excluded technical eQTL diagnostic")
 
-        suite.known_bug_or_fixed(
-            f"technical_sparse_matched_known_bug_{backend}",
+        suite.positive(
+            f"technical_sparse_matched_{backend}",
             matched_tech,
             check_fixed_tech,
-            crash_markers=("Performing SMR analysis",),
+            compare_reference=False,
         )
 
     # smr --trans scenarios.

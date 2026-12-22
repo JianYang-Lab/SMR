@@ -808,8 +808,8 @@ bool test_fill_trans_smr_wk_ldinfo() {
 bool test_fill_smr_wk_dense_technical_filter() {
   bool ok = true;
   SMRDATA::eqtlInfo esdata = make_dense_fill_eqtl();
-  esdata._epi_start = {1600};
-  esdata._epi_end = {1400};
+  esdata._epi_start = {1150};
+  esdata._epi_end = {1350};
   SMRDATA::gwasData gdata = make_fill_gwas();
   SMRDATA::bInfo bdata = make_fill_binfo();
   SMRDATA::ldInfo ldinfo = make_fill_ldinfo();

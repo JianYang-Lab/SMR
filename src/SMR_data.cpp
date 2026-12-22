@@ -3071,7 +3071,7 @@ long fill_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, 
         if (snpchr == esdata->_epi_chr[i] && abs(esdata->_epi_bp[i] - snpbp) <= cis_itvl && gdata->seyz[j] + 9 > 1e-6) {
           if (esdata->_epi_start.size() > 0 && esdata->_epi_end.size() > 0)  // technical eQTLs should be removed
           {
-            if (esdata->_epi_end[i] == -9 || (snpbp > esdata->_epi_end[i] && snpbp < esdata->_epi_start[i])) {
+            if (esdata->_epi_end[i] == -9 || snpbp < esdata->_epi_start[i] || snpbp > esdata->_epi_end[i]) {
               smrwk->bxz.push_back(static_cast<double>(esdata->_bxz[i][j]));
               smrwk->sexz.push_back(static_cast<double>(esdata->_sexz[i][j]));
               smrwk->zxz.push_back(static_cast<double>(esdata->_bxz[i][j]) / static_cast<double>(esdata->_sexz[i][j]));
@@ -3138,7 +3138,7 @@ long fill_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, 
       if (snpchr == esdata->_epi_chr[i] && abs(esdata->_epi_bp[i] - snpbp) <= cis_itvl &&
           gdata->seyz[ge_rowid] + 9 > 1e-6) {
         if (esdata->_epi_start.size() > 0 && esdata->_epi_end.size() > 0) {
-          if (esdata->_epi_end[i] == -9 || (snpbp > esdata->_epi_end[i] && snpbp < esdata->_epi_start[i])) {
+          if (esdata->_epi_end[i] == -9 || snpbp < esdata->_epi_start[i] || snpbp > esdata->_epi_end[i]) {
             smrwk->bxz.push_back(static_cast<double>(esdata->_val[beta_start + j]));
             smrwk->sexz.push_back(static_cast<double>(esdata->_val[se_start + j]));
             smrwk->zxz.push_back(static_cast<double>(esdata->_val[beta_start + j]) /
@@ -3157,15 +3157,17 @@ long fill_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, 
             else smrwk->freq.push_back(esdata->_esi_freq[ge_rowid]);
           } else {
             printf("Shown below is the technical eQTL and will be excluded from the analysis.\n");
-            double z = (esdata->_bxz[i][j] / esdata->_sexz[i][j]);
+            const double beta_val = static_cast<double>(esdata->_val[beta_start + j]);
+            const double se_val = static_cast<double>(esdata->_val[se_start + j]);
+            double z = beta_val / se_val;
             double p = pchisq(z * z, 1);
-            std::string tmp = atos(esdata->_esi_rs[j]) + "\t" + atos(esdata->_esi_chr[j]) + "\t" +
-                              atos(esdata->_esi_bp[j]) + "\t" + atos(esdata->_esi_allele1[j]) + "\t" +
-                              atos(esdata->_esi_allele2[j]) + "\t" + atos(esdata->_esi_freq[j]) + "\t" +
+            std::string tmp = atos(esdata->_esi_rs[ge_rowid]) + "\t" + atos(esdata->_esi_chr[ge_rowid]) + "\t" +
+                              atos(esdata->_esi_bp[ge_rowid]) + "\t" + atos(esdata->_esi_allele1[ge_rowid]) + "\t" +
+                              atos(esdata->_esi_allele2[ge_rowid]) + "\t" + atos(esdata->_esi_freq[ge_rowid]) + "\t" +
                               atos(esdata->_epi_prbID[i]) + "\t" + atos(esdata->_epi_chr[i]) + "\t" +
                               atos(esdata->_epi_bp[i]) + "\t" + atos(esdata->_epi_gene[i]) + "\t" +
-                              atos(esdata->_epi_orien[i]) + "\t" + atos(esdata->_bxz[i][j]) + "\t" +
-                              atos(esdata->_sexz[i][j]) + "\t" + dtos(p) + "\n";
+                              atos(esdata->_epi_orien[i]) + "\t" + atos(beta_val) + "\t" + atos(se_val) + "\t" +
+                              dtos(p) + "\n";
 
             printf("%s\n", tmp.c_str());
           }
@@ -3220,7 +3222,7 @@ long fill_smr_wk_bounds(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK
         if (snpchr == esdata->_epi_chr[i] && snpbp >= lowerbp && snpbp <= upperbp && gdata->seyz[j] + 9 > 1e-6) {
           if (esdata->_epi_start.size() > 0 && esdata->_epi_end.size() > 0)  // technical eQTLs should be removed
           {
-            if (esdata->_epi_end[i] == -9 || (snpbp > esdata->_epi_end[i] && snpbp < esdata->_epi_start[i])) {
+            if (esdata->_epi_end[i] == -9 || snpbp < esdata->_epi_start[i] || snpbp > esdata->_epi_end[i]) {
               smrwk->bxz.push_back(esdata->_bxz[i][j]);
               smrwk->sexz.push_back(esdata->_sexz[i][j]);
               smrwk->zxz.push_back(esdata->_bxz[i][j] / esdata->_sexz[i][j]);
@@ -3287,7 +3289,7 @@ long fill_smr_wk_bounds(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK
       if (snpchr == esdata->_epi_chr[i] && snpbp >= lowerbp && snpbp <= upperbp &&
           gdata->seyz[ge_rowid] + 9 > 1e-6) {
         if (esdata->_epi_start.size() > 0 && esdata->_epi_end.size() > 0) {
-          if (esdata->_epi_end[i] == -9 || (snpbp > esdata->_epi_end[i] && snpbp < esdata->_epi_start[i])) {
+          if (esdata->_epi_end[i] == -9 || snpbp < esdata->_epi_start[i] || snpbp > esdata->_epi_end[i]) {
             smrwk->bxz.push_back(esdata->_val[beta_start + j]);
             smrwk->sexz.push_back(esdata->_val[se_start + j]);
             smrwk->zxz.push_back(esdata->_val[beta_start + j] / esdata->_val[se_start + j]);
@@ -3305,15 +3307,17 @@ long fill_smr_wk_bounds(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK
             else smrwk->freq.push_back(esdata->_esi_freq[ge_rowid]);
           } else {
             printf("Shown below is the technical eQTL and will be excluded from the analysis.\n");
-            double z = (esdata->_bxz[i][j] / esdata->_sexz[i][j]);
+            const double beta_val = static_cast<double>(esdata->_val[beta_start + j]);
+            const double se_val = static_cast<double>(esdata->_val[se_start + j]);
+            double z = beta_val / se_val;
             double p = pchisq(z * z, 1);
-            std::string tmp = atos(esdata->_esi_rs[j]) + "\t" + atos(esdata->_esi_chr[j]) + "\t" +
-                              atos(esdata->_esi_bp[j]) + "\t" + atos(esdata->_esi_allele1[j]) + "\t" +
-                              atos(esdata->_esi_allele2[j]) + "\t" + atos(esdata->_esi_freq[j]) + "\t" +
+            std::string tmp = atos(esdata->_esi_rs[ge_rowid]) + "\t" + atos(esdata->_esi_chr[ge_rowid]) + "\t" +
+                              atos(esdata->_esi_bp[ge_rowid]) + "\t" + atos(esdata->_esi_allele1[ge_rowid]) + "\t" +
+                              atos(esdata->_esi_allele2[ge_rowid]) + "\t" + atos(esdata->_esi_freq[ge_rowid]) + "\t" +
                               atos(esdata->_epi_prbID[i]) + "\t" + atos(esdata->_epi_chr[i]) + "\t" +
                               atos(esdata->_epi_bp[i]) + "\t" + atos(esdata->_epi_gene[i]) + "\t" +
-                              atos(esdata->_epi_orien[i]) + "\t" + atos(esdata->_bxz[i][j]) + "\t" +
-                              atos(esdata->_sexz[i][j]) + "\t" + dtos(p) + "\n";
+                              atos(esdata->_epi_orien[i]) + "\t" + atos(beta_val) + "\t" + atos(se_val) + "\t" +
+                              dtos(p) + "\n";
 
             printf("%s\n", tmp.c_str());
           }

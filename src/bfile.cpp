@@ -15,6 +15,7 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 
 #include <fmt/base.h>
@@ -370,8 +371,8 @@ void exclude_snp(bInfo* bdata, const std::string& snplistfile) {
 // pointer p tracks the first SNP not within the current window, moving monotonically:
 // for SNP i, ldnum_i = p - i - 1. Cost is O(n + total partners).
 int get_ld_layout(bInfo* bdata, int ldWind, std::vector<std::uint64_t>& cols) {
-  int n = 0, p = 0;
-  long window = ldWind * 1000;
+  int p = 0;
+  const std::int64_t window = static_cast<std::int64_t>(ldWind) * 1000;
   int maxldnum = 0;
   const int N = bdata->_include.size();
   cols.resize(N + 1);
@@ -384,18 +385,22 @@ int get_ld_layout(bInfo* bdata, int ldWind, std::vector<std::uint64_t>& cols) {
       const int snpp = bdata->_include[p];  // raw SNP index of the p-th included SNP
       const int chrp = bdata->_chr[snpp];
       const int bpp = bdata->_bp[snpp];
-      if (chrp != chri || bpp - bpi > window) break;
+      if (chrp != chri || static_cast<std::int64_t>(bpp) - bpi > window) break;
       p++;
     }
     int ldnum = p - i - 1;
     cols[i + 1] = cols[i] + ldnum;
     maxldnum = std::max(maxldnum, ldnum);
   }
-  // round (max ldnum + 1) up to the next power of two: 1 << (n+1)
-  ++maxldnum;
-  while ((maxldnum >>= 1) != 0) n++;
-  maxldnum = 1 << (n + 1);
-  return maxldnum;
+  if (maxldnum == 0) return 1;
+
+  // The ring needs maxldnum + 1 columns. Round up, including exact powers of two.
+  const std::uint64_t required = static_cast<std::uint64_t>(maxldnum) + 1;
+  std::uint64_t window_size = 1;
+  while (window_size < required) window_size <<= 1;
+  if (window_size > static_cast<std::uint64_t>(std::numeric_limits<int>::max()))
+    throw std::runtime_error("Error: LD window is too large to address.");
+  return static_cast<int>(window_size);
 }
 
 void mu_func(bInfo* bdata, int j, const std::vector<double>& fac) {

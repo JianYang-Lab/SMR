@@ -5,3 +5,14 @@ add_test(
             --work-dir ${CMAKE_CURRENT_BINARY_DIR}/output/regression.synthetic
 )
 set_tests_properties(regression.synthetic PROPERTIES RUN_SERIAL TRUE)
+
+add_executable(
+    ld_layout_test
+    ld_layout_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/bfile.cpp
+    ${CMAKE_SOURCE_DIR}/src/CommFunc.cpp
+    ${CMAKE_SOURCE_DIR}/src/StrFunc.cpp
+)
+target_include_directories(ld_layout_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(ld_layout_test PRIVATE Eigen3::Eigen fmt::fmt OpenMP::OpenMP_CXX)
+add_test(NAME unit.ld_layout COMMAND ld_layout_test)

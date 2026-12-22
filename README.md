@@ -63,7 +63,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Tests are registered when CMake finds a Python 3 interpreter (standard library only). The current 22 CTest tests cover:
+Tests are registered when CMake finds a Python 3 interpreter (standard library only). The current 24 CTest tests cover:
 
 - `regression.synthetic`, `regression.synthetic_n63`, `regression.synthetic_n65`: BESD/BLD creation and query, SMR/HEIDI, truncated-input diagnostics, and packed-BED tail boundaries.
 - `regression.mmap_dense`: equivalence of mmap and ordinary dense BESD readers for multi-SNP SMR.
@@ -81,6 +81,8 @@ Tests are registered when CMake finds a Python 3 interpreter (standard library o
 - `regression.readers`: GWAS/ESI/EPI/BESD/BLD/PLINK readers, legacy formats, mmap and malformed-input diagnostics.
 - `regression.imports`: all external text import formats, gzip streams, malformed inputs and independent BESD decoding.
 - `regression.bfile_options`: BLD creation with chromosome, SNP-window and extract/exclude filters.
+- `regression.qfile_output`: qfile conversion, BESD/text writers, null-probe/update-freq logs and output open/write failures.
+- `regression.optional_workflows`: trans-SMR, e2e SMR, `plot_newheidi` and `plot_triple` optional branches and diagnostics.
 - `unit.ld_layout`: direct LD window and `cols` layout unit tests.
 - `unit.smr_numeric`: direct SMR workspace, allele harmonization, LD pruning and numeric-helper tests.
 - `unit.utilities`: string matching, binary short reads, statistical boundaries, mmap failures and timer lifecycle.

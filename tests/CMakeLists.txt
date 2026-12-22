@@ -137,6 +137,22 @@ add_test(
 )
 set_tests_properties(regression.bfile_options PROPERTIES RUN_SERIAL TRUE)
 
+add_test(
+    NAME regression.qfile_output
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_qfile_output_regression.py
+            --smr $<TARGET_FILE:smr>
+            --work-dir ${CMAKE_CURRENT_BINARY_DIR}/output/regression.qfile_output
+)
+set_tests_properties(regression.qfile_output PROPERTIES RUN_SERIAL TRUE)
+
+add_test(
+    NAME regression.optional_workflows
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_optional_workflow_regression.py
+            --smr $<TARGET_FILE:smr>
+            --work-dir ${CMAKE_CURRENT_BINARY_DIR}/output/regression.optional_workflows
+)
+set_tests_properties(regression.optional_workflows PROPERTIES RUN_SERIAL TRUE)
+
 add_executable(
     ld_layout_test
     ld_layout_test.cpp

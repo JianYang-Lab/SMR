@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+build_dir=${1:-"${repo_dir}/build/Coverage"}
+jobs=${TEST_JOBS:-8}
+min_line=${SMR_COVERAGE_MIN_LINE:-95}
+min_branch=${SMR_COVERAGE_MIN_BRANCH:-0}
+report_only=${SMR_COVERAGE_REPORT_ONLY:-0}
+
+if ! command -v gcovr >/dev/null 2>&1; then
+    echo "gcovr is required to measure SMR coverage" >&2
+    exit 1
+fi
+
+cmake -S "${repo_dir}" -B "${build_dir}" -G Ninja \
+    -DCMAKE_BUILD_TYPE=Debug \
+    -DSMR_BLAS_BACKEND=none \
+    -DBUILD_WITH_MIMALLOC=OFF \
+    -DBUILD_TESTING=ON \
+    -DCMAKE_C_FLAGS="--coverage -O0 -g" \
+    -DCMAKE_CXX_FLAGS="--coverage -O0 -g" \
+    -DCMAKE_EXE_LINKER_FLAGS="--coverage"
+cmake --build "${build_dir}" --parallel "${jobs}"
+SMR_REFERENCE_BINARY= ctest --test-dir "${build_dir}" --output-on-failure
+
+mkdir -p "${build_dir}/coverage"
+gcovr_args=(
+    --root "${repo_dir}"
+    --object-directory "${build_dir}"
+    --filter "${repo_dir}/src/"
+    --print-summary
+    --txt "${build_dir}/coverage/coverage.txt"
+    --json-summary-pretty
+    --json-summary "${build_dir}/coverage/coverage.json"
+)
+if [[ "${report_only}" != "1" ]]; then
+    gcovr_args+=(--fail-under-line "${min_line}" --fail-under-branch "${min_branch}")
+fi
+gcovr "${gcovr_args[@]}"
+
+echo "Coverage report: ${build_dir}/coverage/coverage.txt"
+if [[ "${report_only}" == "1" ]]; then
+    echo "Report-only mode: line target ${min_line}%, branch target ${min_branch}% not enforced"
+fi

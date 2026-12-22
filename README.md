@@ -71,6 +71,20 @@ Tests are only registered when CMake finds a Python 3 interpreter (standard libr
 
 Set `SMR_REFERENCE_BINARY=/path/to/reference/smr` to make `run_regression.py` (used by the three `regression.synthetic*` tests) also run a pinned reference binary on the same inputs and require byte-identical output artifacts. The regression CTest tests are marked `RUN_SERIAL` and take a temporary/work directory under the build tree.
 
+## Coverage
+
+Coverage measurement requires `gcovr`. To build the first-party sources with GCC coverage instrumentation, run all CTest tests, and generate per-file text and JSON reports:
+
+```shell
+SMR_COVERAGE_REPORT_ONLY=1 bash tests/run_coverage.sh build/Coverage
+```
+
+Reports are written under `build/Coverage/coverage/`. The target for project-owned C++ under `src/` is 95% line coverage; `third_party/` is excluded. During coverage expansion, report-only mode records progress without enforcing the target. Omit it to enforce the floor (override `SMR_COVERAGE_MIN_LINE` or `SMR_COVERAGE_MIN_BRANCH` when needed):
+
+```shell
+bash tests/run_coverage.sh build/Coverage
+```
+
 ## Benchmarking
 
 `tests/run_benchmark.py` (Python standard library only) runs interleaved A/B benchmarks between two SMR binaries across seven scenarios (`make-besd`, `query-besd`, `combine-besd`, `make-bld`, `smr-bfile`, `smr-bld`, `smr-only`):

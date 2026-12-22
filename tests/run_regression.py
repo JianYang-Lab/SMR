@@ -551,7 +551,7 @@ def validate_truncated_dense(binary, dense_prefix, work_dir):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--smr", required=True, type=Path)
-    parser.add_argument("--reference", type=Path, default=os.environ.get("SMR_REFERENCE_BINARY"))
+    parser.add_argument("--reference", type=Path, default=os.environ.get("SMR_REFERENCE_BINARY") or None)
     parser.add_argument("--work-dir", required=True, type=Path)
     parser.add_argument("--seed", type=int, default=20261222)
     parser.add_argument("--individuals", type=int, default=64)

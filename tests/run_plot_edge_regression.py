@@ -10,7 +10,6 @@ diagnostic error handling in src/SMR.cpp.
 
 Known plot bugs intentionally not treated as failures:
   * plot modes ignore --heidi-off for the main eSMR/mSMR tests.
-  * plot_newheidi --heidi-off without --bfile is not exercised.
   * plot_triple truncates the last character of gene names for mSMR/e2m
     annotation lookup (the fixture includes both full and truncated names).
 
@@ -997,6 +996,16 @@ def run_suite(runner, fixtures):
                 "--gwas-summary", fixt["gwas"],
                 "--beqtl-summary", fixt["m_sparse"],
                 "--plot", "--probe", "M1", "--probe-wind", "200",
+                "--gene-list", fixt["genes"], "--out", "res",
+            ],
+            "please input Plink file by the flag --bfile",
+        ),
+        (
+            "plot_newheidi_heidi_off_missing_bfile",
+            [
+                "--gwas-summary", fixt["gwas"],
+                "--beqtl-summary", fixt["m_sparse"],
+                "--plot", "--heidi-off", "--probe", "M1", "--probe-wind", "200",
                 "--gene-list", fixt["genes"], "--out", "res",
             ],
             "please input Plink file by the flag --bfile",

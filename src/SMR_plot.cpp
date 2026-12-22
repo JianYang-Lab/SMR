@@ -1226,7 +1226,7 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
   setNbThreads(thread_num);
   if (prbname == nullptr) throw std::runtime_error("Error: please input probe to plot by the flag --probe.");
   if (!prbwindFlag) throw std::runtime_error("Error: please input probe window by the flag --probe-wind.");
-  if (!heidioffFlag && bFileName == nullptr)
+  if (bFileName == nullptr)
     throw std::runtime_error("Error: please input Plink file by the flag --bfile.");
   if (gwasFileName == nullptr)
     throw std::runtime_error("Error: please input GWAS summary data  by the flag --gwas-summary.");

@@ -2,6 +2,7 @@
 """Compare multi-SNP SMR on PLINK bfile and BLD LD backends."""
 
 import argparse
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -118,9 +119,16 @@ def main():
 
     pair("default", [])
     pair("heidi_off", ["--heidi-off"])
+
+    manifest = json.loads((generated / "manifest.json").read_text(encoding="utf-8"))
+    set_file = work_dir / "set.list"
+    snp_ids = [snp["id"] for snp in manifest["snp"][:12]]
+    probe_id = manifest["probe"][0]["probe_id"]
+    set_file.write_text(f"{probe_id} {' '.join(snp_ids)} END\n", encoding="utf-8")
+    pair("set_list", ["--set-list", str(set_file), "--ld-multi-snp", "1"], allow_empty=True)
     pair("sample_overlap", ["--sample-overlap", "--pmecs", "0.1", "--mmecs", "5"])
 
-    print("Multi-SMR bfile/BLD backend regression passed: default, HEIDI-off and sample-overlap.")
+    print("Multi-SMR bfile/BLD backend regression passed: default, HEIDI-off, set-list and sample-overlap.")
 
 
 if __name__ == "__main__":

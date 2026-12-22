@@ -1148,6 +1148,11 @@ static void smr_multipleSNP_core(
     if (perf_timer) perf_timer->elapsed("read ld esifile");
     ld_esi_man(&ldinfo, snplstName, snplst2exclde, chr, snprs, fromsnprs, tosnprs, snpWind, false, fromsnpkb, tosnpkb,
                nullptr);
+    bdata._chr = ldinfo._esi_chr;
+    bdata._bp = ldinfo._esi_bp;
+    for (int snp_index : ldinfo._esi_include) {
+      bdata._snp_name_map.emplace(ldinfo._esi_rs[snp_index], snp_index);
+    }
     if (ldinfo._esi_include.size() == 0) {
       printf("Error: no SNP included.\n");
       exit(EXIT_FAILURE);
@@ -1399,8 +1404,14 @@ static void smr_multipleSNP_core(
       double set_pval_gwas = -9;
       double set_pval_eqtl = -9;
       std::vector<std::string> snp4msmr;
-      int snp_count = smr_setbased_test(&bdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, p_smr, ld_top_multi,
-                                        set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr);
+      int snp_count;
+      if (bFileName) {
+        snp_count = smr_setbased_test(&bdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, p_smr, ld_top_multi,
+                                      set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr);
+      } else {
+        snp_count = smr_setbased_test(&ldinfo, bld, &esdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, p_smr,
+                                      ld_top_multi, set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr);
+      }
       if (snp_count == -9) continue;
 
       // output snp set list of MSMR test
@@ -1443,8 +1454,13 @@ static void smr_multipleSNP_core(
 
       if (!heidioffFlag && pxy_max < heidiskipthresh) {
         printf("Conducting HEIDI test...\n");
-        pdev =
-            heidi_test_new(&bdata, &smrwk, ld_top, threshold, m_hetero, nsnp, ld_min, opt_hetero, sampleoverlap, theta);
+        if (bFileName) {
+          pdev = heidi_test_new(&bdata, &smrwk, ld_top, threshold, m_hetero, nsnp, ld_min, opt_hetero, sampleoverlap,
+                                theta);
+        } else {
+          pdev = heidi_test_new(&ldinfo, bld, &smrwk, ld_top, threshold, m_hetero, nsnp, ld_min, opt_hetero,
+                                sampleoverlap, theta);
+        }
       } else {
         printf("skip HEIDI test for probe %s\n", probename.c_str());
       }
@@ -1452,7 +1468,7 @@ static void smr_multipleSNP_core(
       outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + topsnpname + '\t' +
                atos(esdata._esi_chr[out_raw_id]) + '\t' + atos(esdata._esi_bp[out_raw_id]) + '\t' +
                esdata._esi_allele1[out_raw_id] + '\t' + esdata._esi_allele2[out_raw_id] + '\t' +
-               atos(bdata._mu[bdata._include[out_raw_id]] / 2) + '\t';
+               atos(bFileName ? bdata._mu[bdata._include[out_raw_id]] / 2 : smrwk.freq[slct_maxid]) + '\t';
       outstr += atos(byz_max) + '\t' + atos(seyz_max) + '\t' + dtos(pyz_max) + '\t';
       outstr += atos(bxz_max) + '\t' + atos(sexz_max) + '\t' + dtos(pxz_max) + '\t';
       outstr += atos(bxy_max) + '\t' + atos(sexy_max) + '\t' + dtos(pxy_max) + '\t' + dtos(set_pval_smr) + '\t' +

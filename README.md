@@ -76,7 +76,7 @@ Tests are registered when CMake finds a Python 3 interpreter (standard library o
 - `regression.remaining`: HEIDI limits, SNP sets, MeCS, GWAS comments, effective-N estimation and target selection.
 - `regression.combine`: dense/sparse and legacy BESD combine writers, density branches, alleles, sample sizes and invalid inputs.
 - `regression.mcp`: stdio initialize/list/ping, execution-directory output discovery and plot tool argument spelling.
-- `regression.multi_backend`: bfile/BLD equivalence for default, HEIDI-off and sample-overlap multi-SNP SMR.
+- `regression.multi_backend`: bfile/BLD equivalence for default, HEIDI-off, set-list and sample-overlap multi-SNP SMR.
 - `unit.ld_layout`: direct LD window and `cols` layout unit tests.
 - `cli.capability_ledger.audit`: all 126 canonical flags, parser arity, dispatch order and ledger-linked scenarios.
 

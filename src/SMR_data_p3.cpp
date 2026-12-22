@@ -2276,6 +2276,7 @@ void combineBesd(char* eqtlsmaslstName, char* outFileName, bool save_dense_flag,
     }
   }
 
+  free_probelist(probeinfo);
   free_snplist(snpinfo);
 }
 

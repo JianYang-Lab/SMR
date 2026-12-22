@@ -302,6 +302,16 @@ def run_suite(binary, input_dir, output_dir):
     q_dense = besd_conversion("q_dense", "--qfile", input_dir / "eqtl.qfile", dense=True)
     esd_sparse = besd_conversion("esd_sparse", "--eqtl-flist", input_dir / "my.flist")
 
+    combine_list = output_dir / "combine.list"
+    combine_list.write_text(f"{q_sparse[0]}\n", encoding="utf-8")
+    combined_prefix = output_dir / "combined"
+    command("combined", ["--besd-flist", combine_list, "--out", combined_prefix])
+    for suffix in (".besd", ".esi", ".epi", ".summary"):
+        artifacts.add(str(combined_prefix.relative_to(output_dir)) + suffix)
+    combined_query = output_dir / "combined_query"
+    command("combined_query", ["--beqtl-summary", combined_prefix, "--query", "1", "--out", combined_query])
+    artifacts.add(str(combined_query.relative_to(output_dir)) + ".txt")
+
     bld_prefixes = {}
     for name, flag in (("bld_r", "--r"), ("bld_r2", "--r2")):
         prefix = output_dir / name
@@ -363,6 +373,7 @@ def run_suite(binary, input_dir, output_dir):
         "q_sparse": q_sparse,
         "q_dense": q_dense,
         "esd_sparse": esd_sparse,
+        "combined_query": combined_query.with_suffix(".txt"),
         "bld": bld_prefixes,
         "smr": smr_outputs,
     }
@@ -374,6 +385,8 @@ def validate_suite(input_dir, suite):
     dense, dense_rows = validate_besd(*suite["q_dense"], qfile_rows, expect_type=DENSE_FILE_TYPE_3)
     _, esd_rows = validate_besd(*suite["esd_sparse"], qfile_rows, expect_type=SPARSE_FILE_TYPE_3)
     compare_queries(sparse_rows, esd_rows, "qfile versus ESD")
+    _, combined_rows = read_table(suite["combined_query"])
+    compare_queries(sparse_rows, combined_rows, "qfile versus combined BESD")
     common = {(row["Probe"], row["SNP"]) for row in sparse_rows}
     dense_subset = [row for row in dense_rows if (row["Probe"], row["SNP"]) in common]
     compare_queries(sparse_rows, dense_subset, "sparse versus dense")

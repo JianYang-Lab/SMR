@@ -14,7 +14,7 @@ import time
 
 
 GENERATOR = Path(__file__).with_name("generate_synthetic.py")
-SCENARIOS = ("make-besd", "query-besd", "make-bld", "smr-bfile", "smr-bld", "smr-only")
+SCENARIOS = ("make-besd", "query-besd", "combine-besd", "make-bld", "smr-bfile", "smr-bld", "smr-only")
 
 
 def sha256(path):
@@ -96,6 +96,8 @@ def scenario_command(scenario, binary, input_dir, prepared_dir, output_prefix, t
         return [binary, "--qfile", input_dir / "eqtl.qfile", "--make-besd", "--out", output_prefix]
     if scenario == "query-besd":
         return [binary, "--beqtl-summary", prepared_dir / "eqtl_dense", "--query", "1e-5", "--out", output_prefix]
+    if scenario == "combine-besd":
+        return [binary, "--besd-flist", prepared_dir / "combine.list", "--out", output_prefix]
     if scenario == "make-bld":
         return [
             binary,
@@ -146,6 +148,8 @@ def artifact_paths(scenario, output_prefix):
         return [output_prefix.with_suffix(suffix) for suffix in (".besd", ".esi", ".epi")]
     if scenario == "query-besd":
         return [output_prefix.with_suffix(".txt")]
+    if scenario == "combine-besd":
+        return [output_prefix.with_suffix(suffix) for suffix in (".besd", ".esi", ".epi", ".summary")]
     if scenario == "make-bld":
         return [output_prefix.with_suffix(suffix) for suffix in (".bld", ".esi")]
     return [output_prefix.with_suffix(".smr")]
@@ -153,12 +157,14 @@ def artifact_paths(scenario, output_prefix):
 
 def prepare(binary, input_dir, prepared_dir, scenarios):
     prepared_dir.mkdir(parents=True, exist_ok=True)
-    if any(name in scenarios for name in ("query-besd", "smr-bfile", "smr-bld", "smr-only")):
+    if any(name in scenarios for name in ("query-besd", "combine-besd", "smr-bfile", "smr-bld", "smr-only")):
         for name, flag in (("eqtl_sparse", "--make-besd"), ("eqtl_dense", "--make-besd-dense")):
             run_setup(
                 [binary, "--qfile", input_dir / "eqtl.qfile", flag, "--out", prepared_dir / name],
                 prepared_dir / "logs" / f"{name}.log",
             )
+    if "combine-besd" in scenarios:
+        (prepared_dir / "combine.list").write_text(f"{prepared_dir / 'eqtl_sparse'}\n", encoding="utf-8")
     if "smr-bld" in scenarios:
         run_setup(
             [

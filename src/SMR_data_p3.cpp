@@ -2271,8 +2271,6 @@ void combineBesd(char* eqtlsmaslstName, char* outFileName, bool save_dense_flag,
     if (genouni)
       save_slct_besds_sbesd(outFileName, probeinfo, cis_itvl, trans_itvl, transThres, restThres, smasNames, addn);
     else {
-      if (sparsefnum == smasNames.size())
-        save_besds_sbesd(outFileName, snpinfo, probeinfo, esi_rs, esi_a1, esi_a2, smasNames, addn);
       save_slct_besds_sbesd(outFileName, probeinfo, esi_rs, esi_a1, esi_a2, cis_itvl, trans_itvl, transThres, restThres,
                             smasNames, addn);
     }

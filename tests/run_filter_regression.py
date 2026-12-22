@@ -25,10 +25,9 @@ Covered routes and intentional contract notes (no production workarounds):
   emits preceding same-chromosome entries strictly within ld-wind. The independent
   model below asserts those exact pairs and R values. --snp-chr is not passed to
   BLD query and one characterization case asserts that.
-* Pre-existing bug kept visible (also reported by the suite): epi_man accepts
-  --chr for --from-probe-kb/--to-probe-kb, but passes prbchr (0 when only --chr was
-  given) to extract_eqtl_prob, dropping every probe and exiting 1. Negative cases
-  assert that current failure on both dense and sparse query and on SMR.
+* --chr is an alias for chromosome selection in probe-kb intervals: the BP filter
+  uses --probe-chr when present and otherwise --chr. Dense/sparse query and SMR
+  positive cases verify the combined probe/SNP selection independently.
 * SNP/probe selector mutual exclusions in esi_man/epi_man/ld_esi_man are soft
   warnings with priority order; --chr conflicts with --probe-chr/--snp-chr in BESD
   query are soft warnings that disable --chr. Both are tested as exact priority
@@ -153,8 +152,8 @@ LEDGER_CASES_BY_FLAG = {
         ('query_dense_snp_kb_with_chr_also_filters_probes', 'positive'),
         ('bld_query_chr_4', 'positive'),
         ('smr_chr_1', 'positive'),
-        ('query_dense_neg_chr_with_from_probe_kb_bug', 'negative'),
-        ('smr_neg_chr_with_from_probe_kb_bug', 'negative'),
+        ('query_dense_chr_with_probe_kb', 'positive'),
+        ('smr_chr_with_probe_kb', 'positive'),
         ('smr_neg_chr_1_snp_chr_4_disjoint_no_data', 'negative'),
         ('parser_missing_value_chr', 'negative'),
     ],
@@ -258,7 +257,7 @@ LEDGER_CASES_BY_FLAG = {
         ('query_dense_priority_probe_kb_over_gene', 'positive'),
         ('query_dense_neg_probe_kb_missing_chr', 'negative'),
         ('query_dense_neg_probe_kb_missing_to', 'negative'),
-        ('query_dense_neg_chr_with_from_probe_kb_bug', 'negative'),
+        ('query_dense_chr_with_probe_kb', 'positive'),
         ('parser_negative_kb_from_probe_kb', 'negative'),
     ],
     '--to-probe-kb': [
@@ -266,7 +265,7 @@ LEDGER_CASES_BY_FLAG = {
         ('query_dense_probe_kb_reversed_swaps', 'positive'),
         ('query_dense_to_probe_kb_without_from_is_ignored', 'positive'),
         ('query_dense_neg_probe_kb_missing_chr', 'negative'),
-        ('query_dense_neg_chr_with_from_probe_kb_bug', 'negative'),
+        ('query_dense_chr_with_probe_kb', 'positive'),
         ('parser_negative_kb_to_probe_kb', 'negative'),
     ],
     '--target-snp': [
@@ -735,7 +734,9 @@ class FilterSuite:
             {item for item in arguments if isinstance(item, str) and item.startswith("--")},
         )
 
-    def positive(self, name, arguments, check, expect_files=None, stdout_has=(), stdout_lacks=()):
+    def positive(
+        self, name, arguments, check, expect_files=None, stdout_has=(), stdout_lacks=(), compare_reference=True
+    ):
         self.record_case(name, "positive", arguments)
         self.track(arguments)
         cand_dir, cand_result = self.run_one(self.binary, "candidate", name, arguments, expected_returncode=0)
@@ -751,7 +752,7 @@ class FilterSuite:
             if text in combined_stdout:
                 raise AssertionError(f"{name}: unexpected stdout/stderr text {text!r}")
 
-        if self.reference is not None:
+        if self.reference is not None and compare_reference:
             ref_dir, ref_result = self.run_one(self.reference, "reference", name, arguments, expected_returncode=0)
             check(ref_dir)
             ref_snapshot = snapshot_files(ref_dir)
@@ -1032,6 +1033,23 @@ class FilterSuite:
                     stdout_lacks=lacks,
                 )
 
+            self.positive(
+                f"query_{format_name}_chr_with_probe_kb",
+                [
+                    "--beqtl-summary", str(prefix), "--query", "1",
+                    "--chr", "1", "--from-probe-kb", "120", "--to-probe-kb", "160",
+                    "--out", "result",
+                ],
+                make_query_checker(
+                    data,
+                    {"PRB_A1", "PRB_A2", "PRB_A3"},
+                    s_chr(1),
+                    f"query_{format_name}_chr_with_probe_kb",
+                ),
+                expect_files={"result.txt"},
+                compare_reference=False,
+            )
+
             base = ["--beqtl-summary", str(prefix), "--query", "1"]
             negative_cases = [
                 ("from_snp_missing_to", ["--from-snp", "rsA1"], "ERROR: please specify the SNP name by --to-snp."),
@@ -1048,11 +1066,6 @@ class FilterSuite:
                 ("snp_wind_center_not_found", ["--snp-wind", "5", "--snp", "rsMISSING"], "ERROR: Can't find the SNP rsMISSING."),
                 ("extract_snp_empty_selection", ["--extract-snp", unknown_only_list], "Error: No SNP is retained for analysis."),
                 ("gene_alias_not_exact_match", ["--gene", "ALIASB"], "Error: No probe is retained for analysis."),
-                (
-                    "chr_with_from_probe_kb_bug",
-                    ["--chr", "1", "--from-probe-kb", "120", "--to-probe-kb", "160"],
-                    "Error: No probe is retained for analysis.",
-                ),
             ]
             for label, extra, diagnostic in negative_cases:
                 self.negative(
@@ -1441,6 +1454,29 @@ class FilterSuite:
         for label, extra, check, has, lacks in smr_cases:
             self.positive(f"smr_{label}", smr_args(extra), check, stdout_has=has, stdout_lacks=lacks)
 
+        range_probe_ids = {
+            probe["id"] for probe in oracle.epi
+            if probe["chr"] == 1 and 1_000_000 <= probe["bp"] <= 1_100_000
+        }
+        range_snp_ids = {snp["id"] for snp in oracle.esi if snp["chr"] == 1}
+        range_expected = oracle.expected_rows(
+            allowed_snp_ids=range_snp_ids,
+            probe_ids=range_probe_ids,
+        )
+        if not range_expected:
+            raise AssertionError("SMR --chr/probe-kb fixture unexpectedly has no expected rows")
+        self.positive(
+            "smr_chr_with_probe_kb",
+            smr_args(["--chr", "1", "--from-probe-kb", "1000", "--to-probe-kb", "1100"]),
+            make_smr_checker(
+                oracle,
+                range_expected,
+                "smr --chr with probe kb",
+                check_baseline_lines=baseline_lines,
+            ),
+            compare_reference=False,
+        )
+
         # MAF on the SMR route as well (independent of the exact-threshold make-bld test).
         low_maf_ids = set()
         for index, snp in enumerate(manifest["snp"]):
@@ -1602,11 +1638,6 @@ class FilterSuite:
             ("from_snp_missing_to", ["--from-snp", "rs1005"], "ERROR: please specify the SNP name by --to-snp."),
             ("from_probe_missing_to", ["--from-probe", "PROBE1"], "ERROR: Please identify the probe name by --to-probe."),
             ("from_snp_kb_missing_chr", ["--from-snp-kb", "1040", "--to-snp-kb", "1064"], "ERROR: please specify the chromosome by --snp-chr or --chr."),
-            (
-                "chr_with_from_probe_kb_bug",
-                ["--chr", "1", "--from-probe-kb", "1000", "--to-probe-kb", "1100"],
-                "Error: No probe is retained for analysis.",
-            ),
             (
                 "target_snp_conflicts_extract_target_snp_probe",
                 ["--target-snp", "rs1008", "--extract-target-snp-probe", target_list],
@@ -1787,7 +1818,6 @@ def main():
     print(f"Additional routed flags exercised: {', '.join(sorted(suite.covered_flags - REQUIRED_FLAGS))}.")
     print(
         "Documented pre-existing behaviors surfaced (not worked around in production):\n"
-        "  - --chr with --from-probe-kb/--to-probe-kb passes prbchr=0 to the bp filter and exits 'No probe is retained'.\n"
         "  - BESD --query does not receive --exclude-snp or --exclude-probe (current no-op asserted explicitly).\n"
         "  - BLD query filters LD anchors rather than pair endpoints; --snp-chr is not forwarded to BLD lookup.\n"
         "  - --snp-rm is only forwarded to BLD lookup (accepted without filtering on the SMR route).\n"

@@ -6073,7 +6073,8 @@ void epi_man(eqtlInfo* eqtlinfo, char* problstName, char* genelistName, int chr,
       fputs(logstr.c_str(), stdout);
       exit(1);
     }
-    extract_eqtl_prob(eqtlinfo, prbchr, fromprbkb, toprbkb);
+    if (prbchr != 0) extract_eqtl_prob(eqtlinfo, prbchr, fromprbkb, toprbkb);
+    else extract_eqtl_prob(eqtlinfo, chr, fromprbkb, toprbkb);
   } else if (genename != nullptr) {
     extract_prob_by_single_gene(eqtlinfo, genename);
   }

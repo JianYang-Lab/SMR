@@ -1177,8 +1177,8 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_snp_kb_with_chr_also_filters_probes"},
         {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_chr_4"},
         {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_chr_1"},
-        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_chr_with_from_probe_kb_bug"},
-        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_chr_with_from_probe_kb_bug"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_chr_with_probe_kb"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_chr_with_probe_kb"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_chr_1_snp_chr_4_disjoint_no_data"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_chr"}
       ]
@@ -1563,7 +1563,7 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_priority_probe_kb_over_gene"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_kb_missing_chr"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_kb_missing_to"},
-        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_chr_with_from_probe_kb_bug"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_chr_with_probe_kb"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_negative_kb_from_probe_kb"}
       ]
     },
@@ -1589,7 +1589,7 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_probe_kb_reversed_swaps"},
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_to_probe_kb_without_from_is_ignored"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_kb_missing_chr"},
-        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_chr_with_from_probe_kb_bug"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_chr_with_probe_kb"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_negative_kb_to_probe_kb"}
       ]
     },

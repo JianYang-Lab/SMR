@@ -5495,8 +5495,10 @@ void smr_heidi_trans_region_func(std::vector<SMRRLT>& smrrlts, char* outFileName
       }
     }
 
-    info4trans* sortptr = &snpinfo[0];
-    qsort(sortptr, snpinfo.size(), sizeof(info4trans), comp_i4tran);
+    if (!snpinfo.empty()) {
+      info4trans* sortptr = snpinfo.data();
+      qsort(sortptr, snpinfo.size(), sizeof(info4trans), comp_i4tran);
+    }
     std::vector<long> snpNumPerRegion;
     std::vector<long> leftbound;
     std::vector<long> rightbound;

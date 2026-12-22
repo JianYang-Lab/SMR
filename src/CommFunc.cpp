@@ -252,6 +252,9 @@ double CommFunc::cor(std::vector<double>& y, std::vector<double>& x) {
   }
   if (x_var > 0.0 && y_var > 0.0) {
     r = cov / sqrt(y_var * x_var);
+    // Floating-point roundoff must not move a perfect correlation outside its mathematical range.
+    if (r > 1.0) r = 1.0;
+    else if (r < -1.0) r = -1.0;
   }
 
   return (r);

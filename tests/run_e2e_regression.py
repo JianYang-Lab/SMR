@@ -37,6 +37,7 @@ from run_analysis_regression import (  # noqa: E402
     convert_and_validate_besd,
     write_gene_annotation,
 )
+from run_data_management_regression import f32, write_dense_besd  # noqa: E402
 
 
 P_SMR_CUTOFF = 5.0e-8
@@ -1158,6 +1159,88 @@ def run_all(binary, work_dir, fixtures, e2e_specs, plot_specs, target_pair_list)
     return results, executed_cases
 
 
+def run_degenerate_sample_overlap(binary, fixtures, work_dir):
+    """Perfect null-z correlation must not turn a zero delta variance into NaN."""
+    run_dir = fresh_dir(work_dir)
+    manifest = fixtures["manifest"]
+    snp_by_id = {snp["id"]: snp for snp in manifest["snp"]}
+    snp_ids = [f"rs{index}" for index in range(1000, 1005)]
+    snps = []
+    for snp_id in snp_ids:
+        source = snp_by_id[snp_id]
+        snps.append(
+            {
+                "chr": source["chr"],
+                "id": snp_id,
+                "gd": 0,
+                "bp": source["bp"],
+                "a1": source["A1"],
+                "a2": source["A2"],
+                "freq": source["freq"],
+            }
+        )
+    source_probe = next(probe for probe in manifest["probe"] if probe["probe_id"] == "PROBE1")
+    probes = [
+        {
+            "chr": source_probe["chr"],
+            "id": source_probe["probe_id"],
+            "gd": 0,
+            "bp": source_probe["bp"],
+            "gene": source_probe["gene"],
+            "orien": source_probe["orientation"],
+        }
+    ]
+
+    null_exp_z = [f32(value) for value in (
+        -0.9952932596206665,
+        0.9937006235122681,
+        0.3602815270423889,
+        0.41197097301483154,
+    )]
+    null_out_z = [f32(0.3 * value) for value in null_exp_z]
+    exp_cells = {(0, 0): (10.0, 1.0)}
+    out_cells = {(0, 0): (10.0, 1.0)}
+    for snp_index, (exp_z, out_z) in enumerate(zip(null_exp_z, null_out_z), start=1):
+        exp_cells[(0, snp_index)] = (exp_z, 1.0)
+        out_cells[(0, snp_index)] = (out_z, 1.0)
+    write_dense_besd(run_dir / "exp", snps, probes, exp_cells)
+    write_dense_besd(run_dir / "outcome", snps, probes, out_cells)
+
+    count = len(null_exp_z)
+    exp_mean = sum(null_exp_z) / count
+    out_mean = sum(null_out_z) / count
+    exp_var = sum((value - exp_mean) ** 2 for value in null_exp_z) / (count - 1.0)
+    out_var = sum((value - out_mean) ** 2 for value in null_out_z) / (count - 1.0)
+    covariance = sum(
+        (exp_z - exp_mean) * (out_z - out_mean)
+        for exp_z, out_z in zip(null_exp_z, null_out_z)
+    ) / (count - 1.0)
+    unbounded_theta = covariance / math.sqrt(exp_var * out_var)
+    unbounded_variance = 0.01 + 0.01 - 2.0 * unbounded_theta * 10.0 / 1000.0
+    if unbounded_theta <= 1.0 or unbounded_variance >= 0.0:
+        raise AssertionError("Degenerate overlap fixture no longer exercises upward correlation rounding")
+
+    arguments = [
+        "--bfile", fixtures["bfile"],
+        "--beqtl-summary", run_dir / "exp",
+        "--beqtl-summary", run_dir / "outcome",
+        "--sample-overlap",
+        "--heidi-off",
+        "--out", run_dir / "res",
+    ]
+    run_smr(binary, arguments, run_dir, run_dir / "run.log")
+    _, rows = read_table(run_dir / "res.smr")
+    if len(rows) != 1:
+        raise AssertionError(f"Degenerate overlap returned {len(rows)} rows, expected one")
+    row = rows[0]
+    if row["topSNP"] != "rs1000":
+        raise AssertionError(f"Degenerate overlap selected unexpected top SNP {row['topSNP']}")
+    for column, expected in (("b_SMR", 1.0), ("se_SMR", 0.0), ("p_SMR", 0.0)):
+        value = float(row[column])
+        if not math.isfinite(value) or value != expected:
+            raise AssertionError(f"Degenerate overlap {column}={row[column]}, expected finite {expected}")
+
+
 def verify_ledger_references(executed_cases):
     for flag, refs in LEDGER_CASES_BY_FLAG.items():
         for scenario, kind in refs:
@@ -1192,6 +1275,9 @@ def main():
         args.smr.resolve(), candidate_dir, fixtures, e2e_specs, plot_specs, target_pair_list
     )
     verify_ledger_references(candidate_cases)
+    run_degenerate_sample_overlap(
+        args.smr.resolve(), fixtures, work_dir / "degenerate_sample_overlap"
+    )
 
     positive_count = sum(1 for kind, _ in candidate_cases.values() if kind == "positive")
     negative_count = sum(1 for kind, _ in candidate_cases.values() if kind == "negative")

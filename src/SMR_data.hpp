@@ -446,6 +446,10 @@ void free_probelist(std::vector<probeinfolst2>& a);
 void read_epistartend(eqtlInfo* eqtlinfo, char* prbseqregion);
 int shown(const std::string& besdfile);
 double freq_check(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, double& freqthresh, double& percenthresh);
+double freq_check(gwasData* gdata, eqtlInfo* esdata, double& freqthresh, double& percenthresh);
+double freq_check(bInfo* bdata, eqtlInfo* etrait, eqtlInfo* esdata, double& freqthresh, double& percenthresh);
+double freq_check(eqtlInfo* etrait, eqtlInfo* esdata, double& freqthresh, double& percenthresh);
+void allele_check(eqtlInfo* etrait, eqtlInfo* esdata);
 void slct_trans_per_prb(std::vector<int>& slct_idx, std::vector<int>& regionChr, std::vector<long>& snpNumPerRegion,
                         std::vector<long>& leftbound, std::vector<long>& rightbound, probeinfolst* prbifo,
                         std::vector<info4trans>& snpinfo, long cis_itvl, long trans_itvl, double transThres);

@@ -56,20 +56,54 @@ if(BUILD_WITH_MIMALLOC)
                   OPTIONS "MI_OVERRIDE ON" "MI_BUILD_SHARED OFF" "MI_BUILD_STATIC ON" "MI_BUILD_TESTS OFF" "MI_BUILD_OBJECT OFF")
 endif()
 
-# ---- Target ----
+# ---- Layered Static Libraries (GCTA architecture: CLI -> Workflow -> Analysis -> Data -> Infra -> Linalg) ----
 set(DCDFLIB_SRCS third_party/dcdflib/dcdflib.c third_party/dcdflib/ipmpar.c)
 add_library(smr_dcdflib STATIC ${DCDFLIB_SRCS})
 target_include_directories(smr_dcdflib PUBLIC "${CMAKE_SOURCE_DIR}/third_party/dcdflib")
 
-set(SRCS src/bfile.cpp src/CommFunc.cpp src/mmap_read.cpp src/perf_timer.cpp src/SMR.cpp
-	 src/SMR_data.cpp src/analysis/multi_smr.cpp src/data/besd/import.cpp src/data/besd/meta.cpp
-	 src/data/besd/query.cpp src/data/besd/transform.cpp src/data/besd/update.cpp
-	 src/SMR_plot.cpp src/StatFunc.cpp src/StrFunc.cpp)
+smr_add_module(smr_infra SOURCES
+    src/CommFunc.cpp
+    src/StatFunc.cpp
+    src/StrFunc.cpp
+    src/mmap_read.cpp
+    src/perf_timer.cpp)
+target_link_libraries(smr_infra PUBLIC smr_dcdflib spdlog::spdlog fmt::fmt)
 
-add_executable(${PROJECT_NAME} ${SRCS})
+smr_add_module(smr_plink SOURCES
+    src/bfile.cpp)
+target_link_libraries(smr_plink PUBLIC smr_infra gcta::linalg)
+
+smr_add_module(smr_core SOURCES
+    src/SMR_data.cpp
+    src/data/summary/annotation.cpp)
+target_link_libraries(smr_core PUBLIC smr_plink smr_infra gcta::linalg spdlog::spdlog fmt::fmt)
+
+smr_add_module(smr_besd SOURCES
+    src/data/besd/import.cpp
+    src/data/besd/meta.cpp
+    src/data/besd/query.cpp
+    src/data/besd/transform.cpp
+    src/data/besd/update.cpp)
+target_link_libraries(smr_besd PUBLIC smr_core smr_plink smr_infra gcta::linalg zlib)
+
+smr_add_module(smr_analysis_multi SOURCES
+    src/analysis/multi_smr.cpp)
+target_link_libraries(smr_analysis_multi PUBLIC smr_core smr_plink smr_infra gcta::linalg spdlog::spdlog)
+
+smr_add_module(smr_workflows SOURCES
+    src/workflows/e2e_workflow.cpp
+    src/SMR_plot.cpp)
+target_link_libraries(smr_workflows PUBLIC smr_analysis_multi smr_core smr_plink smr_infra gcta::linalg)
+
+add_executable(${PROJECT_NAME} src/SMR.cpp)
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src third_party/dcdflib)
 target_link_libraries(${PROJECT_NAME}
-    smr_dcdflib
+    smr_workflows
+    smr_analysis_multi
+    smr_besd
+    smr_core
+    smr_plink
+    smr_infra
     gcta::linalg
     gcta::math_abi
     OpenMP::OpenMP_CXX

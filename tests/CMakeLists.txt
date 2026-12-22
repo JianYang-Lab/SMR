@@ -185,44 +185,16 @@ add_test(
 )
 set_tests_properties(regression.plot_edge PROPERTIES RUN_SERIAL TRUE)
 
-add_executable(
-    ld_layout_test
-    ld_layout_test.cpp
-    ${CMAKE_SOURCE_DIR}/src/bfile.cpp
-    ${CMAKE_SOURCE_DIR}/src/CommFunc.cpp
-    ${CMAKE_SOURCE_DIR}/src/StrFunc.cpp
-)
-target_include_directories(ld_layout_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(ld_layout_test PRIVATE gcta::linalg gcta::math_abi Eigen3::Eigen fmt::fmt OpenMP::OpenMP_CXX smr_arch_options)
+add_executable(ld_layout_test ld_layout_test.cpp)
+target_link_libraries(ld_layout_test PRIVATE smr_plink smr_infra gcta::linalg gcta::math_abi)
 add_test(NAME unit.ld_layout COMMAND ld_layout_test)
 
-add_executable(
-    smr_numeric_test
-    smr_numeric_test.cpp
-    ${CMAKE_SOURCE_DIR}/src/SMR_data.cpp
-    ${CMAKE_SOURCE_DIR}/src/bfile.cpp
-    ${CMAKE_SOURCE_DIR}/src/CommFunc.cpp
-    ${CMAKE_SOURCE_DIR}/src/StrFunc.cpp
-    ${CMAKE_SOURCE_DIR}/src/StatFunc.cpp
-    ${CMAKE_SOURCE_DIR}/src/mmap_read.cpp
-    ${CMAKE_SOURCE_DIR}/src/perf_timer.cpp
-    ${CMAKE_SOURCE_DIR}/src/analysis/multi_smr.cpp
-)
-target_include_directories(smr_numeric_test PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/third_party/dcdflib)
-target_link_libraries(smr_numeric_test PRIVATE smr_dcdflib gcta::linalg gcta::math_abi Eigen3::Eigen fmt::fmt spdlog::spdlog OpenMP::OpenMP_CXX smr_arch_options)
+add_executable(smr_numeric_test smr_numeric_test.cpp)
+target_link_libraries(smr_numeric_test PRIVATE smr_analysis_multi smr_core smr_plink smr_infra gcta::linalg gcta::math_abi)
 add_test(NAME unit.smr_numeric COMMAND smr_numeric_test)
 
-add_executable(
-    utility_test
-    utility_test.cpp
-    ${CMAKE_SOURCE_DIR}/src/CommFunc.cpp
-    ${CMAKE_SOURCE_DIR}/src/StatFunc.cpp
-    ${CMAKE_SOURCE_DIR}/src/StrFunc.cpp
-    ${CMAKE_SOURCE_DIR}/src/mmap_read.cpp
-    ${CMAKE_SOURCE_DIR}/src/perf_timer.cpp
-)
-target_include_directories(utility_test PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/third_party/dcdflib)
-target_link_libraries(utility_test PRIVATE smr_dcdflib gcta::linalg gcta::math_abi Eigen3::Eigen fmt::fmt spdlog::spdlog OpenMP::OpenMP_CXX smr_arch_options)
+add_executable(utility_test utility_test.cpp)
+target_link_libraries(utility_test PRIVATE smr_infra gcta::linalg gcta::math_abi)
 add_test(NAME unit.utilities COMMAND utility_test)
 
 add_test(

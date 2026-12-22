@@ -1071,11 +1071,16 @@ def build_cases(fx):
         diagnostics=("ERROR: failed in binary file check.",),
     )
     add(
-        "mmap_old_float_valid_legacy_rejected", "BESD mmap validation",
+        "mmap_old_float_full", "BESD mmap reader",
         mmap_args("old_float_valid"),
-        expected_rc=1,
-        diagnostics=("ERROR: failed in binary file check.",),
-        notes="minimal reproducer: normal reader accepts this valid 0x3f800000 file; mmap reader misparses its header",
+        reference=False,
+        checker=check_mmap_output(),
+    )
+    add(
+        "mmap_old_float_subset", "BESD mmap reader",
+        mmap_args("old_float_valid", ["--extract-probe", fx["list_p1"], "--extract-snp", fx["list_rs1"]]),
+        reference=False,
+        checker=check_mmap_output(),
     )
     add(
         "mmap_unsupported_format", "BESD mmap validation",
@@ -1468,12 +1473,6 @@ def main():
         print(f"Reference byte comparison passed for {reference_compared} compatible positive scenarios.")
     else:
         print("Reference byte comparison skipped (no --reference / SMR_REFERENCE_BINARY given).")
-    print("Known issue recorded (not used as a positive oracle):")
-    print(
-        "  - src/SMR_data.cpp read_besdfile_mmap legacy 0x3f800000 branch reads uint32 at offset 4 "
-        "and sets data pointer at offset 4 (normal reader uses float-mapped count and offset 8); "
-        "see scenario mmap_old_float_valid_legacy_rejected."
-    )
 
 
 if __name__ == "__main__":

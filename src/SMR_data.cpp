@@ -6306,7 +6306,7 @@ void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
     char* buffer;
     lSize = mapped.size();
 
-    valNum = mapped.read_from<std::uint32_t>(4);
+    valNum = static_cast<std::uint32_t>(mapped.read_from<float>(4));
     if (lSize - ((3 + colNum + (valNum << 1)) << 2) != 0) {
       printf("The file size is %zu", lSize);
       printf(" %zu + %zu + %zu + %zu + %zu\n", sizeof(float), sizeof(float), (1 + colNum) * sizeof(float),
@@ -6317,7 +6317,7 @@ void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
 
     valNum = ((lSize >> 2) - 3 - colNum) >> 1;
 
-    buffer = mapped.offset<char*>(4);
+    buffer = mapped.offset<char*>(8);
     float* ptr;
     ptr = reinterpret_cast<float*>(buffer);
 

@@ -253,7 +253,12 @@
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta_query"},
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse"},
-        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"}
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_sparse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "sparse_from_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_nominal_dense"}
       ]
     },
     {
@@ -450,7 +455,16 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_sparse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_nominal_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_permu_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_nominal_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_permu_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "sparse_from_sparse_eqtl"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_sparse_eqtl_flag"}
+      ]
     },
     {
       "flag": "--ld-upper-limit",
@@ -506,7 +520,17 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_permu"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_qtltools_nominal"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_qtltools_permu"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_qtltools_nominal_qtltools_permu"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_qtltools_nominal_qtltools_permu"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_select_sparse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_select_sparse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "gemma_sparse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "bolt_sparse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_nominal_sparse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_nominal_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "sparse_from_sparse_eqtl"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "sparse_from_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_make_besd_drops_values"}
       ]
     },
     {
@@ -547,7 +571,10 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_besd_default"},
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_default_out"},
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_default"},
-        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_without_action_flag"}
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_without_action_flag"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_select_sparse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_dense"}
       ]
     },
     {
@@ -678,7 +705,15 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "bare_probe_wind_without_probe"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "bare_snp_wind_without_snp"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_query_above"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_query_below"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_query_below"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_select_sparse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_dense_full"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_geno_uni_select_na"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_nominal_sparse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_nominal_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_sparse"}
       ]
     },
     {
@@ -818,7 +853,15 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "gemma_after_eqflist_not_conflict"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "gemma_before_eqflist_conflict"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "plink_after_smr_format_not_conflict"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_format_after_plink_conflict"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_format_after_plink_conflict"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_select_sparse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_dense_full"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_select_sparse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "gemma_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "bolt_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_lowsp"}
       ]
     },
     {
@@ -832,7 +875,14 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "plink_after_smr_format_not_conflict"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_format_after_plink_conflict"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_smr_format_gemma_forward"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_smr_format_gemma_reverse"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_smr_format_gemma_reverse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_select_sparse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_dense_full"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_gz_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_dense_partial_na"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_dense_lowsp"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_geno_uni_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_geno_uni_select_na"}
       ]
     },
     {
@@ -843,7 +893,11 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_gemma_merlin_forward"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_gemma_merlin_reverse"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_gemma_merlin_reverse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_lowsp"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_make_besd_drops_values"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_esi_freq_na"}
       ]
     },
     {
@@ -856,7 +910,10 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "plink_after_smr_format_not_conflict"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_format_after_plink_conflict"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_plink_gemma_forward"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_plink_gemma_reverse"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_plink_gemma_reverse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_select_sparse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_gz_dense"}
       ]
     },
     {
@@ -877,7 +934,9 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_plink_gemma_forward"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_plink_gemma_reverse"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_smr_format_gemma_forward"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_smr_format_gemma_reverse"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_smr_format_gemma_reverse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "gemma_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "gemma_sparse"}
       ]
     },
     {
@@ -1402,7 +1461,18 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "eqtl_dense"},
-        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "q_dense"}
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "q_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_dense_full"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_dense_partial_na"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_dense_lowsp"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_geno_uni_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "gemma_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "bolt_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_lowsp"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_esi_freq_na"}
       ]
     },
     {
@@ -1413,7 +1483,9 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_gemma_bolt_forward"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_gemma_bolt_reverse"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_gemma_bolt_reverse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "bolt_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "bolt_sparse"}
       ]
     },
     {
@@ -1422,7 +1494,10 @@
       "category": "format",
       "applicable_routes": ["text", "combine"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_geno_uni_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_geno_uni_select_na"}
+      ]
     },
     {
       "flag": "--psmr",
@@ -1613,7 +1688,10 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_nominal"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_permu"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_qtltools_nominal"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_qtltools_permu"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_qtltools_permu"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_sparse"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_6col_dense"}
       ]
     },
     {
@@ -1626,7 +1704,9 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_fastqtl_permu"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_qtltools_nominal"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_qtltools_permu"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_nominal"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_nominal"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_nominal_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_nominal_sparse"}
       ]
     },
     {
@@ -1639,7 +1719,9 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_fastqtl_permu"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_permu_qtltools_nominal"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_permu_qtltools_permu"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_permu"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_permu"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_permu_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_permu_sparse"}
       ]
     },
     {
@@ -1865,7 +1947,9 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_qtltools_nominal"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_permu_qtltools_nominal"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_qtltools_nominal"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_qtltools_nominal_qtltools_permu"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_qtltools_nominal_qtltools_permu"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_nominal_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_nominal_sparse"}
       ]
     },
     {
@@ -1878,7 +1962,9 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_qtltools_permu"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_permu_qtltools_permu"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_qtltools_permu"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_qtltools_nominal_qtltools_permu"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_qtltools_nominal_qtltools_permu"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_permu_dense"},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_permu_sparse"}
       ]
     },
     {

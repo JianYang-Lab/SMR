@@ -379,6 +379,25 @@ def run_suite(binary, input_dir, output_dir):
         smr_outputs[name] = output.with_suffix(".smr")
         artifacts.add(str(output.relative_to(output_dir)) + ".smr")
 
+    output = output_dir / "smr_dense_bfile_p0"
+    command(
+        "smr_dense_bfile_p0",
+        [
+            "--bfile",
+            input_dir / "reference",
+            "--gwas-summary",
+            input_dir / "gwas.ma",
+            "--beqtl-summary",
+            q_dense[0],
+            "--smr",
+            "--peqtl-smr",
+            "0",
+            "--out",
+            output,
+        ],
+    )
+    artifacts.add(str(output.relative_to(output_dir)) + ".smr")
+
     fam_lines = (input_dir / "reference.fam").read_text(encoding="utf-8").splitlines()
     keep_list = input_dir / "keep.list"
     keep_individuals = ["\t".join(line.split()[:2]) for line in fam_lines[: max(16, len(fam_lines) // 2)]]
@@ -447,6 +466,7 @@ def run_suite(binary, input_dir, output_dir):
         "combined_query": combined_query.with_suffix(".txt"),
         "bld": bld_prefixes,
         "smr": smr_outputs,
+        "smr_p0": output_dir / "smr_dense_bfile_p0.smr",
     }
 
 
@@ -472,11 +492,22 @@ def validate_suite(input_dir, suite):
         suite["bld"]["bld_r2"].parent / "bld_r2_pairs.tsv", suite["bld"]["bld_r2"], manifest, squared=True
     )
 
+    _, p0_rows = read_table(suite["smr_p0"])
+    if p0_rows:
+        raise AssertionError("--peqtl-smr 0 should not return positive-p associations")
+    p0_log = (suite["smr_p0"].parent / "logs" / "smr_dense_bfile_p0.log").read_text(encoding="utf-8")
+    if "for 0 probes" not in p0_log:
+        raise AssertionError("--peqtl-smr 0 significant-probe count differs")
+
     rows = {name: validate_smr(path) for name, path in suite["smr"].items()}
     if (suite["smr"]["smr_dense_bfile"].read_bytes() != suite["smr"]["smr_dense_bfile_t4"].read_bytes()):
         raise AssertionError("SMR output differs between one and four threads")
     if len(rows["smr_dense_bfile"]) != len(rows["smr_only"]):
         raise AssertionError("HEIDI and SMR-only result rows differ")
+    count_log = (suite["smr"]["smr_dense_bfile"].parent / "logs" / "smr_dense_bfile.log").read_text(encoding="utf-8")
+    expected_count = f"for {len(rows['smr_dense_bfile'])} probes"
+    if expected_count not in count_log:
+        raise AssertionError(f"Significant-probe count is incorrect; expected '{expected_count}'")
     for name in ("smr_sparse_bfile", "smr_sparse_bld_r", "smr_dense_bld_r2"):
         reference = {(row["ProbeID"], row["SNP"]): row for row in rows["smr_dense_bfile"]}
         current = {(row["ProbeID"], row["SNP"]): row for row in rows[name]}

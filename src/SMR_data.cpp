@@ -3916,10 +3916,16 @@ double heidi_test_new(bInfo* bdata, SMRWK* smrwk, double ldr2_top, double thresh
 
 int get_num_probes(eqtlInfo* esdata, double p_smr, int cis_itvl) {
   int numprb = 0;
+  const double chi2_threshold = p_smr == 0 ? 0 : qchisq(p_smr, 1);
+  const bool direct_pvalue = p_smr == 0 || chi2_threshold < 0;
+  const auto passes_threshold = [p_smr, chi2_threshold, direct_pvalue](double z) {
+    if (direct_pvalue) return pchisq(z * z, 1) <= p_smr;
+    return z * z >= chi2_threshold;
+  };
   if (esdata->_valNum == 0) {
     for (int ii = 0; ii < esdata->_include.size(); ii++) {
       long i = esdata->_include[ii];
-      double pxz_top = 1;
+      bool significant = false;
 
       int prbbp = esdata->_epi_bp[i];
       int prbchr = esdata->_epi_chr[i];
@@ -3934,11 +3940,13 @@ int get_num_probes(eqtlInfo* esdata, double p_smr, int cis_itvl) {
           double se = esdata->_sexz[i][j];
           if (fabs(se + 9) < 1e-6) continue;
           double zsxz = beta / se;
-          double pxz = pchisq(zsxz * zsxz, 1);
-          if (pxz <= pxz_top) pxz_top = pxz;
+          if (passes_threshold(zsxz)) {
+            significant = true;
+            break;
+          }
         }
       }
-      if (pxz_top <= p_smr) numprb++;
+      if (significant) numprb++;
     }
   } else {
     if (esdata->_val.size() == 0) {
@@ -3952,7 +3960,7 @@ int get_num_probes(eqtlInfo* esdata, double p_smr, int cis_itvl) {
       std::uint64_t pos1 = esdata->_cols[(proid << 1) + 1];
       std::uint64_t num = pos1 - pos;
 
-      double pxz_top = 1;
+      bool significant = false;
       int prbbp = esdata->_epi_bp[proid];
       int prbchr = esdata->_epi_chr[proid];
       int cisR = prbbp + cis_itvl * 1000;
@@ -3965,11 +3973,13 @@ int get_num_probes(eqtlInfo* esdata, double p_smr, int cis_itvl) {
           double beta = esdata->_val[pos + j];
           double se = esdata->_val[pos + j + num];
           double zsxz = beta / se;
-          double pxz = pchisq(zsxz * zsxz, 1);
-          if (pxz <= pxz_top) pxz_top = pxz;
+          if (passes_threshold(zsxz)) {
+            significant = true;
+            break;
+          }
         }
       }
-      if (pxz_top <= p_smr) numprb++;
+      if (significant) numprb++;
     }
   }
 

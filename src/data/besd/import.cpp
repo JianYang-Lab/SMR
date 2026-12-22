@@ -30,6 +30,29 @@ using namespace CommFunc;
 
 FILE* techeQTLfile = nullptr;
 namespace SMRDATA {
+
+bool read_gzip_line(gzFile gzfile, char* buffer) {
+  buffer[0] = '\0';
+  char* result = gzgets(gzfile, buffer, MAX_LINE_SIZE);
+  if (result == nullptr && !gzeof(gzfile)) {
+    int errnum = Z_OK;
+    const char* error = gzerror(gzfile, &errnum);
+    std::string message = "ERROR: failed to read the gzip stream.";
+    if (errnum != Z_OK && error) message += std::string(" ") + error;
+    throw std::runtime_error(message);
+  }
+  return result != nullptr;
+}
+
+bool read_summary_line(gzFile gzfile, std::ifstream& flptr, bool gzflag, char* buffer) {
+  buffer[0] = '\0';
+  if (gzflag) return read_gzip_line(gzfile, buffer);
+  return static_cast<bool>(flptr.getline(buffer, MAX_LINE_SIZE));
+}
+
+void close_summary_gzip(gzFile gzfile) {
+  if (gzclose(gzfile) != Z_OK) throw std::runtime_error("ERROR: failed to read the gzip stream.");
+}
 double adjSE(double beta, double p) {
   const double min_p = 1e-300;
 
@@ -171,8 +194,7 @@ void read_smr_sa(std::vector<std::string>& rs, std::vector<int>& chr, std::vecto
 
   char buf[MAX_LINE_SIZE];
   int lineNum(0);
-  if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);  // head
-  else flptr.getline(buf, MAX_LINE_SIZE);          // the header
+  read_summary_line(gzfile, flptr, gzflag, buf);
   /* check headers */
   if (buf[0] == '\0') {
     printf("ERROR: the first row of the file %s is empty.\n", esdpath.c_str());
@@ -188,8 +210,7 @@ void read_smr_sa(std::vector<std::string>& rs, std::vector<int>& chr, std::vecto
   std::map<std::string, int> currs_map;
   long currssize = 0;
   while (!flptr.eof() && !gzeof(gzfile)) {
-    if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);
-    else flptr.getline(buf, MAX_LINE_SIZE);
+    if (!read_summary_line(gzfile, flptr, gzflag, buf)) break;
     if (buf[0] != '\0') {
       vs_buf.clear();
       col_num = split_string(buf, vs_buf, ", \t\n");
@@ -255,7 +276,7 @@ void read_smr_sa(std::vector<std::string>& rs, std::vector<int>& chr, std::vecto
     }
   }
 
-  if (gzflag) gzclose(gzfile);
+  if (gzflag) close_summary_gzip(gzfile);
   else flptr.close();
   std::cout << lineNum << " SNPs to be included from [" + std::string(esdpath) + "]." << std::endl;
 }
@@ -278,8 +299,7 @@ void read_smr_sa(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
 
   char buf[MAX_LINE_SIZE];
   int lineNum(0);
-  if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);  // head
-  else flptr.getline(buf, MAX_LINE_SIZE);          // the header
+  read_summary_line(gzfile, flptr, gzflag, buf);
   /* check headers */
   if (buf[0] == '\0') {
     printf("ERROR: the first row of the file %s is empty.\n", esdpath.c_str());
@@ -296,8 +316,7 @@ void read_smr_sa(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
   long currssize = 0;
   while (!flptr.eof() && !gzeof(gzfile)) {
     snpinfolst tmpesd;
-    if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);
-    else flptr.getline(buf, MAX_LINE_SIZE);
+    if (!read_summary_line(gzfile, flptr, gzflag, buf)) break;
     if (buf[0] != '\0') {
       vs_buf.clear();
       col_num = split_string(buf, vs_buf, ", \t\n");
@@ -362,7 +381,7 @@ void read_smr_sa(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
     }
   }
 
-  if (gzflag) gzclose(gzfile);
+  if (gzflag) close_summary_gzip(gzfile);
   else flptr.close();
   std::cout << lineNum << " SNPs infomation to be included from [" + std::string(esdpath) + "]." << std::endl;
 }
@@ -377,7 +396,7 @@ void read_plink_qassoc_gz(std::vector<std::string>& rs, std::vector<int>& chr, s
     exit(EXIT_FAILURE);
   }
   int lineNum(0);
-  gzgets(gzfile, tbuf, MAX_LINE_SIZE);  // head
+  read_gzip_line(gzfile, tbuf);
   if (tbuf[0] == '\0') {
     printf("ERROR: the first row of the file %s is empty.\n", esdpath.c_str());
     exit(EXIT_FAILURE);
@@ -391,7 +410,7 @@ void read_plink_qassoc_gz(std::vector<std::string>& rs, std::vector<int>& chr, s
   }
 
   while (!gzeof(gzfile)) {
-    gzgets(gzfile, tbuf, MAX_LINE_SIZE);
+    if (!read_gzip_line(gzfile, tbuf)) break;
     if (tbuf[0] != '\0') {
       vs_buf.clear();
       int col_num = split_string(tbuf, vs_buf, ", \t\n");
@@ -523,8 +542,7 @@ void read_plink_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
 
   char buf[MAX_LINE_SIZE];
   int lineNum(0);
-  if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);  // head
-  else flptr.getline(buf, MAX_LINE_SIZE);          // the header
+  read_summary_line(gzfile, flptr, gzflag, buf);
   if (buf[0] == '\0') {
     printf("ERROR: the first row of the file %s is empty.\n", esdpath.c_str());
     exit(EXIT_FAILURE);
@@ -538,8 +556,7 @@ void read_plink_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
   }
   while (!flptr.eof() && !gzeof(gzfile)) {
     snpinfolst tmpesd;
-    if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);
-    else flptr.getline(buf, MAX_LINE_SIZE);
+    if (!read_summary_line(gzfile, flptr, gzflag, buf)) break;
     if (buf[0] != '\0') {
       vs_buf.clear();
       int col_num = split_string(buf, vs_buf, ", \t\n");
@@ -580,7 +597,7 @@ void read_plink_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
       lineNum++;
     }
   }
-  if (gzflag) gzclose(gzfile);
+  if (gzflag) close_summary_gzip(gzfile);
   else flptr.close();
   std::cout << lineNum << " SNPs summary info to be included from [" + esdpath + "]." << std::endl;
 }
@@ -596,7 +613,7 @@ void read_merlin_qassoc_gz(std::vector<std::string>& rs, std::vector<int>& chr, 
     exit(EXIT_FAILURE);
   }
   int lineNum(0);
-  gzgets(gzfile, tbuf, MAX_LINE_SIZE);  // head
+  read_gzip_line(gzfile, tbuf);
   if (tbuf[0] == '\0') {
     printf("ERROR: the first row of the file %s is empty.\n", esdpath.c_str());
     exit(EXIT_FAILURE);
@@ -610,7 +627,7 @@ void read_merlin_qassoc_gz(std::vector<std::string>& rs, std::vector<int>& chr, 
   }
 
   while (!gzeof(gzfile)) {
-    gzgets(gzfile, tbuf, MAX_LINE_SIZE);
+    if (!read_gzip_line(gzfile, tbuf)) break;
     if (tbuf[0] != '\0') {
       vs_buf.clear();
       int col_num = split_string(tbuf, vs_buf, ", \t\n");
@@ -687,8 +704,7 @@ void read_gemma_qassoc(std::vector<std::string>& rs, std::vector<int>& chr, std:
 
   char buf[MAX_LINE_SIZE];
   int lineNum(0);
-  if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);  // head
-  else flptr.getline(buf, MAX_LINE_SIZE);          // the header
+  read_summary_line(gzfile, flptr, gzflag, buf);
   /* check headers */
   if (buf[0] == '\0') {
     printf("ERROR: the first row of the file %s is empty.\n", esdpath.c_str());
@@ -703,8 +719,7 @@ void read_gemma_qassoc(std::vector<std::string>& rs, std::vector<int>& chr, std:
   }
 
   while (!flptr.eof() && !gzeof(gzfile)) {
-    if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);
-    else flptr.getline(buf, MAX_LINE_SIZE);
+    if (!read_summary_line(gzfile, flptr, gzflag, buf)) break;
     if (buf[0] != '\0') {
       vs_buf.clear();
       int col_num = split_string(buf, vs_buf, ", \t\n");
@@ -765,7 +780,7 @@ void read_gemma_qassoc(std::vector<std::string>& rs, std::vector<int>& chr, std:
   }
 
   std::cout << lineNum << " SNPs infomation to be included from [" + std::string(esdpath) + "]." << std::endl;
-  if (gzflag) gzclose(gzfile);
+  if (gzflag) close_summary_gzip(gzfile);
   else flptr.close();
 }
 
@@ -789,8 +804,7 @@ void read_bolt_qassoc(std::vector<std::string>& rs, std::vector<int>& chr, std::
 
   char buf[MAX_LINE_SIZE];
   int lineNum(0);
-  if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);  // head
-  else flptr.getline(buf, MAX_LINE_SIZE);          // the header
+  read_summary_line(gzfile, flptr, gzflag, buf);
   /* check headers */
   if (buf[0] == '\0') {
     printf("ERROR: the first row of the file %s is empty.\n", esdpath.c_str());
@@ -805,8 +819,7 @@ void read_bolt_qassoc(std::vector<std::string>& rs, std::vector<int>& chr, std::
   }
 
   while (!flptr.eof() && !gzeof(gzfile)) {
-    if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);
-    else flptr.getline(buf, MAX_LINE_SIZE);
+    if (!read_summary_line(gzfile, flptr, gzflag, buf)) break;
     if (buf[0] != '\0') {
       vs_buf.clear();
       int col_num = split_string(buf, vs_buf, ", \t\n");
@@ -866,7 +879,7 @@ void read_bolt_qassoc(std::vector<std::string>& rs, std::vector<int>& chr, std::
   }
 
   std::cout << lineNum << " SNPs infomation to be included from [" + std::string(esdpath) + "]." << std::endl;
-  if (gzflag) gzclose(gzfile);
+  if (gzflag) close_summary_gzip(gzfile);
   else flptr.close();
 }
 
@@ -888,8 +901,7 @@ void read_gemma_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
 
   char buf[MAX_LINE_SIZE];
   int lineNum(0);
-  if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);  // head
-  else flptr.getline(buf, MAX_LINE_SIZE);          // the header
+  read_summary_line(gzfile, flptr, gzflag, buf);
   /* check headers */
   if (buf[0] == '\0') {
     printf("ERROR: the first row of the file %s is empty.\n", esdpath.c_str());
@@ -905,8 +917,7 @@ void read_gemma_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
 
   while (!flptr.eof() && !gzeof(gzfile)) {
     snpinfolst tmpesd;
-    if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);
-    else flptr.getline(buf, MAX_LINE_SIZE);
+    if (!read_summary_line(gzfile, flptr, gzflag, buf)) break;
     if (buf[0] != '\0') {
       vs_buf.clear();
       int col_num = split_string(buf, vs_buf, ", \t\n");
@@ -964,7 +975,7 @@ void read_gemma_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
   }
 
   std::cout << lineNum << " SNPs infomation to be included from [" + std::string(esdpath) + "]." << std::endl;
-  if (gzflag) gzclose(gzfile);
+  if (gzflag) close_summary_gzip(gzfile);
   else flptr.close();
 }
 
@@ -986,8 +997,7 @@ void read_bolt_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
 
   char buf[MAX_LINE_SIZE];
   int lineNum(0);
-  if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);  // head
-  else flptr.getline(buf, MAX_LINE_SIZE);          // the header
+  read_summary_line(gzfile, flptr, gzflag, buf);
   /* check headers */
   if (buf[0] == '\0') {
     printf("ERROR: the first row of the file %s is empty.\n", esdpath.c_str());
@@ -1003,8 +1013,7 @@ void read_bolt_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
 
   while (!flptr.eof() && !gzeof(gzfile)) {
     snpinfolst tmpesd;
-    if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);
-    else flptr.getline(buf, MAX_LINE_SIZE);
+    if (!read_summary_line(gzfile, flptr, gzflag, buf)) break;
     if (buf[0] != '\0') {
       vs_buf.clear();
       int col_num = split_string(buf, vs_buf, ", \t\n");
@@ -1065,7 +1074,7 @@ void read_bolt_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
   }
 
   std::cout << lineNum << " SNPs infomation to be included from [" + std::string(esdpath) + "]." << std::endl;
-  if (gzflag) gzclose(gzfile);
+  if (gzflag) close_summary_gzip(gzfile);
   else flptr.close();
 }
 
@@ -1142,8 +1151,7 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
                                  "] to read.");
     }
 
-    if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);  // head
-    else flptr.getline(buf, MAX_LINE_SIZE);          // the header
+    read_summary_line(gzfile, flptr, gzflag, buf);
     std::vector<std::string> vs_buf;
     if (buf[0] == '\0') {
       printf("ERROR: the first row of the file %s is empty.\n", esdfilename.c_str());
@@ -1163,8 +1171,7 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
     if (fformat == 0) {
       int lineNum = 0;
       while (!flptr.eof() && !gzeof(gzfile)) {
-        if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);
-        else flptr.getline(buf, MAX_LINE_SIZE);
+        if (!read_summary_line(gzfile, flptr, gzflag, buf)) break;
         if (buf[0] != '\0') {
           ttl_value_num++;
           vs_buf.clear();
@@ -1224,8 +1231,7 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
       read_bimfile(&binfo, bimfname);
 
       while (!flptr.eof() && !gzeof(gzfile)) {
-        if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);
-        else flptr.getline(buf, MAX_LINE_SIZE);
+        if (!read_summary_line(gzfile, flptr, gzflag, buf)) break;
         if (buf[0] != '\0') {
           std::string tmpStr;
           int tmpchr;
@@ -1275,8 +1281,7 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
       }
     } else if (fformat == 2) {
       while (!flptr.eof() && !gzeof(gzfile)) {
-        if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);
-        else flptr.getline(buf, MAX_LINE_SIZE);
+        if (!read_summary_line(gzfile, flptr, gzflag, buf)) break;
         if (buf[0] != '\0') {
           std::string tmpStr;
           int tmpchr;
@@ -1327,8 +1332,7 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
       }
     } else if (fformat == 3) {
       while (!flptr.eof() && !gzeof(gzfile)) {
-        if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);
-        else flptr.getline(buf, MAX_LINE_SIZE);
+        if (!read_summary_line(gzfile, flptr, gzflag, buf)) break;
         if (buf[0] != '\0') {
           std::string tmpStr;
           int tmpchr;
@@ -1383,8 +1387,7 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
       std::string bimfname = std::string((locinfolst + j)->bfilepath);
       read_mapfile(&binfo, bimfname);
       while (!flptr.eof() && !gzeof(gzfile)) {
-        if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);
-        else flptr.getline(buf, MAX_LINE_SIZE);
+        if (!read_summary_line(gzfile, flptr, gzflag, buf)) break;
         if (buf[0] != '\0') {
           std::string tmpStr;
           int tmpchr;
@@ -2148,6 +2151,7 @@ void make_besd(char* outFileName, char* syllabusName, bool gctaflag, bool plinkf
     throw std::runtime_error("ERROR: please verify the file format flags. Only one flag can be specified.\n");
   std::vector<probeinfolst> prbiflstinfo;
   int esdfileNum = read_probeinfolst(prbiflstinfo, syllabusName);
+  if (prbiflstinfo.empty()) throw std::runtime_error("ERROR: No probe is retained for analysis.");
   probeinfolst* prbiflst = &prbiflstinfo[0];
   qsort(prbiflst, esdfileNum, sizeof(probeinfolst), comp);
 
@@ -2183,6 +2187,7 @@ void make_besd(char* outFileName, char* syllabusName, bool gctaflag, bool plinkf
   else filenum2scan = esdfileNum;
   std::uint64_t ttlv = get_esi_info(snpinfo, &prbiflst, filenum2scan, fformat);
   if (samegeno) ttlv *= esdfileNum;
+  if (snpinfo.empty()) throw std::runtime_error("ERROR: No SNP is retained for analysis.");
   long esiNum = snpinfo.size();
   snpinfolst* esiptr = &snpinfo[0];
   qsort(esiptr, esiNum, sizeof(snpinfolst), comp_esi);
@@ -2309,13 +2314,14 @@ void make_besd_fmat(char* fmatfileName, char* outFileName, bool mateqtlflag, boo
   char buf[MAX_LINE_SIZE];
   std::vector<std::string> vs_buf;
   if (mateqtlflag) {
-    if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);  // head
+    buf[0] = '\0';
+    if (gzflag) read_gzip_line(gzfile, buf);
     else fgets(buf, MAX_LINE_SIZE, qfile);           // header
-    if (buf[0] == '\0') {
+    split_string(buf, vs_buf, ", \t\n");
+    if (vs_buf.empty()) {
       printf("ERROR: the first row of the file %s is empty.\n", fmatfileName);
       exit(EXIT_FAILURE);
     }
-    split_string(buf, vs_buf, ", \t\n");
     to_upper(vs_buf[0]);
     if (vs_buf[0] != "SNP") {
       printf("ERROR: the headers of query file should start with \"SNP\".\n");
@@ -2343,8 +2349,11 @@ void make_besd_fmat(char* fmatfileName, char* outFileName, bool mateqtlflag, boo
   long rsprbmapsize(0);
   while ((qfile != nullptr && !feof(qfile)) || (gzfile != nullptr && !gzeof(gzfile))) {
     buf[0] = '\0';
-    if (gzflag) gzgets(gzfile, buf, MAX_LINE_SIZE);
-    else fgets(buf, MAX_LINE_SIZE, qfile);
+    if (gzflag) {
+      if (!read_gzip_line(gzfile, buf)) break;
+    } else if (fgets(buf, MAX_LINE_SIZE, qfile) == nullptr) {
+      break;
+    }
     if (buf[0] != '\0') {
       vs_buf.clear();
       int col_num = split_string(buf, vs_buf, ", \t\n");
@@ -2477,8 +2486,9 @@ void make_besd_fmat(char* fmatfileName, char* outFileName, bool mateqtlflag, boo
     }
   }
   printf("%ld rows to be included from %s.\n", lineNum, fmatfileName);
-  if (gzflag) gzclose(gzfile);
+  if (gzflag) close_summary_gzip(gzfile);
   else fclose(qfile);
+  if (esiNum == 0 || epiNum == 0) throw std::runtime_error("ERROR: No data retained for analysis.");
 
   printf("\nGenerating the .epi file...\n");
 

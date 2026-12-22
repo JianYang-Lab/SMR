@@ -197,55 +197,67 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
   }
 
   std::vector<int> includebk = esdata._include;
+  // Precompute dense O(1) lookup from raw outcome SNP index -> filtered index
+  // in etrait._esi_include and reuse gdata buffers across outcome probes.
+  std::vector<int> outcome_snp_to_filtered(etrait._snpNum, -1);
+  for (std::size_t idx = 0; idx < etrait._esi_include.size(); ++idx) {
+    outcome_snp_to_filtered[etrait._esi_include[idx]] = static_cast<int>(idx);
+  }
+  const std::size_t num_outcome_snps = etrait._esi_include.size();
+  gwasData gdata;
+  gdata.allele_1.resize(num_outcome_snps);
+  gdata.allele_2.resize(num_outcome_snps);
+  gdata.byz.resize(num_outcome_snps);
+  gdata.seyz.resize(num_outcome_snps);
+  gdata.freq.resize(num_outcome_snps);
+  gdata.pvalue.resize(num_outcome_snps);
+  gdata.splSize.resize(num_outcome_snps);
+  gdata.snpName.resize(num_outcome_snps);
+  gdata.snpNum = num_outcome_snps;
+
   int outcome_probe_wind = op_wind * 1000;
   double disp = 0.0;
+  const bool prev_mute = mute;
   for (int ii = 0; ii < etrait._probNum; ii++) {
     progress(ii, disp, static_cast<int>(etrait._probNum));
-    gwasData gdata;
-    gdata.allele_1.resize(etrait._esi_include.size());
-    gdata.allele_2.resize(etrait._esi_include.size());
-    gdata.byz.resize(etrait._esi_include.size());
-    gdata.seyz.resize(etrait._esi_include.size());
-    gdata.freq.resize(etrait._esi_include.size());
-    gdata.pvalue.resize(etrait._esi_include.size());
-    gdata.splSize.resize(etrait._esi_include.size());
-    gdata.snpName.resize(etrait._esi_include.size());
-
-    for (int j = 0; j < etrait._esi_include.size(); j++) {
-      gdata.seyz[j] = -9;
-      gdata.pvalue[j] = -9;
-    }
+    gdata.allele_1.resize(num_outcome_snps);
+    gdata.allele_2.resize(num_outcome_snps);
+    gdata.byz.resize(num_outcome_snps);
+    gdata.seyz.assign(num_outcome_snps, -9.0);
+    gdata.freq.resize(num_outcome_snps);
+    gdata.pvalue.assign(num_outcome_snps, -9.0);
+    gdata.splSize.resize(num_outcome_snps);
+    gdata.snpName.resize(num_outcome_snps);
+    gdata.snpNum = num_outcome_snps;
     gdata._include.clear();
 
     std::string traitname = etrait._epi_prbID[ii];
     int traitchr = etrait._epi_chr[ii];
     std::string traitgene = etrait._epi_gene[ii];
     int traitbp = etrait._epi_bp[ii];
-    int count = 0;
     if (etrait._rowid.empty()) {
-      for (int j = 0; j < etrait._esi_include.size(); j++) {
-        if (fabs(etrait._sexz[ii][etrait._esi_include[j]] + 9) > 1e-6) {
-          gdata.byz[j] = etrait._bxz[ii][etrait._esi_include[j]];
-          gdata.seyz[j] = etrait._sexz[ii][etrait._esi_include[j]];
-          double z = etrait._bxz[ii][etrait._esi_include[j]] / etrait._sexz[ii][etrait._esi_include[j]];
+      for (std::size_t j = 0; j < num_outcome_snps; ++j) {
+        const int raw_snp = etrait._esi_include[j];
+        if (fabs(etrait._sexz[ii][raw_snp] + 9) > 1e-6) {
+          gdata.byz[j] = etrait._bxz[ii][raw_snp];
+          gdata.seyz[j] = etrait._sexz[ii][raw_snp];
+          double z = etrait._bxz[ii][raw_snp] / etrait._sexz[ii][raw_snp];
           double p = pchisq(z * z, 1);
           gdata.pvalue[j] = p;
-          gdata.snpName[j] = etrait._esi_rs[etrait._esi_include[j]];
-          gdata.allele_1[j] = etrait._esi_allele1[etrait._esi_include[j]];
-          gdata.allele_2[j] = etrait._esi_allele2[etrait._esi_include[j]];
-          gdata._include.push_back(etrait._esi_include[j]);  // row id selected
-          count++;
+          gdata.snpName[j] = etrait._esi_rs[raw_snp];
+          gdata.allele_1[j] = etrait._esi_allele1[raw_snp];
+          gdata.allele_2[j] = etrait._esi_allele2[raw_snp];
+          gdata._include.push_back(raw_snp);  // row id selected
         }
       }
     } else {
       std::uint64_t beta_start = etrait._cols[ii << 1];
       std::uint64_t se_start = etrait._cols[1 + (ii << 1)];
       std::uint64_t numsnps = se_start - beta_start;
-      for (int j = 0; j < numsnps; j++) {
-        int ge_rowid = etrait._rowid[beta_start + j];
-        int idx = static_cast<int>(std::find(etrait._esi_include.begin(), etrait._esi_include.end(), ge_rowid) -
-                                   etrait._esi_include.begin());
-        if (idx < etrait._esi_include.size()) {
+      for (std::uint64_t j = 0; j < numsnps; ++j) {
+        const int ge_rowid = etrait._rowid[beta_start + j];
+        const int idx = outcome_snp_to_filtered[ge_rowid];
+        if (idx >= 0) {
           gdata.byz[idx] = etrait._val[beta_start + j];
           gdata.seyz[idx] = etrait._val[se_start + j];
           double z = etrait._val[beta_start + j] / etrait._val[se_start + j];
@@ -255,14 +267,12 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
           gdata.allele_1[idx] = etrait._esi_allele1[ge_rowid];
           gdata.allele_2[idx] = etrait._esi_allele2[ge_rowid];
           gdata._include.push_back(idx);
-          count++;
         }
       }
     }
     if (gdata.snpName.size() < m_hetero) {
       continue;
     }
-    gdata.snpNum = gdata.snpName.size();
     if (cis2all) {
     } else {
       int lowerbounder = (traitbp - outcome_probe_wind) > 0 ? (traitbp - outcome_probe_wind) : 0;
@@ -309,6 +319,7 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
       }
     }
   }
+  mute = prev_mute;
   fclose(smr);
   if (ssmrflag)
     printf(

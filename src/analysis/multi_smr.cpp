@@ -913,6 +913,7 @@ static void smr_multipleSNP_core(
       printf("ERROR: File %s read failed!\n", inputname);
       exit(EXIT_FAILURE);
     }
+    ldinfo._bld_mapped = mmap_file(inputname);
   }
 
   update_gwas(&gdata);

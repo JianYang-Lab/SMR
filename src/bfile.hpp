@@ -27,6 +27,8 @@
 
 #include <Eigen/Eigen>
 
+#include "mmap_read.hpp"
+
 using namespace Eigen;
 
 namespace SMRDATA {
@@ -103,6 +105,16 @@ struct ldInfo {
 
   std::uint64_t _snpNum;  // SNP count (from the .bld header)
   std::uint64_t _valNum;  // total number of LD values (from the .bld header)
+  MappedFile _bld_mapped;  // optional read-only mmap of .bld for zero-syscall random LD lookup
+
+  ~ldInfo() {
+    if (_bld_mapped.valid()) _bld_mapped.unmap();
+  }
+  ldInfo() = default;
+  ldInfo(const ldInfo&) = delete;
+  ldInfo& operator=(const ldInfo&) = delete;
+  ldInfo(ldInfo&&) = default;
+  ldInfo& operator=(ldInfo&&) = default;
 };
 
 void filter_snp_maf(bInfo* bdata, double maf);

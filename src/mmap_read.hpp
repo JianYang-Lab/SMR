@@ -40,7 +40,9 @@ class MappedFile {
   [[nodiscard]] const std::string& filename() const { return filename_; }
 
   void unmap() {
-    munmap(addr_, size_);
+    if (addr_ != nullptr && size_ != 0) {
+      munmap(addr_, size_);
+    }
     addr_ = nullptr;
     size_ = 0;
   }

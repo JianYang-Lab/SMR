@@ -1525,18 +1525,25 @@ void extract_eqtl_snp(eqtlInfo* eqtlinfo, const std::string& snporprb, int Wind,
   int bp = -9;
   int chr = -9;
   if (msg == "SNP") {
-    long idx = std::find(eqtlinfo->_esi_rs.begin(), eqtlinfo->_esi_rs.end(), snporprb) - eqtlinfo->_esi_rs.begin();
-    if (idx == eqtlinfo->_esi_rs.size()) {
+    const auto snp_it = eqtlinfo->_snp_name_map.find(snporprb);
+    if (snp_it == eqtlinfo->_snp_name_map.end()) {
       logstr = "ERROR: Can't find the SNP " + snporprb + ". Please check.\n";
       fputs(logstr.c_str(), stdout);
       exit(1);
     }
+    const int idx = snp_it->second;
     bp = eqtlinfo->_esi_bp[idx];
     chr = eqtlinfo->_esi_chr[idx];
   } else if (msg == "probe") {
     long idx = -9;
-    for (int i = 0; i < eqtlinfo->_include.size(); i++) {
-      if (eqtlinfo->_epi_prbID[eqtlinfo->_include[i]] == snporprb) idx = eqtlinfo->_include[i];
+    const auto probe_it = eqtlinfo->_probe_name_map.find(snporprb);
+    if (probe_it != eqtlinfo->_probe_name_map.end() &&
+        std::binary_search(eqtlinfo->_include.begin(), eqtlinfo->_include.end(), probe_it->second)) {
+      idx = probe_it->second;
+    } else {
+      for (int i = 0; i < eqtlinfo->_include.size(); i++) {
+        if (eqtlinfo->_epi_prbID[eqtlinfo->_include[i]] == snporprb) idx = eqtlinfo->_include[i];
+      }
     }
     if (idx == -9) {
       logstr = "ERROR: Can't find the probe " + snporprb + ". Please check.\n";
@@ -1564,12 +1571,13 @@ void extract_eqtl_snp(eqtlInfo* eqtlinfo, const std::string& snporprb, int Wind,
 }
 void extract_eqtl_single_snp(eqtlInfo* eqtlinfo, const std::string& snprs) {
   std::string logstr;
-  long idx = std::find(eqtlinfo->_esi_rs.begin(), eqtlinfo->_esi_rs.end(), snprs) - eqtlinfo->_esi_rs.begin();
-  if (idx == eqtlinfo->_esi_rs.size()) {
+  const auto snp_it = eqtlinfo->_snp_name_map.find(snprs);
+  if (snp_it == eqtlinfo->_snp_name_map.end()) {
     logstr = "ERROR: Can't find the SNP " + snprs + " in the dataset. Please check.\n";
     fputs(logstr.c_str(), stdout);
     exit(1);
   }
+  const int idx = snp_it->second;
   eqtlinfo->_esi_include.clear();
   eqtlinfo->_esi_include.push_back(static_cast<int>(idx));
   std::cout << snprs << " is extracted. " << std::endl;
@@ -1766,13 +1774,13 @@ void extract_prob_by_gene(eqtlInfo* eqtlinfo, const std::string& genelistName) {
 
 void extract_prob(eqtlInfo* eqtlinfo, const std::string& prbname, int prbWind) {
   std::string logstr;
-  long idx =
-      std::find(eqtlinfo->_epi_prbID.begin(), eqtlinfo->_epi_prbID.end(), prbname) - eqtlinfo->_epi_prbID.begin();
-  if (idx == eqtlinfo->_epi_prbID.size()) {
+  const auto probe_it = eqtlinfo->_probe_name_map.find(prbname);
+  if (probe_it == eqtlinfo->_probe_name_map.end()) {
     logstr = "ERROR: Can't find probe " + prbname + " in the dataset. Please check.\n";
     fputs(logstr.c_str(), stdout);
     exit(1);
   }
+  const int idx = probe_it->second;
   int prbbp = eqtlinfo->_epi_bp[idx];
   int prbchr = eqtlinfo->_epi_chr[idx];
   int upbound = prbbp + prbWind * 1000;
@@ -1794,12 +1802,13 @@ void extract_prob(eqtlInfo* eqtlinfo, const std::string& prbname, int prbWind) {
 
 void extract_eqtl_single_probe(eqtlInfo* eqtlinfo, const std::string& prbname, bool prtscr) {
   std::string logstr;
-  int idx = std::find(eqtlinfo->_epi_prbID.begin(), eqtlinfo->_epi_prbID.end(), prbname) - eqtlinfo->_epi_prbID.begin();
-  if (idx == eqtlinfo->_epi_prbID.size()) {
+  const auto probe_it = eqtlinfo->_probe_name_map.find(prbname);
+  if (probe_it == eqtlinfo->_probe_name_map.end()) {
     logstr = "ERROR: Can't find probe " + prbname + ". Please check.\n";
     fputs(logstr.c_str(), stdout);
     exit(1);
   }
+  const int idx = probe_it->second;
 
   eqtlinfo->_include.clear();
   eqtlinfo->_include.push_back(idx);
@@ -1808,23 +1817,23 @@ void extract_eqtl_single_probe(eqtlInfo* eqtlinfo, const std::string& prbname, b
 
 void extract_eqtl_prob(eqtlInfo* eqtlinfo, const std::string& fromprbname, const std::string& toprbname) {
   std::string logstr;
-  long fromidx =
-      std::find(eqtlinfo->_epi_prbID.begin(), eqtlinfo->_epi_prbID.end(), fromprbname) - eqtlinfo->_epi_prbID.begin();
-  if (fromidx == eqtlinfo->_epi_prbID.size()) {
+  const auto from_it = eqtlinfo->_probe_name_map.find(fromprbname);
+  if (from_it == eqtlinfo->_probe_name_map.end()) {
     logstr = "ERROR: Can't find SNP " + fromprbname + " in the dataset. Please check.\n";
     fputs(logstr.c_str(), stdout);
     exit(1);
   }
+  const int fromidx = from_it->second;
   int fromprbbp = eqtlinfo->_epi_bp[fromidx];
   int prbchr = eqtlinfo->_epi_chr[fromidx];
 
-  long toidx =
-      std::find(eqtlinfo->_epi_prbID.begin(), eqtlinfo->_epi_prbID.end(), toprbname) - eqtlinfo->_epi_prbID.begin();
-  if (toidx == eqtlinfo->_epi_prbID.size()) {
+  const auto to_it = eqtlinfo->_probe_name_map.find(toprbname);
+  if (to_it == eqtlinfo->_probe_name_map.end()) {
     logstr = "ERROR: Can't find SNP " + toprbname + " in the dataset. Please check.\n";
     fputs(logstr.c_str(), stdout);
     exit(1);
   }
+  const int toidx = to_it->second;
   int toprbbp = eqtlinfo->_epi_bp[toidx];
   int toprbchr = eqtlinfo->_epi_chr[toidx];
   if (toprbchr != prbchr) {
@@ -2529,37 +2538,37 @@ void make_XMat(bInfo* bdata, std::vector<std::uint32_t>& snpids, MatrixXd& X, bo
 }
 void cor_calc(MatrixXd& LD, ldInfo* ldinfo, FILE* ldfprt, const std::vector<std::uint32_t>& curId, int indicator) {
   LD.resize(curId.size(), curId.size());
-  std::uint64_t valSTART =
+  const std::uint64_t valSTART =
       RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + (ldinfo->_snpNum + 1) * sizeof(std::uint64_t);
+  const bool use_mmap = ldinfo->_bld_mapped.valid();
+  const std::size_t mapped_size = use_mmap ? ldinfo->_bld_mapped.size() : 0;
 
-  for (int i = 0; i < curId.size(); i++) {
+  for (std::size_t i = 0; i < curId.size(); ++i) {
     LD(i, i) = 1;
-    int id1 = ldinfo->_esi_include[curId[i]];
+    const int id1 = ldinfo->_esi_include[curId[i]];
 
-    for (int j = i + 1; j < curId.size(); j++) {
-      int id2 = ldinfo->_esi_include[curId[j]];
-
-      if (id1 > id2) {
-        long poss = ldinfo->_cols[id2];
-        if (fseek(ldfprt, (poss + id1 - id2 - 1) * sizeof(float) + valSTART, SEEK_SET) != 0) {
-          printf("ERROR: File seek failed!\n");
-          exit(EXIT_FAILURE);
-        }
-        if (indicator) LD(i, j) = LD(j, i) = sqrt(readfloat(ldfprt));
-        else LD(i, j) = LD(j, i) = readfloat(ldfprt);
+    for (std::size_t j = i + 1; j < curId.size(); ++j) {
+      const int id2 = ldinfo->_esi_include[curId[j]];
+      const std::uint64_t elem_offset = (id1 > id2)
+                                            ? (ldinfo->_cols[id2] + static_cast<std::uint64_t>(id1 - id2 - 1))
+                                            : (ldinfo->_cols[id1] + static_cast<std::uint64_t>(id2 - id1 - 1));
+      const std::uint64_t byte_offset = elem_offset * sizeof(float) + valSTART;
+      float raw_ld = 0.0f;
+      if (use_mmap && elem_offset <= (mapped_size - valSTART) / sizeof(float) &&
+          byte_offset + sizeof(float) <= mapped_size) {
+        raw_ld = ldinfo->_bld_mapped.read_from<float>(static_cast<std::size_t>(byte_offset));
       } else {
-        long poss = ldinfo->_cols[id1];
-        if (fseek(ldfprt, (poss + id2 - id1 - 1) * sizeof(float) + valSTART, SEEK_SET) != 0) {
+        if (fseek(ldfprt, static_cast<long>(byte_offset), SEEK_SET) != 0) {
           printf("ERROR: File seek failed!\n");
           exit(EXIT_FAILURE);
         }
-        if (indicator) LD(i, j) = LD(j, i) = sqrt(readfloat(ldfprt));
-        else LD(i, j) = LD(j, i) = readfloat(ldfprt);
+        raw_ld = readfloat(ldfprt);
       }
+      double ld_val = indicator ? sqrt(raw_ld) : static_cast<double>(raw_ld);
       if (ldinfo->_esi_gd[id1] != ldinfo->_esi_gd[id2]) {
-        LD(i, j) = -LD(i, j);
-        LD(j, i) = -LD(j, i);
+        ld_val = -ld_val;
       }
+      LD(i, j) = LD(j, i) = ld_val;
     }
   }
 }
@@ -4512,6 +4521,7 @@ void smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileNa
         printf("ERROR: File %s read failed!\n", inputname);
         exit(EXIT_FAILURE);
       }
+      ldinfo._bld_mapped = mmap_file(inputname);
     }
   } else {
     allele_check(&gdata, &esdata);

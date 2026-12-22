@@ -1116,21 +1116,25 @@ void ld_esi_man(ldInfo* ldinfo, char* snplstName, char* snplst2exclde, int chr, 
 void fetch_ld_by_id(ldInfo* ldinfo, FILE* ldfprt, std::vector<std::uint32_t>& curId, int sid, std::vector<float>& ld) {
   ld.resize(curId.size());
   int testid = ldinfo->_esi_include[curId[sid]];
-  std::uint64_t valSTART =
+  const std::uint64_t valSTART =
       RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + (ldinfo->_snpNum + 1) * sizeof(std::uint64_t);
-  for (int i = 0; i < curId.size(); i++) {
-    int toid = ldinfo->_esi_include[curId[i]];
-    if (testid == toid) ld[i] = 1;
-    else if (testid > toid) {
-      long poss = ldinfo->_cols[toid];
-      if (fseek(ldfprt, (poss + testid - toid - 1) * sizeof(float) + valSTART, SEEK_SET) != 0) {
-        printf("ERROR: File seek failed!\n");
-        exit(EXIT_FAILURE);
-      }
-      ld[i] = readfloat(ldfprt);
+  const bool use_mmap = ldinfo->_bld_mapped.valid();
+  const std::size_t mapped_size = use_mmap ? ldinfo->_bld_mapped.size() : 0;
+  for (std::size_t i = 0; i < curId.size(); ++i) {
+    const int toid = ldinfo->_esi_include[curId[i]];
+    if (testid == toid) {
+      ld[i] = 1.0f;
+      continue;
+    }
+    const std::uint64_t elem_offset = (testid > toid)
+                                          ? (ldinfo->_cols[toid] + static_cast<std::uint64_t>(testid - toid - 1))
+                                          : (ldinfo->_cols[testid] + static_cast<std::uint64_t>(toid - testid - 1));
+    const std::uint64_t byte_offset = elem_offset * sizeof(float) + valSTART;
+    if (use_mmap && elem_offset <= (mapped_size - valSTART) / sizeof(float) &&
+        byte_offset + sizeof(float) <= mapped_size) {
+      ld[i] = ldinfo->_bld_mapped.read_from<float>(static_cast<std::size_t>(byte_offset));
     } else {
-      long poss = ldinfo->_cols[testid];
-      if (fseek(ldfprt, (poss + toid - testid - 1) * sizeof(float) + valSTART, SEEK_SET) != 0) {
+      if (fseek(ldfprt, static_cast<long>(byte_offset), SEEK_SET) != 0) {
         printf("ERROR: File seek failed!\n");
         exit(EXIT_FAILURE);
       }

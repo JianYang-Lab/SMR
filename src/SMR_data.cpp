@@ -6836,35 +6836,22 @@ void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
       update_epi(eqtlinfo);
       update_esi(eqtlinfo);
     } else {
-      char* buff = mapped.offset<char*>(4);
-      std::uint64_t buffszie = 0x40000000;
+      const std::uint64_t perbeta = eqtlinfo->_snpNum * sizeof(float);
+      const std::uint64_t probe_bytes = perbeta << 1;
+      if (probe_bytes == 0 || mapped.size() < static_cast<std::uint64_t>(infoLen) ||
+          mapped.size() - infoLen != eqtlinfo->_probNum * probe_bytes) {
+        throw std::runtime_error("Error: dense BESD file has an invalid size: " + besdfile);
+      }
 
-      std::uint64_t perbeta = (eqtlinfo->_snpNum << 2);
-      std::uint64_t probonce = sizeof(char) * buffszie / perbeta;  // should be even number
-      probonce >>= 1;
-      probonce <<= 1;
-      std::uint64_t readsize = perbeta * probonce;
-      std::uint64_t probcount = 0;
+      size_t read_offset = static_cast<size_t>(infoLen);
       double disp = 0;
-      size_t read_offset = 4;  // has read a gflag(std::uint32_t)
-      while (!mapped.is_end(read_offset)) {
-        std::uint64_t Bread = readsize;
-        if (mapped.remain_size(read_offset + readsize) == 0) {
-          std::uint64_t Bread = mapped.size() - read_offset;
-        }
-        char* rptr = mapped.offset<char*>(read_offset);
-        while (Bread) {
-          memcpy(&eqtlinfo->_bxz[probcount][0], rptr, perbeta);
-          rptr += perbeta;
-          memcpy(&eqtlinfo->_sexz[probcount++][0], rptr, perbeta);
-          rptr += perbeta;
-          Bread -= (perbeta << 1);
-        }
-
-        read_offset += Bread;
-
-        int tmpint = static_cast<int>(probcount);
-        progress(tmpint, disp, static_cast<int>(eqtlinfo->_probNum));
+      for (std::uint64_t probcount = 0; probcount < eqtlinfo->_probNum; ++probcount) {
+        const char* rptr = mapped.offset<char*>(read_offset);
+        memcpy(&eqtlinfo->_bxz[probcount][0], rptr, perbeta);
+        rptr += perbeta;
+        memcpy(&eqtlinfo->_sexz[probcount][0], rptr, perbeta);
+        read_offset += probe_bytes;
+        progress(static_cast<int>(probcount + 1), disp, static_cast<int>(eqtlinfo->_probNum));
       }
       if (prtscr)
         std::cout << "\neQTL summary data of " << eqtlinfo->_probNum << " Probes and " << eqtlinfo->_snpNum

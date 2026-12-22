@@ -440,8 +440,6 @@ void exclude_eqtl_single_probe(eqtlInfo* eqtlinfo, std::string prbname);
 void slct_sparse_per_prb(std::vector<int>& slct_idx, probeinfolst* prbifo, std::vector<snpinfolst>& snpinfo,
                          long cis_itvl, long trans_itvl, double transThres, double restThres, FILE* logfile,
                          bool extract_cis_only, bool techHit = false);
-void read_gene_anno(char* geneAnnoName, std::vector<int>& chr, std::vector<std::string>& genename,
-                    std::vector<int>& start, std::vector<int>& end);
 void read_gene_anno_strand(char* geneAnnoName, std::vector<int>& chr, std::vector<std::string>& genename,
                            std::vector<int>& start, std::vector<int>& end, std::vector<std::string>& strand);
 void rm_unmatched_snp(gwasData* gdata, eqtlInfo* esdata);

@@ -24,14 +24,6 @@ void lookup(char* outFileName, char* eqtlFileName, char* snplstName, char* probl
             int tosnpkb, int fromprbkb, int toprbkb, bool snpwindFlag, bool prbwindFlag, bool cis_flag, int cis_itvl,
             char* snpproblstName);
 
-void plot(char* outFileName, char* bFileName, char* gwasFileName, char* eqtlFileName, double maf, char* indilstName,
-          char* snplstName, char* problstName, bool bFlag, double p_hetero, double ld_top, int m_hetero,
-          char* indilst2remove, char* snplst2exclde, char* problst2exclde, double p_smr, char* refSNP,
-          bool heidioffFlag, int cis_itvl, char* genelistName, int chr, int prbchr, char* prbname, char* fromprbname,
-          char* toprbname, int prbWind, int fromprbkb, int toprbkb, bool prbwindFlag, char* genename, int snpchr,
-          char* snprs, char* fromsnprs, char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag,
-          bool cis_flag, char* geneAnnoName);
-
 void smr_multipleSNP(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName,
                      double maf, char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero,
                      double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,

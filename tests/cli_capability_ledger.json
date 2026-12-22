@@ -208,7 +208,9 @@
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse"},
         {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "mmap"},
-        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"}
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_base_dense"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"}
       ]
     },
     {
@@ -221,7 +223,8 @@
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse"},
         {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "mmap"},
-        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"}
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"}
       ]
     },
     {
@@ -258,7 +261,11 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_sparse"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "sparse_from_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_dense"},
-        {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_nominal_dense"}
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_nominal_dense"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_base_dense"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_base_sparse"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_swapped"}
       ]
     },
     {
@@ -419,7 +426,9 @@
       "category": "filter",
       "applicable_routes": ["e2e"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_outcome_probe"}
+      ]
     },
     {
       "flag": "--extract-exposure-probe",
@@ -427,7 +436,9 @@
       "category": "filter",
       "applicable_routes": ["e2e"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_exposure_probe"}
+      ]
     },
     {
       "flag": "--exclude-probe",
@@ -461,7 +472,9 @@
       "category": "filter",
       "applicable_routes": ["e2e"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_outcome_probe"}
+      ]
     },
     {
       "flag": "--exclude-exposure-probe",
@@ -469,7 +482,9 @@
       "category": "filter",
       "applicable_routes": ["e2e"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_exposure_probe"}
+      ]
     },
     {
       "flag": "--eqtl-summary",
@@ -618,7 +633,9 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_without_action_flag"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_select_sparse"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_dense"},
-        {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_dense"}
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_dense"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_base_dense"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"}
       ]
     },
     {
@@ -893,7 +910,9 @@
       "applicable_routes": ["plot_triple", "plot_single"],
       "noop_kind": "none",
       "test_cases": [
-        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"}
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_swapped"}
       ]
     },
     {
@@ -1304,7 +1323,9 @@
       ],
       "noop_kind": "none",
       "test_cases": [
-        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"}
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_swapped"}
       ]
     },
     {
@@ -1407,7 +1428,9 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_probe_wind_explicit1000"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "bare_probe_wind_without_probe"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "probe_wind_negative"},
-        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_wind_missing_probe"}
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_wind_missing_probe"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_sample_overlap"}
       ]
     },
     {
@@ -1556,7 +1579,9 @@
       "category": "filter",
       "applicable_routes": ["e2e"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_single_exposure_probe"}
+      ]
     },
     {
       "flag": "--extract-single-outcome-probe",
@@ -1564,7 +1589,9 @@
       "category": "filter",
       "applicable_routes": ["e2e"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_single_outcome_probe"}
+      ]
     },
     {
       "flag": "--exclude-single-exposure-probe",
@@ -1572,7 +1599,9 @@
       "category": "filter",
       "applicable_routes": ["e2e"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_single_exposure_probe"}
+      ]
     },
     {
       "flag": "--exclude-single-outcome-probe",
@@ -1580,7 +1609,9 @@
       "category": "filter",
       "applicable_routes": ["e2e"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_single_outcome_probe"}
+      ]
     },
     {
       "flag": "--gene-list",
@@ -1589,7 +1620,8 @@
       "applicable_routes": ["plot_triple", "plot_single", "multi_v1", "multi_v2"],
       "noop_kind": "none",
       "test_cases": [
-        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"}
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"}
       ]
     },
     {
@@ -1619,7 +1651,9 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "mmap"},
-        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"}
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_multi"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_multi_ld_multi_snp"}
       ]
     },
     {
@@ -2006,7 +2040,9 @@
       "category": "filter",
       "applicable_routes": ["e2e"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_cis_to_all"}
+      ]
     },
     {
       "flag": "--mecs",
@@ -2024,7 +2060,9 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_pmecs_above"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_pmecs_below"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_pmecs_below"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap_pmecs"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_sample_overlap"}
       ]
     },
     {
@@ -2033,7 +2071,11 @@
       "category": "meta",
       "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap_mmecs"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap_mmecs_empty"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_sample_overlap"}
+      ]
     },
     {
       "flag": "--sample-overlap",
@@ -2041,7 +2083,10 @@
       "category": "filter",
       "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_sample_overlap"}
+      ]
     },
     {
       "flag": "--ld-multi-snp",
@@ -2051,7 +2096,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_multi_snp_above"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_multi_snp_below"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_multi_snp_below"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_multi_ld_multi_snp"}
       ]
     },
     {
@@ -2062,7 +2108,9 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_target_snp_conflicts_extract_target_snp_probe"},
-        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_extract_target_snp_probe_conflicts_extract_snp_probe"}
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_extract_target_snp_probe_conflicts_extract_snp_probe"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_target_snp_probe"},
+        {"ctest": "regression.e2e", "kind": "negative", "scenario": "plot_triple_extract_target_snp_probe_rejected"}
       ]
     },
     {
@@ -2072,7 +2120,8 @@
       "applicable_routes": ["e2e", "query_besd", "smr"],
       "noop_kind": "none",
       "test_cases": [
-        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_extract_target_snp_probe_conflicts_extract_snp_probe"}
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_extract_target_snp_probe_conflicts_extract_snp_probe"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_snp_probe"}
       ]
     },
     {
@@ -2249,7 +2298,9 @@
       "applicable_routes": ["e2e"],
       "noop_kind": "none",
       "test_cases": [
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "outcome_wind_negative"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "outcome_wind_negative"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_outcome_wind_1"},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_outcome_wind_40"}
       ]
     },
     {

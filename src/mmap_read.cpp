@@ -22,6 +22,7 @@ MappedFile mmap_file(const char* filename) {
   size_t filesize = st.st_size;
 
   if (filesize % sizeof(float) != 0) {
+    close(fd);
     fputs("file size is not a multiple of sizeof(float)!", stderr);
     return mapped_file;
   }

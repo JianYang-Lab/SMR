@@ -39,6 +39,7 @@ constexpr std::size_t FNAMESIZE = 4096;
 #include <map>
 #include <sstream>
 #include <string>
+#include <type_traits>
 #include <unordered_map>
 #include <vector>
 
@@ -61,11 +62,25 @@ extern void free2(T** to) {
   }
 }
 template <typename T>
+inline std::string atos(T const& a) {
+  if constexpr (std::is_same_v<T, char>) {
+    return std::string(1, a);
+  } else if constexpr (std::is_integral_v<T>) {
+    return std::to_string(a);
+  } else if constexpr (std::is_floating_point_v<T>) {
+    char buffer[64];
+    const int written = std::snprintf(buffer, sizeof(buffer), "%.6g", static_cast<double>(a));
+    return std::string(buffer, static_cast<std::size_t>(written));
+  } else {
+    std::stringstream ss;
+    ss << a;
+    return (ss.str());
+  }
+}
+template <typename T>
 extern inline std::string atosm(T const& a) {
   if (a == -9) return ("NA");
-  std::stringstream ss;
-  ss << a;
-  return (ss.str());
+  return atos(a);
 }
 double Abs(const double& x);
 bool FloatEqual(double lhs, double rhs);
@@ -86,13 +101,6 @@ int readint(FILE* f);
 double cor(std::vector<double>& y, std::vector<double>& x);
 void update_map_kp(const std::vector<std::string>& id_list, std::map<std::string, int>& id_map, std::vector<int>& keep);
 void update_map_rm(const std::vector<std::string>& id_list, std::map<std::string, int>& id_map, std::vector<int>& keep);
-
-template <typename T>
-inline std::string atos(T const& a) {
-  std::stringstream ss;
-  ss << a;
-  return (ss.str());
-}
 
 std::string dtos(double value);
 std::string itos(int value);

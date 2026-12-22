@@ -12,12 +12,14 @@
 
 #include <algorithm>
 #include <cmath>
-#include <complex>
+#include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <ctime>
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <numeric>
 #include <stdexcept>
 #include <unordered_map>
 #include <unordered_set>
@@ -94,22 +96,16 @@ void CommFunc::read_msglist(const std::string& msglistfile, std::vector<std::str
 }
 
 std::string CommFunc::dtos(double value) {
-  std::stringstream ss;
-  ss << std::scientific << value;
-  return (ss.str());
+  char buffer[64];
+  const int written = std::snprintf(buffer, sizeof(buffer), "%e", value);
+  return std::string(buffer, static_cast<std::size_t>(written));
 }
 
 std::string CommFunc::itos(int value) {
-  std::stringstream ss;
-  ss << value;
-  return (ss.str());
+  return std::to_string(value);
 }
 
-double CommFunc::Abs(const double& x) {
-  std::complex<double> cld(x);
-  double ldAbs = abs(cld);
-  return (ldAbs);
-}
+double CommFunc::Abs(const double& x) { return std::fabs(x); }
 
 bool CommFunc::FloatEqual(double lhs, double rhs) {
   if (Abs(lhs - rhs) < FloatErr) return true;
@@ -148,20 +144,18 @@ int CommFunc::max_abs_id(VectorXd& zsxz) {
 }
 
 void CommFunc::getRank_norep(std::vector<int>& a, std::vector<int>& b) {
-  b.resize(a.size());
-  std::map<int, int> rep_chck;
-  long mapsize = 0;
-  for (int i = static_cast<int>(a.size()) - 1; i >= 0; i--) {
-    int count = 0;
-    for (int j = 0; j < a.size(); j++)
-      if (a[j] < a[i]) count++;
-    rep_chck.insert(std::pair<int, int>(count, i));
-    while (rep_chck.size() == mapsize) {
-      count++;
-      rep_chck.insert(std::pair<int, int>(count, i));
-    }
-    mapsize = rep_chck.size();
-    b[i] = count;
+  const std::size_t count = a.size();
+  b.resize(count);
+  std::vector<std::size_t> order(count);
+  std::iota(order.begin(), order.end(), 0);
+  // Ties break with higher original index receiving the lower rank, matching
+  // the legacy reverse-scan collision loop exactly.
+  std::sort(order.begin(), order.end(), [&](std::size_t lhs, std::size_t rhs) {
+    if (a[lhs] != a[rhs]) return a[lhs] < a[rhs];
+    return lhs > rhs;
+  });
+  for (std::size_t rank = 0; rank < count; ++rank) {
+    b[order[rank]] = static_cast<int>(rank);
   }
 }
 

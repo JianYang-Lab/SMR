@@ -1599,7 +1599,7 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
             double se = eqtlinfo._val[pos + jj + num];
             if (fabs(se + 9) < 1e-6) continue;
             int rowid = eqtlinfo._rowid[pos + jj];
-            snp_map.insert(std::pair<std::string, int>(eqtlinfo._esi_rs[jj], snpmapsize));
+            snp_map.insert(std::pair<std::string, int>(eqtlinfo._esi_rs[rowid], snpmapsize));
             if (snpmapsize < snp_map.size()) {
               snpinfolst tmpinfo;
               tmpinfo.beta = beta;
@@ -1613,7 +1613,7 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
               snpmapsize = snp_map.size();
             } else {
               printf("WARNING: duplicate SNP %s of probe %s found in different summary data files.\n",
-                     eqtlinfo._esi_rs[jj].c_str(), prbname.c_str());
+                     eqtlinfo._esi_rs[rowid].c_str(), prbname.c_str());
             }
           }
         }

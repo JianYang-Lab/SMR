@@ -4654,6 +4654,11 @@ def capture_known_issues(binary, known_root):
         }
     )
 
+    if actual_keys != expected_union:
+        raise AssertionError(
+            f"Later sparse cohort SNPs were dropped: missing {sorted(expected_union - actual_keys)}"
+        )
+
     (known_dir / "known_issues.json").write_text(
         json.dumps(findings, indent=2) + "\n", encoding="utf-8"
     )

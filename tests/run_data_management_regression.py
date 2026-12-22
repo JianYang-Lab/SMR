@@ -2025,6 +2025,11 @@ def capture_known_issues(binary, fixtures, known_dir):
         }
     )
 
+    if from_dense_ss != 500 or from_sparse_ss != 500:
+        raise AssertionError(
+            f"dense-to-sparse sample size was not preserved: dense={from_dense_ss}, sparse={from_sparse_ss}"
+        )
+
     # Issue 2: passing <prefix>.bak.epi directly as --update-epi overwrites the backup before reading it.
     issue2_dir = known_dir / "epi_backup_self_overwrite"
     issue2_dir.mkdir(parents=True)

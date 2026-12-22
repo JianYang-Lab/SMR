@@ -2645,11 +2645,11 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
 
   } else if (filetype == DENSE_FILE_TYPE_1 || filetype == DENSE_FILE_TYPE_3) {
     if (filetype == DENSE_FILE_TYPE_3) {
-      int tmp = readint(fptr);
-      if (tmp != -9) {
-        printf("The sample size is %d.\n", tmp);
+      ssck = readint(fptr);
+      if (ssck != -9) {
+        printf("The sample size is %d.\n", ssck);
       }
-      tmp = readint(fptr);
+      int tmp = readint(fptr);
       if (tmp != etmp._snpNum) {
         printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n",
                besdfile.c_str());

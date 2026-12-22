@@ -8,10 +8,15 @@ jobs=${TEST_JOBS:-8}
 min_line=${SMR_COVERAGE_MIN_LINE:-95}
 min_branch=${SMR_COVERAGE_MIN_BRANCH:-0}
 report_only=${SMR_COVERAGE_REPORT_ONLY:-0}
+clean=${SMR_COVERAGE_CLEAN:-1}
 
 if ! command -v gcovr >/dev/null 2>&1; then
     echo "gcovr is required to measure SMR coverage" >&2
     exit 1
+fi
+
+if [[ "${clean}" == "1" && -d "${build_dir}" ]]; then
+    cmake -E remove_directory "${build_dir}"
 fi
 
 cmake -S "${repo_dir}" -B "${build_dir}" -G Ninja \

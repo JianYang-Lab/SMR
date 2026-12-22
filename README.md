@@ -87,7 +87,7 @@ Coverage measurement requires `gcovr`. To build the first-party sources with GCC
 SMR_COVERAGE_REPORT_ONLY=1 bash tests/run_coverage.sh build/Coverage
 ```
 
-Reports are written under `build/Coverage/coverage/`. The target for project-owned C++ under `src/` is 95% line coverage; `third_party/` is excluded. During coverage expansion, report-only mode records progress without enforcing the target. Omit it to enforce the floor (override `SMR_COVERAGE_MIN_LINE` or `SMR_COVERAGE_MIN_BRANCH` when needed):
+Reports are written under `build/Coverage/coverage/`. The Coverage build directory is recreated by default so stale object/gcov files cannot survive a source move; set `SMR_COVERAGE_CLEAN=0` only for incremental runs where no files were added, removed or renamed. The target for project-owned C++ under `src/` is 95% line coverage; `third_party/` is excluded. During coverage expansion, report-only mode records progress without enforcing the target. Omit it to enforce the floor (override `SMR_COVERAGE_MIN_LINE` or `SMR_COVERAGE_MIN_BRANCH` when needed):
 
 ```shell
 bash tests/run_coverage.sh build/Coverage

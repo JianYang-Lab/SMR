@@ -54,8 +54,8 @@ endif()
 
 # ---- Target ----
 set(SRCS src/bfile.cpp src/CommFunc.cpp src/mmap_read.cpp src/perf_timer.cpp src/SMR.cpp
-         src/SMR_data.cpp src/SMR_data_p1.cpp src/data/besd/import.cpp src/SMR_data_p3.cpp
-         src/SMR_plot.cpp src/StatFunc.cpp src/StrFunc.cpp)
+	 src/SMR_data.cpp src/SMR_data_p1.cpp src/data/besd/import.cpp src/data/besd/transform.cpp
+	 src/SMR_plot.cpp src/StatFunc.cpp src/StrFunc.cpp)
 set(DCDFLIB_SRCS third_party/dcdflib/dcdflib.c third_party/dcdflib/ipmpar.c)
 
 add_executable(${PROJECT_NAME} ${SRCS} ${DCDFLIB_SRCS})

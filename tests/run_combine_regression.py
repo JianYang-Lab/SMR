@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent regression tests for --besd-flist (combineBesd in src/SMR_data_p3.cpp).
+"""Independent regression tests for --besd-flist (combineBesd in src/data/besd/transform.cpp).
 
 Covers:
 * Multi-cohort combine of DENSE_FILE_TYPE_3, SPARSE_FILE_TYPE_3, SPARSE_FILE_TYPE_3F,
@@ -604,7 +604,7 @@ def model_epi(sources):
 
 
 def model_count_not_null(sources, out_probe_count, out_snp_count):
-    """Exact Python model of countNotNullNum in SMR_data_p3.cpp."""
+    """Exact Python model of countNotNullNum in transform.cpp."""
     count = 0
     dense_fnum = 0
     sparse_fnum = 0
@@ -4464,7 +4464,7 @@ def s12f_fixture_for_neg(neg_root):
 
 
 def capture_known_issues(binary, known_root):
-    """Preserve repros of pre-existing SMR_data_p3 defects without encoding them as pass oracles."""
+    """Preserve repros of pre-existing BESD transform defects without encoding them as pass oracles."""
     known_dir = fresh_dir(known_root)
     fx = known_dir / "inputs"
     fx.mkdir(parents=True)

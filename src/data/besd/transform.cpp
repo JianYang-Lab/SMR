@@ -1,12 +1,12 @@
 //
-//  SMR_data_p3.cpp
+//  transform.cpp
 //  SMR_CPP
 //
 //  Created by Futao Zhang on 15/06/2016.
 //  Copyright (c) 2016 Futao Zhang. All rights reserved.
 //
 
-#include "SMR_data_p3.hpp"
+#include "transform.h"
 
 #include <algorithm>
 #include <cmath>

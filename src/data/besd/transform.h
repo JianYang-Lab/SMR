@@ -1,13 +1,9 @@
+// BESD merging, subsetting and transformation.
 //
-//  SMR_data_p3.h
-//  SMR_CPP
-//
-//  Created by Futao Zhang on 15/06/2016.
-//  Copyright (c) 2016 Futao Zhang. All rights reserved.
-//
+// Created by Futao Zhang on 15/06/2016.
+// Copyright (c) 2016 Futao Zhang. All rights reserved.
 
-#ifndef __SMR_CPP__SMR_data_p3__
-#define __SMR_CPP__SMR_data_p3__
+#pragma once
 
 #include <string>
 #include <vector>
@@ -28,5 +24,3 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
                       char* problst2exclde, bool qcflag, int qcmtd, int z_thresh, bool extract_cis_only,
                       char* prbseqregion, double ptech, double pinsnp, double pexsnp, int addn);
 }  // namespace SMRDATA
-
-#endif /* defined(__SMR_CPP__SMR_data_p3__) */

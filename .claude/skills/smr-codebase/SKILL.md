@@ -52,7 +52,7 @@ SMR/
 │   ├── SMR_data.cpp / .hpp        # Core data I/O, filtering, allele checks, SMR/HEIDI, core structs
 │   ├── SMR_data_p1.cpp / .hpp     # BESD I/O, lookup, eQTL summary handling
 │   ├── data/besd/import.cpp / .h  # External summary import and BESD creation (make_besd, make_besd_byQfile, etc.)
-│   ├── SMR_data_p3.cpp / .hpp     # Additional data processing and file utilities
+│   ├── data/besd/transform.cpp / .h # Existing BESD merge, subset and transform workflows
 │   ├── bfile.cpp / .hpp           # PLINK bed/bim/fam I/O (bInfo), LD (ldInfo, ld_report, get_ld_layout)
 │   ├── SMR_plot.cpp / .hpp        # Plot data output / visualization support
 │   ├── mmap_read.cpp / .hpp       # Memory-mapped file wrapper (MappedFile)
@@ -108,7 +108,7 @@ Main structs are declared in `src/SMR_data.hpp` (`gwasData`, `eqtlInfo`, `SMRWK`
 - **Indexing**: `_include` vectors map compact indices to raw indices (e.g., in `bInfo`/`gwasData`); do not confuse compact and raw SNP indices.
 - **Namespaces**: `SMRDATA` (core data and SMR/LD functions), `StatFunc` (statistics/p-values), `CommFunc` (utilities), `StrFunc` (strings).
 - **Naming is mixed — match surrounding code**: core functions are mostly `snake_case` (`read_gwas_data`, `allele_check`, `heidi_test_new`), `bInfo` members use a leading underscore (`_chr`, `_bp`), and `gwasData` mixes plain (`snpName`, `byz`) and underscored (`_include`) names.
-- **Platform guards**: respect existing `#if defined _WIN32 || _WIN64` / `_WIN64`, `__APPLE__`, `__linux__` branches. Do not remove `_ftelli64` for large-file offsets on Windows (`src/SMR_data_p3.cpp`).
+- **Platform guards**: respect existing `#if defined _WIN32 || _WIN64` / `_WIN64`, `__APPLE__`, `__linux__` branches. Do not remove `_ftelli64` for large-file offsets on Windows (`src/data/besd/transform.cpp`).
 
 ## BESD Format and Statistical Constraints (Critical)
 

@@ -282,7 +282,11 @@
       "category": "threshold",
       "applicable_routes": ["make_bld", "plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_maf_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_maf_below"}
+      ]
     },
     {
       "flag": "--keep",
@@ -454,7 +458,11 @@
       "category": "ld",
       "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_upper_limit_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_upper_limit_below"}
+      ]
     },
     {
       "flag": "--peqtl-heidi",
@@ -462,7 +470,11 @@
       "category": "heidi",
       "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_heidi_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_heidi_below"}
+      ]
     },
     {
       "flag": "--heidi-min-m",
@@ -480,7 +492,21 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "esd_sparse"},
-        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "q_sparse"}
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "q_sparse"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_besd_flist_bare_then_explicit"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_besd_flist_explicit"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_besd_smr_format_with_flist"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "bare_eqtl_flist_null_syllabus"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_fastqtl_permu"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_qtltools_nominal"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_qtltools_permu"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_permu_qtltools_nominal"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_permu_qtltools_permu"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_nominal"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_permu"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_qtltools_nominal"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_qtltools_permu"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_qtltools_nominal_qtltools_permu"}
       ]
     },
     {
@@ -514,7 +540,14 @@
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta"},
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta_query"},
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
-        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse"}
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_bare_out_at_end"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_bare_out_before_flag"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_besd_bare_at_end"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_besd_default"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_default_out"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_default"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_without_action_flag"}
       ]
     },
     {
@@ -524,7 +557,10 @@
       "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "est_n", "trans"],
       "noop_kind": "none",
       "test_cases": [
-        {"ctest": "regression.synthetic", "kind": "negative", "scenario": "smr_dense_bfile_p0"}
+        {"ctest": "regression.synthetic", "kind": "negative", "scenario": "smr_dense_bfile_p0"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_smr_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_smr_below"}
       ]
     },
     {
@@ -537,7 +573,8 @@
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse"},
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bfile_keep"},
         {"ctest": "regression.synthetic", "kind": "negative", "scenario": "smr_dense_bfile_p0"},
-        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bld_r2"}
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bld_r2"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_default"}
       ]
     },
     {
@@ -564,7 +601,9 @@
       ],
       "noop_kind": "none",
       "test_cases": [
-        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta"}
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "cis_wind_negative"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "cis_wind_zero"}
       ]
     },
     {
@@ -573,7 +612,10 @@
       "category": "threshold",
       "applicable_routes": ["text", "qfile", "combine", "sparse_besd", "count_trans", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_trans_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_trans_below"}
+      ]
     },
     {
       "flag": "--peqtl-cis",
@@ -581,7 +623,10 @@
       "category": "threshold",
       "applicable_routes": ["count_cis"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_cis_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_cis_below"}
+      ]
     },
     {
       "flag": "--peqtl-other",
@@ -589,7 +634,10 @@
       "category": "threshold",
       "applicable_routes": ["text", "qfile", "combine", "sparse_besd"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_other_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_other_below"}
+      ]
     },
     {
       "flag": "--efile",
@@ -604,7 +652,11 @@
         "require_file_exist": false,
         "echo_flag": true
       },
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_query_efile"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_efile"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_efile"}
+      ]
     },
     {
       "flag": "--query",
@@ -616,7 +668,17 @@
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta_query"},
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r"},
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2"},
-        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "combined"}
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "combined"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_besd_bare_at_end"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_besd_bare_before_flag"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_besd_default"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_besd_value_1"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_bld_bare"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_bld_explicit_value"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "bare_probe_wind_without_probe"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "bare_snp_wind_without_snp"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_query_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_query_below"}
       ]
     },
     {
@@ -635,7 +697,11 @@
       "category": "heidi",
       "applicable_routes": ["plot_triple", "e2e", "multi_v1", "multi_v2", "smr"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_heidi_skip_thresh_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_heidi_skip_thresh_below"}
+      ]
     },
     {
       "flag": "--target-snp",
@@ -658,7 +724,12 @@
         "require_file_exist": true,
         "echo_flag": true
       },
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_query_extract_trait"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_extract_trait"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "file_exist_extract_trait"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_extract_trait"}
+      ]
     },
     {
       "flag": "--thread-num",
@@ -693,7 +764,11 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bld_r2"},
-        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_sparse_bfile"}
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_sparse_bfile"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "esd_std_does_not_consume_next_flag"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "thread_num_negative"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "thread_num_zero"}
       ]
     },
     {
@@ -713,7 +788,10 @@
       "category": "filter",
       "applicable_routes": ["text", "qfile", "combine", "sparse_besd", "count_trans", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_trans_wind_zero_accepted"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "trans_wind_negative"}
+      ]
     },
     {
       "flag": "--plot",
@@ -732,7 +810,15 @@
       "applicable_routes": ["text"],
       "noop_kind": "none",
       "test_cases": [
-        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "esd_sparse"}
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "esd_sparse"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_besd_flist_bare_then_explicit"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_besd_flist_explicit"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_besd_smr_format_with_flist"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "bare_eqtl_flist_null_syllabus"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "gemma_after_eqflist_not_conflict"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "gemma_before_eqflist_conflict"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "plink_after_smr_format_not_conflict"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_format_after_plink_conflict"}
       ]
     },
     {
@@ -741,7 +827,13 @@
       "category": "format",
       "applicable_routes": ["text"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_besd_smr_format_with_flist"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "plink_after_smr_format_not_conflict"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_format_after_plink_conflict"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_smr_format_gemma_forward"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_smr_format_gemma_reverse"}
+      ]
     },
     {
       "flag": "--merlin-fastassoc-format",
@@ -749,7 +841,10 @@
       "category": "format",
       "applicable_routes": ["text"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_gemma_merlin_forward"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_gemma_merlin_reverse"}
+      ]
     },
     {
       "flag": "--plink-qassoc-format",
@@ -757,7 +852,12 @@
       "category": "format",
       "applicable_routes": ["text"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "plink_after_smr_format_not_conflict"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_format_after_plink_conflict"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_plink_gemma_forward"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_plink_gemma_reverse"}
+      ]
     },
     {
       "flag": "--gemma-format",
@@ -765,7 +865,20 @@
       "category": "format",
       "applicable_routes": ["text"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "cross_family_format_precedence_gemma_matrix_eqtl"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "cross_family_format_precedence_matrix_eqtl_gemma"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "gemma_after_eqflist_not_conflict"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "gemma_before_eqflist_conflict"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_gemma_bolt_forward"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_gemma_bolt_reverse"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_gemma_merlin_forward"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_gemma_merlin_reverse"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_plink_gemma_forward"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_plink_gemma_reverse"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_smr_format_gemma_forward"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_smr_format_gemma_reverse"}
+      ]
     },
     {
       "flag": "--update-freq",
@@ -817,7 +930,10 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_wind_negative"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_wind_negative_trans"}
+      ]
     },
     {
       "flag": "--smr-file",
@@ -832,7 +948,12 @@
         "require_file_exist": true,
         "echo_flag": true
       },
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_query_smr_file"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_smr_file"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "file_exist_smr_file"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_smr_file"}
+      ]
     },
     {
       "flag": "--recode",
@@ -855,7 +976,12 @@
         "require_file_exist": true,
         "echo_flag": true
       },
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_query_probe_var"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_probe_var"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "file_exist_probe_var"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_probe_var"}
+      ]
     },
     {
       "flag": "--chr",
@@ -1050,7 +1176,12 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_snp_wind_bare"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_snp_wind_explicit50"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "bare_snp_wind_without_snp"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "snp_wind_negative"}
+      ]
     },
     {
       "flag": "--probe-wind",
@@ -1070,7 +1201,11 @@
       ],
       "noop_kind": "none",
       "test_cases": [
-        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"}
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_probe_wind_bare"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_probe_wind_explicit1000"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "bare_probe_wind_without_probe"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "probe_wind_negative"}
       ]
     },
     {
@@ -1109,7 +1244,9 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "from_snp_kb_negative"}
+      ]
     },
     {
       "flag": "--to-snp-kb",
@@ -1129,7 +1266,9 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "to_snp_kb_negative"}
+      ]
     },
     {
       "flag": "--from-probe-kb",
@@ -1147,7 +1286,9 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "from_probe_kb_negative"}
+      ]
     },
     {
       "flag": "--to-probe-kb",
@@ -1165,7 +1306,9 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "to_probe_kb_negative"}
+      ]
     },
     {
       "flag": "--extract-single-exposure-probe",
@@ -1223,7 +1366,10 @@
       "category": "filter",
       "applicable_routes": ["e2e", "multi_v1", "multi_v2"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "set_wind_negative"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "set_wind_zero"}
+      ]
     },
     {
       "flag": "--smr-multi",
@@ -1265,7 +1411,10 @@
       "category": "format",
       "applicable_routes": ["text"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_gemma_bolt_forward"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_gemma_bolt_reverse"}
+      ]
     },
     {
       "flag": "--geno-uni",
@@ -1281,7 +1430,11 @@
       "category": "threshold",
       "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_psmr_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_psmr_below"}
+      ]
     },
     {
       "flag": "--beqtl-qc",
@@ -1289,7 +1442,10 @@
       "category": "filter",
       "applicable_routes": ["sparse_besd"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "beqtl_qc_negative"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "beqtl_qc_three"}
+      ]
     },
     {
       "flag": "--z-thresh",
@@ -1297,7 +1453,9 @@
       "category": "filter",
       "applicable_routes": ["sparse_besd"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "z_thresh_negative"}
+      ]
     },
     {
       "flag": "--heidi-mtd",
@@ -1305,7 +1463,12 @@
       "category": "heidi",
       "applicable_routes": ["plot_triple", "plot_single", "e2e", "smr", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_heidi_mtd0"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "heidi_mtd_negative"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "heidi_mtd_two"}
+      ]
     },
     {
       "flag": "--phet",
@@ -1313,7 +1476,11 @@
       "category": "heidi",
       "applicable_routes": ["plot_triple", "plot_single"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_phet_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_phet_below"}
+      ]
     },
     {
       "flag": "--descriptive-trans",
@@ -1373,7 +1540,10 @@
       "category": "threshold",
       "applicable_routes": ["sparse_besd"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_p_technical_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_p_technical_below"}
+      ]
     },
     {
       "flag": "--ld-lower-limit",
@@ -1381,7 +1551,11 @@
       "category": "ld",
       "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_lower_limit_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_lower_limit_below"}
+      ]
     },
     {
       "flag": "--max_num_ld",
@@ -1389,7 +1563,13 @@
       "category": "ld",
       "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_max_num_ld_10000"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "max_num_ld_noninteger_12x"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "max_num_ld_range_10001"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "max_num_ld_range_499"}
+      ]
     },
     {
       "flag": "--heidi-max-m",
@@ -1405,7 +1585,10 @@
       "category": "threshold",
       "applicable_routes": ["sparse_besd"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_extract_snp_p_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_extract_snp_p_below"}
+      ]
     },
     {
       "flag": "--exclude-snp-p",
@@ -1413,7 +1596,10 @@
       "category": "threshold",
       "applicable_routes": ["sparse_besd"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_exclude_snp_p_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_exclude_snp_p_below"}
+      ]
     },
     {
       "flag": "--matrix-eqtl-format",
@@ -1421,7 +1607,14 @@
       "category": "format",
       "applicable_routes": ["fmat"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "cross_family_format_precedence_gemma_matrix_eqtl"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "cross_family_format_precedence_matrix_eqtl_gemma"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_nominal"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_permu"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_qtltools_nominal"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_qtltools_permu"}
+      ]
     },
     {
       "flag": "--fastqtl-nominal-format",
@@ -1429,7 +1622,12 @@
       "category": "format",
       "applicable_routes": ["fmat"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_fastqtl_permu"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_qtltools_nominal"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_qtltools_permu"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_nominal"}
+      ]
     },
     {
       "flag": "--fastqtl-permu-format",
@@ -1437,7 +1635,12 @@
       "category": "format",
       "applicable_routes": ["fmat"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_fastqtl_permu"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_permu_qtltools_nominal"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_permu_qtltools_permu"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_permu"}
+      ]
     },
     {
       "flag": "--add-n",
@@ -1493,7 +1696,10 @@
       "category": "meta",
       "applicable_routes": ["meta", "plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_pmecs_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_pmecs_below"}
+      ]
     },
     {
       "flag": "--mmecs",
@@ -1517,7 +1723,10 @@
       "category": "ld",
       "applicable_routes": ["e2e", "multi_v1", "multi_v2"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_multi_snp_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_multi_snp_below"}
+      ]
     },
     {
       "flag": "--extract-target-snp-probe",
@@ -1549,7 +1758,11 @@
       "category": "filter",
       "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_diff_freq_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_diff_freq_below"}
+      ]
     },
     {
       "flag": "--diff-freq-prop",
@@ -1557,7 +1770,11 @@
       "category": "filter",
       "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_diff_freq_prop_above"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_diff_freq_prop_below"}
+      ]
     },
     {
       "flag": "--r",
@@ -1566,7 +1783,11 @@
       "applicable_routes": ["make_bld"],
       "noop_kind": "none",
       "test_cases": [
-        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r"}
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_both_r_r2"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_100"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_default_wind"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_explicit_wind"}
       ]
     },
     {
@@ -1576,7 +1797,9 @@
       "applicable_routes": ["make_bld"],
       "noop_kind": "none",
       "test_cases": [
-        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2"}
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_both_r_r2"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r2"}
       ]
     },
     {
@@ -1587,7 +1810,12 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r"},
-        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2"}
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r2"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_100"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_explicit_wind"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "ld_wind_negative"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "ld_wind_zero"}
       ]
     },
     {
@@ -1610,7 +1838,13 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r"},
-        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2"}
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_both_r_r2"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r2"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_100"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_default_wind"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_explicit_wind"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "make_bld_without_r_or_r2"}
       ]
     },
     {
@@ -1627,7 +1861,12 @@
       "category": "format",
       "applicable_routes": ["fmat"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_qtltools_nominal"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_permu_qtltools_nominal"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_qtltools_nominal"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_qtltools_nominal_qtltools_permu"}
+      ]
     },
     {
       "flag": "--qtltools-permu-format",
@@ -1635,7 +1874,12 @@
       "category": "format",
       "applicable_routes": ["fmat"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_qtltools_permu"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_permu_qtltools_permu"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_qtltools_permu"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_qtltools_nominal_qtltools_permu"}
+      ]
     },
     {
       "flag": "--nmecs",
@@ -1643,7 +1887,10 @@
       "category": "meta",
       "applicable_routes": ["meta"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "nmecs_negative"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "nmecs_zero"}
+      ]
     },
     {
       "flag": "--outcome-wind",
@@ -1651,7 +1898,9 @@
       "category": "filter",
       "applicable_routes": ["e2e"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "outcome_wind_negative"}
+      ]
     },
     {
       "flag": "--enable-gwas-comments",
@@ -1674,7 +1923,11 @@
         "require_file_exist": false,
         "echo_flag": true
       },
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_query_esd_std"},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_esd_std"},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "esd_std_does_not_consume_next_flag"}
+      ]
     },
     {
       "flag": "--est-n",

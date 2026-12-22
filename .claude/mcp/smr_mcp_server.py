@@ -88,6 +88,30 @@ def find_smr_binary() -> str:
 
 SMR_BIN = find_smr_binary()
 
+TEXT_FORMAT_FLAGS = {
+    "matrix_eqtl": "--matrix-eqtl-format",
+    "fastqtl_nominal": "--fastqtl-nominal-format",
+    "fastqtl_permu": "--fastqtl-permu-format",
+    "qtltools_nominal": "--qtltools-nominal-format",
+    "qtltools_permu": "--qtltools-permu-format",
+    "smr": "--smr-format",
+    "plink_qassoc": "--plink-qassoc-format",
+    "gemma": "--gemma-format",
+    "merlin_fastassoc": "--merlin-fastassoc-format",
+    "bolt_assoc": "--bolt-assoc-format",
+}
+FLIST_FORMATS = {"smr", "plink_qassoc", "gemma", "merlin_fastassoc", "bolt_assoc"}
+
+
+def eqtl_summary_input_args(eqtl_summary: str, text_format=None) -> list:
+    """Build text-import arguments; no format keeps the existing BESD-prefix workflow."""
+    if text_format is None:
+        return ["--eqtl-summary", eqtl_summary]
+    if text_format not in TEXT_FORMAT_FLAGS:
+        raise ValueError(f"Unsupported eQTL text format: {text_format}")
+    input_flag = "--eqtl-flist" if text_format in FLIST_FORMATS else "--eqtl-summary"
+    return [input_flag, eqtl_summary, TEXT_FORMAT_FLAGS[text_format]]
+
 
 # ─── SMR Command Execution ───────────────────────────────────────────────────
 
@@ -258,15 +282,16 @@ def tool_make_besd(
     peqtl_cis: float = 5e-8,
     peqtl_other: float = 1e-5,
     thread_num: int = 1,
+    format: str = None,
 ) -> str:
-    """Create a sparse BESD file from a text eQTL summary.
+    """Create a sparse BESD file from a text eQTL summary or an existing BESD prefix.
 
     The BESD (Binary Effect Size Data) format stores eQTL summary
     statistics efficiently.  Only significant SNP-probe pairs are kept
     in the sparse variant.
     """
     args = [
-        "--eqtl-summary", eqtl_summary,
+        *eqtl_summary_input_args(eqtl_summary, format),
         "--out", out,
         "--cis-wind", str(cis_wind),
         "--trans-wind", str(trans_wind),
@@ -288,14 +313,15 @@ def tool_make_besd_dense(
     peqtl_cis: float = 5e-8,
     peqtl_other: float = 1e-5,
     thread_num: int = 1,
+    format: str = None,
 ) -> str:
-    """Create a dense BESD file from a text eQTL summary.
+    """Create a dense BESD file from a text eQTL summary or an existing BESD prefix.
 
     The dense variant stores the full SNP-probe effect-size matrix,
     trading memory for faster random access.
     """
     args = [
-        "--eqtl-summary", eqtl_summary,
+        *eqtl_summary_input_args(eqtl_summary, format),
         "--out", out,
         "--cis-wind", str(cis_wind),
         "--trans-wind", str(trans_wind),
@@ -319,11 +345,14 @@ def tool_plot_smr(
     ld_upper_limit: float = 0.9,
     ld_lower_limit: float = 0.05,
     max_num_ld: int = 500,
+    probe: str = None,
+    probe_wind: int = 200,
+    gene_list: str = None,
 ) -> str:
-    """Generate SMR locus plots.
+    """Generate SMR locus plot data.
 
-    Creates publication-quality plots showing the SMR association,
-    eQTL effect sizes, and HEIDI test results for each significant locus.
+    Creates text data for plots showing the SMR association, eQTL effect
+    sizes, and HEIDI test results for each significant locus.
     """
     args = [
         "--bfile", bfile,
@@ -339,6 +368,10 @@ def tool_plot_smr(
     ]
     if heidi_off:
         args.append("--heidi-off")
+    if probe is not None or gene_list is not None:
+        if not probe or not gene_list:
+            raise ValueError("plot_smr requires probe, probe_wind and gene_list together")
+        args.extend(["--probe", probe, "--probe-wind", str(probe_wind), "--gene-list", gene_list])
     return format_result(execute_smr(args))
 
 
@@ -435,17 +468,21 @@ def tool_make_bld(
     out: str,
     maf: float = 0.01,
     thread_num: int = 1,
+    measure: str = "r",
 ) -> str:
     """Create a BLD (binary LD) file from a PLINK bfile.
 
     The BLD format stores LD information in a compact binary form,
     used as a reference LD panel for SMR/HEIDI analyses.
     """
+    if measure not in ("r", "r2"):
+        raise ValueError(f"Unsupported LD measure: {measure}")
     args = [
         "--bfile", bfile,
         "--out", out,
         "--maf", str(maf),
         "--thread-num", str(thread_num),
+        f"--{measure}",
         "--make-bld",
     ]
     return format_result(execute_smr(args))
@@ -723,7 +760,7 @@ TOOLS = [
             "properties": {
                 "eqtl_summary": {
                     "type": "string",
-                    "description": "Text eQTL summary file path.",
+                    "description": "Text/flist eQTL path when format is set; otherwise an existing BESD prefix.",
                 },
                 "out": {
                     "type": "string",
@@ -761,6 +798,25 @@ TOOLS = [
                     "default": 1e-5,
                     "minimum": 0,
                     "maximum": 1,
+                },
+                "format": {
+                    "type": "string",
+                    "enum": [
+                        "matrix_eqtl",
+                        "fastqtl_nominal",
+                        "fastqtl_permu",
+                        "qtltools_nominal",
+                        "qtltools_permu",
+                        "smr",
+                        "plink_qassoc",
+                        "gemma",
+                        "merlin_fastassoc",
+                        "bolt_assoc",
+                    ],
+                    "description": (
+                        "Optional text import format. Omit to treat eqtl_summary as an existing BESD prefix; "
+                        "list-based formats read eqtl_summary through --eqtl-flist."
+                    ),
                 },
                 "thread_num": {
                     "type": "integer",
@@ -784,7 +840,7 @@ TOOLS = [
             "properties": {
                 "eqtl_summary": {
                     "type": "string",
-                    "description": "Text eQTL summary file path.",
+                    "description": "Text/flist eQTL path when format is set; otherwise an existing BESD prefix.",
                 },
                 "out": {
                     "type": "string",
@@ -822,6 +878,25 @@ TOOLS = [
                     "default": 1e-5,
                     "minimum": 0,
                     "maximum": 1,
+                },
+                "format": {
+                    "type": "string",
+                    "enum": [
+                        "matrix_eqtl",
+                        "fastqtl_nominal",
+                        "fastqtl_permu",
+                        "qtltools_nominal",
+                        "qtltools_permu",
+                        "smr",
+                        "plink_qassoc",
+                        "gemma",
+                        "merlin_fastassoc",
+                        "bolt_assoc",
+                    ],
+                    "description": (
+                        "Optional text import format. Omit to treat eqtl_summary as an existing BESD prefix; "
+                        "list-based formats read eqtl_summary through --eqtl-flist."
+                    ),
                 },
                 "thread_num": {
                     "type": "integer",
@@ -899,6 +974,20 @@ TOOLS = [
                     "default": 500,
                     "minimum": 500,
                     "maximum": 10000,
+                },
+                "probe": {
+                    "type": "string",
+                    "description": "Probe ID to plot; provide with probe_wind and gene_list.",
+                },
+                "probe_wind": {
+                    "type": "integer",
+                    "description": "Plot window around the probe in Kb.",
+                    "default": 200,
+                    "minimum": 1,
+                },
+                "gene_list": {
+                    "type": "string",
+                    "description": "Gene annotation file required for plotting; provide with probe and probe_wind.",
                 },
             },
             "required": ["bfile", "gwas_summary", "beqtl_summary", "out"],
@@ -1091,6 +1180,12 @@ TOOLS = [
                     "default": 0.01,
                     "minimum": 0,
                     "maximum": 0.5,
+                },
+                "measure": {
+                    "type": "string",
+                    "enum": ["r", "r2"],
+                    "description": "LD measure stored in the BLD file.",
+                    "default": "r",
                 },
                 "thread_num": {
                     "type": "integer",

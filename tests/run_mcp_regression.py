@@ -15,6 +15,7 @@ if str(REPO_ROOT / "tests") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "tests"))
 
 from run_data_management_regression import write_dense_besd
+from run_regression import GENERATOR, run_command
 
 
 def request(req_id, method, params=None):
@@ -152,6 +153,143 @@ def test_plot_flag_spelling(binary, work_dir):
         raise AssertionError(f"plot_smr emitted an invalid LD-limit flag: {text}")
 
 
+def test_tool_argument_contracts(binary, work_dir):
+    work_dir.mkdir(parents=True, exist_ok=True)
+    bld = run_server(
+        binary,
+        work_dir,
+        work_dir,
+        [
+            call_tool(
+                40,
+                "make_bld",
+                {"bfile": str(work_dir / "missing"), "out": str(work_dir / "ld")},
+            )
+        ],
+    )[40]
+    bld_text = result_text(bld)
+    if not bld["result"].get("isError") or "--r" not in bld_text or "--r2" in bld_text:
+        raise AssertionError(f"make_bld did not emit a valid LD measure: {bld_text}")
+
+    plot = run_server(
+        binary,
+        work_dir,
+        work_dir,
+        [
+            call_tool(
+                41,
+                "plot_smr",
+                {
+                    "bfile": str(work_dir / "missing_bed"),
+                    "gwas_summary": str(work_dir / "missing.ma"),
+                    "beqtl_summary": str(work_dir / "missing"),
+                    "out": str(work_dir / "plot"),
+                    "probe": "PROBE1",
+                    "probe_wind": 200,
+                    "gene_list": str(work_dir / "genes.txt"),
+                },
+            )
+        ],
+    )[41]
+    plot_text = result_text(plot)
+    for flag in ("--probe", "--probe-wind", "--gene-list"):
+        if flag not in plot_text:
+            raise AssertionError(f"plot_smr omitted required {flag}: {plot_text}")
+
+
+def test_text_import(binary, work_dir):
+    work_dir.mkdir(parents=True, exist_ok=True)
+    matrix = work_dir / "matrix.txt"
+    lines = ["SNP\tgene\tbeta\tt_stat\tp"]
+    for index in range(3):
+        lines.append(f"rsA{index}\tGENE1\t0.2\t2\t0.01")
+        lines.append(f"rsA{index}\tGENE2\t-0.2\t-2\t0.01")
+    matrix.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    for req_id, tool_name in ((50, "make_besd"), (51, "make_besd_dense")):
+        output_prefix = work_dir / f"imported_{req_id}"
+        response = run_server(
+            binary,
+            work_dir,
+            work_dir,
+            [
+                call_tool(
+                    req_id,
+                    tool_name,
+                    {
+                        "eqtl_summary": str(matrix),
+                        "format": "matrix_eqtl",
+                        "out": str(output_prefix),
+                    },
+                )
+            ],
+        )[req_id]
+        text = result_text(response)
+        if response["result"].get("isError"):
+            raise AssertionError(f"{tool_name} text import failed: {text}")
+        for suffix in (".besd", ".esi", ".epi"):
+            if not output_prefix.with_suffix(suffix).is_file():
+                raise AssertionError(f"{tool_name} did not create {suffix}: {text}")
+        if "--matrix-eqtl-format" not in text:
+            raise AssertionError(f"{tool_name} omitted the selected text format: {text}")
+
+
+def test_bld_and_plot_execution(binary, work_dir):
+    work_dir.mkdir(parents=True, exist_ok=True)
+    fixture = work_dir / "fixture"
+    run_command(
+        [sys.executable, GENERATOR, "--output-dir", fixture, "--seed", "42"],
+        work_dir / "generator.log",
+        timeout=90,
+    )
+    manifest = json.loads((fixture / "manifest.json").read_text(encoding="utf-8"))
+    besd_prefix = fixture / "besd"
+    run_command(
+        [binary, "--qfile", fixture / "eqtl.qfile", "--make-besd-dense", "--out", besd_prefix],
+        work_dir / "make_besd.log",
+    )
+    gene_list = work_dir / "genes.txt"
+    gene_list.write_text(
+        "".join(
+            f"{probe['chr']}\t{probe['bp'] - 1000}\t{probe['bp'] + 1000}\t{probe['gene']}\t{probe['orientation']}\n"
+            for probe in manifest["probe"]
+        ),
+        encoding="utf-8",
+    )
+    probe_id = manifest["probe"][0]["probe_id"]
+    responses = run_server(
+        binary,
+        work_dir,
+        work_dir,
+        [
+            call_tool(60, "make_bld", {"bfile": str(fixture / "reference"), "out": str(work_dir / "ld")}),
+            call_tool(
+                61,
+                "plot_smr",
+                {
+                    "bfile": str(fixture / "reference"),
+                    "gwas_summary": str(fixture / "gwas.ma"),
+                    "beqtl_summary": str(besd_prefix),
+                    "out": str(work_dir / "smr"),
+                    "probe": probe_id,
+                    "probe_wind": 200,
+                    "gene_list": str(gene_list),
+                },
+            ),
+        ],
+    )
+    bld_text = result_text(responses[60])
+    if responses[60]["result"].get("isError"):
+        raise AssertionError(f"make_bld failed with a valid fixture: {bld_text}")
+    for suffix in (".bld", ".esi"):
+        if not (work_dir / f"ld{suffix}").is_file():
+            raise AssertionError(f"make_bld did not create {suffix}: {bld_text}")
+
+    plot_text = result_text(responses[61])
+    plot_path = work_dir / "plot" / f"smr.{probe_id}.txt"
+    if responses[61]["result"].get("isError") or not plot_path.is_file():
+        raise AssertionError(f"plot_smr did not create {plot_path}: {plot_text}")
+
+
 def test_protocol_validation(binary, work_dir):
     work_dir.mkdir(parents=True, exist_ok=True)
     responses = run_server_messages(
@@ -213,7 +351,10 @@ def main():
     test_plot_flag_spelling(binary, work_dir / "plot")
     test_protocol_validation(binary, work_dir / "validation")
     test_status_uses_exact_line(binary, work_dir / "status")
-    print("MCP regression passed: protocol, CWD output discovery, plot spelling and error status.")
+    test_tool_argument_contracts(binary, work_dir / "arguments")
+    test_text_import(binary, work_dir / "text_import")
+    test_bld_and_plot_execution(binary, work_dir / "execution")
+    print("MCP regression passed: protocol, output discovery, tool arguments, text import, BLD and plot execution.")
 
 
 if __name__ == "__main__":

@@ -29,13 +29,13 @@ The MCP server exposes 17 tools. The AI automatically selects the appropriate to
 |------|----------|-----------|
 | `run_smr_analysis` | Run the main SMR test (Wald ratio + HEIDI) | `--smr` |
 | `smr_multi` | Run set-based (multi-SNP) SMR analysis | `--smr-multi` |
-| `make_besd` | Create a sparse BESD file from a text eQTL summary | `--make-besd` |
-| `make_besd_dense` | Create a dense BESD file from a text eQTL summary | `--make-besd-dense` |
+| `make_besd` | Create a sparse BESD from text (set `format`) or an existing BESD prefix | `--make-besd` |
+| `make_besd_dense` | Create a dense BESD from text (set `format`) or an existing BESD prefix | `--make-besd-dense` |
 | `query_besd` | Query a BESD file for significant SNP-probe associations | `--query` |
 | `show_sample_size` | Display the sample size stored in a BESD file | `--show-n` |
 | `recode_besd` | Convert a BESD file to COJO/SMR text format | `--recode` |
-| `plot_smr` | Generate SMR locus plots | `--plot` |
-| `make_bld` | Create a BLD (binary LD) file from a PLINK bfile | `--make-bld` |
+| `plot_smr` | Generate SMR locus plot data (`probe`, `probe_wind`, `gene_list`) | `--plot` |
+| `make_bld` | Create a BLD file using `measure=r` or `r2` | `--make-bld` |
 | `update_freq` | Update allele frequencies in a BESD file | `--update-freq` |
 | `meta_analysis` | Run meta-analysis of multiple eQTL studies (MeCS) | `--mecs` |
 | `combine_besd` | Combine multiple BESD files into one | `--besd-flist` |

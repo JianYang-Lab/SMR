@@ -1185,6 +1185,7 @@ void filter_probe_null(eqtlInfo* eqtlinfo) {
     FILE* nullprobefile = fopen(fname.c_str(), "w");
     if (!(nullprobefile)) {
       printf("Error: Failed to open null probe log file.\n");
+      exit(EXIT_FAILURE);
     }
     for (const auto& nullprobe : nullprobes) {
       fputs(nullprobe.c_str(), nullprobefile);
@@ -5076,9 +5077,7 @@ void smr_heidi_trans_region_func(std::vector<SMRRLT>& smrrlts, char* outFileName
     snpinfo.clear();
 
     if (esdata->_rowid.empty()) {
-      for (int j = 0; j < bdata->_include.size();
-           j++)  // bdata._include.size() == esdata._esi_include.size() == gdata._include.size()
-      {
+      for (std::size_t j = 0; j < esdata->_esi_include.size(); ++j) {
         if (fabs(esdata->_sexz[i][j] + 9) > 1e-6) {
           if (gdata->seyz[j] + 9 > 1e-6 &&
               (esdata->_esi_chr[j] != prbifo.probechr ||
@@ -5443,6 +5442,7 @@ void make_full_besd(char* outFileName, char* eqtlFileName, char* snplstName, cha
   esdfile = std::string(outFileName) + ".besd";
   FILE* smr1;
   smr1 = fopen(esdfile.c_str(), "wb");
+  if (!smr1) throw std::runtime_error("Error: can not open the BESD file " + esdfile + " to save!");
   if (eqtlinfo._valNum == 0) {
     std::vector<int> ten_ints(RESERVEDUNITS);
     ten_ints[0] = DENSE_FILE_TYPE_3;
@@ -5900,6 +5900,7 @@ void update_freq(char* eqtlFileName, char* frqfile) {
   FILE* fsnpfptr = fopen((std::string(frqfile) + ".unmatched.snp.list").c_str(), "w");
   if (!(fsnpfptr)) {
     printf("Error: Failed to open unmatched SNP log file.\n");
+    exit(EXIT_FAILURE);
   }
 
   std::vector<std::string> vs_buf;

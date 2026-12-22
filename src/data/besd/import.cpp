@@ -2640,7 +2640,8 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
   char buf[MAX_LINE_SIZE];  // defined in CommFunc.h
   std::vector<std::string> vs_buf;
 
-  fgets(buf, MAX_LINE_SIZE, qfile);  // get header line of file stream.
+  buf[0] = '\0';
+  if (fgets(buf, MAX_LINE_SIZE, qfile) == nullptr) buf[0] = '\0';  // get header line of file stream.
   if (buf[0] == '\0') {
     printf("ERROR: the first row of the file %s is empty.\n", qfileName);
     exit(EXIT_FAILURE);
@@ -2648,6 +2649,10 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
 
   // check whether qfile header line is proper.
   split_string(buf, vs_buf, ", \t\n");
+  if (vs_buf.empty()) {
+    printf("ERROR: the first row of the file %s is empty.\n", qfileName);
+    exit(EXIT_FAILURE);
+  }
   std::cout << vs_buf[0] << std::endl;
   to_upper(vs_buf[0]);
   if (vs_buf[0] != "SNP") {

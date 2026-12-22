@@ -10,12 +10,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -158,50 +160,108 @@ void update_esi(eqtlInfo* eqtlinfo) {
   }
 }
 
+static inline bool is_sep_char(char ch) {
+  return ch == ' ' || ch == '\t' || ch == ',' || ch == '\n' || ch == '\r';
+}
+
+static inline int split_tokens_view(const char* line, std::string_view* tokens, int max_tokens) {
+  int count = 0;
+  const char* p = line;
+  while (*p != '\0') {
+    while (*p != '\0' && is_sep_char(*p)) ++p;
+    if (*p == '\0') break;
+    const char* start = p;
+    while (*p != '\0' && !is_sep_char(*p)) ++p;
+    if (count < max_tokens) {
+      tokens[count] = std::string_view(start, static_cast<std::size_t>(p - start));
+    }
+    ++count;
+  }
+  return count;
+}
+
+static inline bool is_na_view(std::string_view s) {
+  return s.size() == 2 && (s[0] == 'N' || s[0] == 'n') && (s[1] == 'A' || s[1] == 'a');
+}
+
+static inline double parse_double_view(std::string_view s) {
+  char tmp[128];
+  const std::size_t len = s.size() < sizeof(tmp) - 1 ? s.size() : sizeof(tmp) - 1;
+  std::memcpy(tmp, s.data(), len);
+  tmp[len] = '\0';
+  return std::strtod(tmp, nullptr);
+}
+
+static inline int parse_int_view(std::string_view s) {
+  char tmp[64];
+  const std::size_t len = s.size() < sizeof(tmp) - 1 ? s.size() : sizeof(tmp) - 1;
+  std::memcpy(tmp, s.data(), len);
+  tmp[len] = '\0';
+  return std::atoi(tmp);
+}
+
+static inline std::string to_upper_string(std::string_view s) {
+  std::string out(s);
+  to_upper(out);
+  return out;
+}
+
+static inline std::size_t estimate_lines_from_file(FILE* fp, std::size_t avg_bytes_per_line) {
+  const long cur = std::ftell(fp);
+  if (cur < 0) return 0;
+  if (std::fseek(fp, 0, SEEK_END) != 0) return 0;
+  const long end = std::ftell(fp);
+  std::fseek(fp, cur, SEEK_SET);
+  if (end <= cur) return 0;
+  return static_cast<std::size_t>(end - cur) / avg_bytes_per_line + 16;
+}
+
 void read_gwas_data(gwasData* gdata, char* gwasFileName, bool enableGwasComments) {
   bool warnnullfreq = false;
-  std::ifstream gwasFile(gwasFileName);
-  if (!gwasFile) {
+  FILE* gwas_fp = std::fopen(gwasFileName, "r");
+  if (!gwas_fp) {
     fprintf(stderr, "%s: Couldn't open file %s\n", gwasFileName, strerror(errno));
     exit(EXIT_FAILURE);
   }
+  std::vector<char> io_buf(1 << 20);
+  std::setvbuf(gwas_fp, io_buf.data(), _IOFBF, io_buf.size());
   std::cout << "Reading GWAS summary data from [" + std::string(gwasFileName) + "]." << std::endl;
   gdata->reset();
 
-  char buf[MAX_LINE_SIZE];
-  int lineNumNoComments(0);
-  int lineNumWithComments(0);
+  std::vector<char> line_buf(MAX_LINE_SIZE);
+  char* buf = line_buf.data();
+  int lineNumNoComments = 0;
+  int lineNumWithComments = 0;
   // Read the header
-  gwasFile.getline(buf, MAX_LINE_SIZE);
-  if (buf[0] == '\0') {
+  if (!std::fgets(buf, static_cast<int>(MAX_LINE_SIZE), gwas_fp) || buf[0] == '\0' || buf[0] == '\n' ||
+      buf[0] == '\r') {
+    std::fclose(gwas_fp);
     printf("ERROR: the first row of the file %s is empty.\n", gwasFileName);
     exit(EXIT_FAILURE);
   }
-  std::vector<std::string> cols;
-  StrFunc::split_string(buf, cols, ", \t\n");
-  to_upper(cols[0]);
-  if (cols[0] != "SNP") {
+  std::string_view header_tokens[16];
+  const int header_count = split_tokens_view(buf, header_tokens, 16);
+  std::string first_header = header_count > 0 ? to_upper_string(header_tokens[0]) : std::string();
+  if (first_header != "SNP") {
+    std::fclose(gwas_fp);
     printf("ERROR: %s should have headers that start with \"snp\".\n", gwasFileName);
     exit(EXIT_FAILURE);
   }
-  long gwas_start = gwasFile.tellg();
-  int line_count = 0;
-  while (gwasFile.getline(buf, MAX_LINE_SIZE)) {
-    if (buf[0] != '\0' && !(enableGwasComments && buf[0] == '#')) line_count++;
-  }
-  gwasFile.clear();
-  gwasFile.seekg(gwas_start);
-  gdata->snpName.reserve(line_count);
-  gdata->allele_1.reserve(line_count);
-  gdata->allele_2.reserve(line_count);
-  gdata->freq.reserve(line_count);
-  gdata->byz.reserve(line_count);
-  gdata->seyz.reserve(line_count);
-  gdata->pvalue.reserve(line_count);
-  gdata->splSize.reserve(line_count);
-  gdata->_include.reserve(line_count);
-  while (gwasFile.getline(buf, MAX_LINE_SIZE)) {
-    if (buf[0] == '\0') {
+  const std::size_t est_lines = estimate_lines_from_file(gwas_fp, 56);
+  gdata->snpName.reserve(est_lines);
+  gdata->allele_1.reserve(est_lines);
+  gdata->allele_2.reserve(est_lines);
+  gdata->freq.reserve(est_lines);
+  gdata->byz.reserve(est_lines);
+  gdata->seyz.reserve(est_lines);
+  gdata->pvalue.reserve(est_lines);
+  gdata->splSize.reserve(est_lines);
+  gdata->_include.reserve(est_lines);
+  gdata->_snp_name_map.reserve(est_lines);
+
+  std::string_view cols[12];
+  while (std::fgets(buf, static_cast<int>(MAX_LINE_SIZE), gwas_fp)) {
+    if (buf[0] == '\0' || buf[0] == '\n' || buf[0] == '\r') {
       continue;
     }
 
@@ -211,39 +271,40 @@ void read_gwas_data(gwasData* gdata, char* gwasFileName, bool enableGwasComments
       continue;
     }
 
-    cols.clear();
-    int col_num = split_string(buf, cols, ", \t\n");
+    const int col_num = split_tokens_view(buf, cols, 12);
     if (col_num != 8) {
+      std::fclose(gwas_fp);
       printf("ERROR: column number is not correct in row %d!\n", lineNumWithComments + 2);
       exit(EXIT_FAILURE);
     }
-    if (is_na(cols[0])) {
+    if (is_na_view(cols[0])) {
+      std::fclose(gwas_fp);
       printf("ERROR: the SNP name is 'NA' in row %d.\n", lineNumWithComments + 2);
       exit(EXIT_FAILURE);
     }
-    if (gdata->containsSNP(cols[0])) {
-      std::stringstream ss;
-      ss << cols[0] << "_" << lineNumNoComments + 1;
-      fmt::print("WARNING: Duplicated SNP ID '{}' has been changed to '{}'.\n", cols[0], ss.str());
-      cols[0] = ss.str();
+    std::string snp_id(cols[0]);
+    if (gdata->containsSNP(snp_id)) {
+      std::string renamed = snp_id + "_" + std::to_string(lineNumNoComments + 1);
+      fmt::print("WARNING: Duplicated SNP ID '{}' has been changed to '{}'.\n", snp_id, renamed);
+      snp_id = std::move(renamed);
     }
-    gdata->_snp_name_map.emplace(cols[0], lineNumNoComments);
-    gdata->snpName.push_back(cols[0]);
-    if (is_na(cols[1])) {
+    gdata->_snp_name_map.emplace(snp_id, lineNumNoComments);
+    gdata->snpName.push_back(std::move(snp_id));
+    if (is_na_view(cols[1])) {
+      std::fclose(gwas_fp);
       printf("ERROR: allele1 is 'NA' in row %d.\n", lineNumWithComments + 2);
       exit(EXIT_FAILURE);
     }
-    to_upper(cols[1]);
-    gdata->allele_1.push_back(cols[1]);
+    gdata->allele_1.push_back(to_upper_string(cols[1]));
 
-    if (is_na(cols[2])) {
+    if (is_na_view(cols[2])) {
+      std::fclose(gwas_fp);
       printf("ERROR: allele2 is 'NA' in row %d.\n", lineNumWithComments + 2);
       exit(EXIT_FAILURE);
     }
-    to_upper(cols[2]);
-    gdata->allele_2.push_back(cols[2]);
+    gdata->allele_2.push_back(to_upper_string(cols[2]));
 
-    if (is_na(cols[3])) {
+    if (is_na_view(cols[3])) {
       if (!warnnullfreq) {
         warnnullfreq = true;
         printf("WARNING: frequency is 'NA' in one or more rows.\n");
@@ -251,131 +312,125 @@ void read_gwas_data(gwasData* gdata, char* gwasFileName, bool enableGwasComments
       gdata->freq.push_back(-9);
 
     } else {
-      gdata->freq.push_back(atof(cols[3].c_str()));
+      gdata->freq.push_back(parse_double_view(cols[3]));
     }
 
-    if (is_na(cols[4])) {
+    if (is_na_view(cols[4])) {
       printf("WARNING: effect size is 'NA' in row %d.\n", lineNumWithComments + 2);
       gdata->byz.push_back(0);
     } else {
-      gdata->byz.push_back(atof(cols[4].c_str()));
+      gdata->byz.push_back(parse_double_view(cols[4]));
     }
-    if (is_na(cols[5])) {
+    if (is_na_view(cols[5])) {
       printf("WARNING: standard error is 'NA' in row %d.\n", lineNumWithComments + 2);
       gdata->seyz.push_back(-9);
     } else {
-      gdata->seyz.push_back(atof(cols[5].c_str()));
+      gdata->seyz.push_back(parse_double_view(cols[5]));
     }
 
-    gdata->pvalue.push_back(atof(cols[6].c_str()));
-    gdata->splSize.push_back(atoi(cols[7].c_str()));
+    gdata->pvalue.push_back(parse_double_view(cols[6]));
+    gdata->splSize.push_back(parse_int_view(cols[7]));
     gdata->_include.push_back(lineNumNoComments);
     lineNumNoComments++;
     lineNumWithComments++;
   }
   gdata->snpNum = gdata->_include.size();
   fmt::print("GWAS summary data of {} SNPs to be included from [{}].\n", gdata->snpNum, gwasFileName);
-  gwasFile.close();
+  std::fclose(gwas_fp);
 }
 
 void read_esifile(eqtlInfo* eqtlinfo, const std::string& esifile, bool prtscr) {
-  std::ifstream esi(esifile.c_str());
-  if (!esi.is_open()) throw std::runtime_error("ERROR: can not open the file [" + esifile + "] to read.");
+  FILE* esi_fp = std::fopen(esifile.c_str(), "r");
+  if (!esi_fp) throw std::runtime_error("ERROR: can not open the file [" + esifile + "] to read.");
+  std::vector<char> io_buf(1 << 20);
+  std::setvbuf(esi_fp, io_buf.data(), _IOFBF, io_buf.size());
   if (prtscr) std::cout << "Reading eQTL SNP information from [" + esifile + "]." << std::endl;
   eqtlinfo->reset_esi();
 
-  char buf[MAX_LINE_SIZE];
-  std::vector<std::string> cols;
-  int lineNum(0);
+  std::vector<char> line_buf(MAX_LINE_SIZE);
+  char* buf = line_buf.data();
+  int lineNum = 0;
   bool ptrnullfrq = false, warn1 = false, warn2 = false;
-  long esi_start = esi.tellg();
-  int line_count = 0;
-  while (esi.getline(buf, MAX_LINE_SIZE)) {
-    if (buf[0] != '\0') line_count++;
-  }
-  esi.clear();
-  esi.seekg(esi_start);
-  eqtlinfo->_esi_chr.reserve(line_count);
-  eqtlinfo->_esi_rs.reserve(line_count);
-  eqtlinfo->_esi_gd.reserve(line_count);
-  eqtlinfo->_esi_bp.reserve(line_count);
-  eqtlinfo->_esi_allele1.reserve(line_count);
-  eqtlinfo->_esi_allele2.reserve(line_count);
-  eqtlinfo->_esi_freq.reserve(line_count);
-  eqtlinfo->_esi_include.reserve(line_count);
-  while (esi.getline(buf, MAX_LINE_SIZE)) {
-    if (buf[0] == '\0') continue;
+  const std::size_t est_lines = estimate_lines_from_file(esi_fp, 40);
+  eqtlinfo->_esi_chr.reserve(est_lines);
+  eqtlinfo->_esi_rs.reserve(est_lines);
+  eqtlinfo->_esi_gd.reserve(est_lines);
+  eqtlinfo->_esi_bp.reserve(est_lines);
+  eqtlinfo->_esi_allele1.reserve(est_lines);
+  eqtlinfo->_esi_allele2.reserve(est_lines);
+  eqtlinfo->_esi_freq.reserve(est_lines);
+  eqtlinfo->_esi_include.reserve(est_lines);
+  eqtlinfo->_snp_name_map.reserve(est_lines);
 
-    cols.clear();
-    int col_num = split_string(buf, cols, ", \t\n");
+  std::string_view cols[10];
+  while (std::fgets(buf, static_cast<int>(MAX_LINE_SIZE), esi_fp)) {
+    if (buf[0] == '\0' || buf[0] == '\n' || buf[0] == '\r') continue;
+
+    const int col_num = split_tokens_view(buf, cols, 10);
 
     if (col_num != 6 && col_num != 7) {
+      std::fclose(esi_fp);
       printf("ERROR: the number of columns is incorrect in row %d!\n", lineNum + 1);
       exit(EXIT_FAILURE);
     }
 
-    if (is_na(cols[0]) || cols[0] == "0") {
+    if (is_na_view(cols[0]) || cols[0] == "0") {
+      std::fclose(esi_fp);
       printf("ERROR: chromosome is \"NA\" in row %d.\n", lineNum + 1);
       exit(EXIT_FAILURE);
     }
     int chr_idx;
     if (cols[0] == "X" || cols[0] == "x") chr_idx = 23;
     else if (cols[0] == "Y" || cols[0] == "y") chr_idx = 24;
-    else chr_idx = atoi(cols[0].c_str());
-    // add esi chrome infor into _esi_chr int vector.
+    else chr_idx = parse_int_view(cols[0]);
     eqtlinfo->_esi_chr.push_back(chr_idx);
 
-    if (is_na(cols[1])) {
-      printf("ERROR: the SNP name is \'NA\' in row %d.\n", lineNum + 1);
+    if (is_na_view(cols[1])) {
+      std::fclose(esi_fp);
+      printf("ERROR: the SNP name is 'NA' in row %d.\n", lineNum + 1);
       exit(EXIT_FAILURE);
     }
-    if (eqtlinfo->containsSNP(cols[1])) {
-      std::stringstream ss;
-      ss << cols[1] << "_" << lineNum + 1;
-      fmt::print("WARNING: Duplicated SNP ID '{}', has been changed to '{}'.\n", cols[1], ss.str());
-      cols[1] = ss.str();
+    std::string snp_id(cols[1]);
+    if (eqtlinfo->containsSNP(snp_id)) {
+      std::string renamed = snp_id + "_" + std::to_string(lineNum + 1);
+      fmt::print("WARNING: Duplicated SNP ID '{}', has been changed to '{}'.\n", snp_id, renamed);
+      snp_id = std::move(renamed);
     }
-    // add (esi_name => lineNum_index) pair into map, for future duplication check.
-    eqtlinfo->_snp_name_map.emplace(cols[1], lineNum);
-    // add esi name into string vector.
-    eqtlinfo->_esi_rs.push_back(cols[1]);
-    // add third colomn into string vector.
-    eqtlinfo->_esi_gd.push_back(atoi(cols[2].c_str()));
+    eqtlinfo->_snp_name_map.emplace(snp_id, lineNum);
+    eqtlinfo->_esi_rs.push_back(std::move(snp_id));
+    eqtlinfo->_esi_gd.push_back(parse_int_view(cols[2]));
 
-    if (is_na(cols[3])) {
-      printf("ERROR: SNP BP is \'NA\' in row %d.\n", lineNum + 1);
+    if (is_na_view(cols[3])) {
+      std::fclose(esi_fp);
+      printf("ERROR: SNP BP is 'NA' in row %d.\n", lineNum + 1);
       exit(EXIT_FAILURE);
     }
-    // add esi position infor into int vector.
-    eqtlinfo->_esi_bp.push_back(atoi(cols[3].c_str()));
+    eqtlinfo->_esi_bp.push_back(parse_int_view(cols[3]));
 
-    if (is_na(cols[4])) {
+    if (is_na_view(cols[4])) {
       if (!warn1) {
         printf("WARNING: at least one allele1 is \"NA\".\n");
         warn1 = true;
       }
     }
-    to_upper(cols[4]);
-    eqtlinfo->_esi_allele1.push_back(cols[4]);
-    if (is_na(cols[5])) {
+    eqtlinfo->_esi_allele1.push_back(to_upper_string(cols[4]));
+    if (is_na_view(cols[5])) {
       if (!warn2) {
         printf("WARNING: at lease one allele2 is \"NA\".\n");
         warn2 = true;
       }
     }
-    to_upper(cols[5]);
-    eqtlinfo->_esi_allele2.push_back(cols[5]);
+    eqtlinfo->_esi_allele2.push_back(to_upper_string(cols[5]));
 
-    // the seventh column is frequence, and if it is missing, using -9 to indicate.
     if (col_num == 7) {
-      if (is_na(cols[6])) {
+      if (is_na_view(cols[6])) {
         if (!ptrnullfrq) {
           printf("WARNING: frequency is \"NA\" in one or more rows.\n");
           ptrnullfrq = true;
         }
         eqtlinfo->_esi_freq.push_back(-9);
       } else {
-        eqtlinfo->_esi_freq.push_back(atof(cols[6].c_str()));
+        eqtlinfo->_esi_freq.push_back(static_cast<float>(parse_double_view(cols[6])));
       }
     } else {
       eqtlinfo->_esi_freq.push_back(-9);
@@ -384,11 +439,10 @@ void read_esifile(eqtlInfo* eqtlinfo, const std::string& esifile, bool prtscr) {
     eqtlinfo->_esi_include.push_back(lineNum);
     lineNum++;
   }
-  // esi file reading loop is ended here.
 
   eqtlinfo->_snpNum = lineNum;
   if (prtscr) std::cout << eqtlinfo->_snpNum << " SNPs to be included from [" + esifile + "]." << std::endl;
-  esi.close();
+  std::fclose(esi_fp);
 }
 
 // read esifile rows which chr field equal param chr
@@ -519,42 +573,42 @@ void read_esifile_by_chr(eqtlInfo* eqtlinfo, const std::string& esifile, int snp
     and store the content into eqtlInfo structure.
  */
 void read_epifile(eqtlInfo* eqtlinfo, const std::string& epifile, bool prtscr) {
-  std::ifstream epi(epifile.c_str());
-  if (!epi) throw std::runtime_error("ERROR: can not open the file [" + epifile + "] to read.");
+  FILE* epi_fp = std::fopen(epifile.c_str(), "r");
+  if (!epi_fp) throw std::runtime_error("ERROR: can not open the file [" + epifile + "] to read.");
+  std::vector<char> io_buf(1 << 20);
+  std::setvbuf(epi_fp, io_buf.data(), _IOFBF, io_buf.size());
   if (prtscr) std::cout << "Reading eQTL probe information from [" + epifile + "]." << std::endl;
 
   eqtlinfo->reset_epi();
 
-  char buf[MAX_LINE_SIZE];
-  std::vector<std::string> cols;
+  std::vector<char> line_buf(MAX_LINE_SIZE);
+  char* buf = line_buf.data();
   int rowNum = 0;
-  long epi_start = epi.tellg();
-  int line_count = 0;
-  while (epi.getline(buf, MAX_LINE_SIZE)) {
-    if (buf[0] != '\0') line_count++;
-  }
-  epi.clear();
-  epi.seekg(epi_start);
-  eqtlinfo->_epi_chr.reserve(line_count);
-  eqtlinfo->_epi_prbID.reserve(line_count);
-  eqtlinfo->_epi_gd.reserve(line_count);
-  eqtlinfo->_epi_bp.reserve(line_count);
-  eqtlinfo->_epi_gene.reserve(line_count);
-  eqtlinfo->_epi_orien.reserve(line_count);
-  eqtlinfo->_include.reserve(line_count);
-  while (epi.getline(buf, MAX_LINE_SIZE)) {
-    rowNum++;
-    if (buf[0] == '\0') continue;
+  const std::size_t est_lines = estimate_lines_from_file(epi_fp, 40);
+  eqtlinfo->_epi_chr.reserve(est_lines);
+  eqtlinfo->_epi_prbID.reserve(est_lines);
+  eqtlinfo->_epi_gd.reserve(est_lines);
+  eqtlinfo->_epi_bp.reserve(est_lines);
+  eqtlinfo->_epi_gene.reserve(est_lines);
+  eqtlinfo->_epi_orien.reserve(est_lines);
+  eqtlinfo->_include.reserve(est_lines);
+  eqtlinfo->_probe_name_map.reserve(est_lines);
 
-    cols.clear();
-    int col_num = split_string(buf, cols, ", \t\n");
+  std::string_view cols[10];
+  while (std::fgets(buf, static_cast<int>(MAX_LINE_SIZE), epi_fp)) {
+    rowNum++;
+    if (buf[0] == '\0' || buf[0] == '\n' || buf[0] == '\r') continue;
+
+    const int col_num = split_tokens_view(buf, cols, 10);
     if (col_num < 6) {
+      std::fclose(epi_fp);
       printf("ERROR: the number of columns is incorrect in row %d.\n", rowNum);
       exit(EXIT_FAILURE);
     }
 
-    const std::string& chr_field = cols[0];
-    if (is_na(chr_field) || chr_field == "-9") {
+    const std::string_view chr_field = cols[0];
+    if (is_na_view(chr_field) || chr_field == "-9") {
+      std::fclose(epi_fp);
       printf("ERROR: chromosome is \"NA\" in row %d.\n", rowNum);
       exit(EXIT_FAILURE);
     }
@@ -562,38 +616,37 @@ void read_epifile(eqtlInfo* eqtlinfo, const std::string& epifile, bool prtscr) {
     int chr_idx;
     if (chr_field == "X" || chr_field == "x") chr_idx = 23;
     else if (chr_field == "Y" || chr_field == "y") chr_idx = 24;
-    else chr_idx = atoi(chr_field.c_str());
+    else chr_idx = parse_int_view(chr_field);
 
     int probe_idx = static_cast<int>(eqtlinfo->_epi_prbID.size());
     eqtlinfo->_epi_chr.push_back(chr_idx);
     eqtlinfo->_include.push_back(probe_idx);
 
-    std::string probe_id = cols[1];
+    std::string probe_id(cols[1]);
     if (eqtlinfo->_probe_name_map.find(probe_id) != eqtlinfo->_probe_name_map.end()) {
       std::cout << "Warning: Duplicated probe ID \"" + probe_id + "\" ";
-      std::stringstream ss;
-      ss << probe_id << "_" << rowNum;
-      probe_id = ss.str();
+      probe_id = probe_id + "_" + std::to_string(rowNum);
       std::cout << "has been changed to \"" + probe_id + "\".\n";
     }
     eqtlinfo->_probe_name_map.emplace(probe_id, probe_idx);
-    eqtlinfo->_epi_prbID.push_back(probe_id);
+    eqtlinfo->_epi_prbID.push_back(std::move(probe_id));
 
-    eqtlinfo->_epi_gd.push_back(atoi(cols[2].c_str()));
+    eqtlinfo->_epi_gd.push_back(parse_int_view(cols[2]));
 
-    if (is_na(cols[3]) || cols[3] == "0") {
+    if (is_na_view(cols[3]) || cols[3] == "0") {
+      std::fclose(epi_fp);
       printf("ERROR: probe BP is \"NA\" in row %d.\n", rowNum);
       exit(EXIT_FAILURE);
     }
-    eqtlinfo->_epi_bp.push_back(atoi(cols[3].c_str()));
+    eqtlinfo->_epi_bp.push_back(parse_int_view(cols[3]));
 
-    eqtlinfo->_epi_gene.push_back(cols[4]);
+    eqtlinfo->_epi_gene.emplace_back(cols[4]);
     eqtlinfo->_epi_orien.push_back(cols[5][0]);
   }
   eqtlinfo->_probNum = eqtlinfo->_include.size();
 
   if (prtscr) std::cout << eqtlinfo->_probNum << " Probes to be included from [" + epifile + "]." << std::endl;
-  epi.close();
+  std::fclose(epi_fp);
 }
 
 int shown(const std::string& besdfile) {

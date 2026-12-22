@@ -1693,8 +1693,8 @@ void save_full_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
   std::uint64_t valNum = val.size();
   fwrite(&valNum, sizeof(std::uint64_t), 1, smr1);
   fwrite(&cols[0], sizeof(std::uint64_t), cols.size(), smr1);
-  fwrite(&rowids[0], sizeof(std::uint32_t), rowids.size(), smr1);
-  fwrite(&val[0], sizeof(float), val.size(), smr1);
+  fwrite(rowids.data(), sizeof(std::uint32_t), rowids.size(), smr1);
+  fwrite(val.data(), sizeof(float), val.size(), smr1);
   fclose(smr1);
 
   std::cout << "Effect sizes (beta) and SE for " << epiNum << " probes and " << esiNum
@@ -1991,8 +1991,10 @@ void save_slct_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
           break;
       }
     }
-    snpinfolst* sortptr = &snpinfo[0];
-    qsort(sortptr, snpinfo.size(), sizeof(snpinfolst), comp_esi);
+    if (!snpinfo.empty()) {
+      snpinfolst* sortptr = snpinfo.data();
+      qsort(sortptr, snpinfo.size(), sizeof(snpinfolst), comp_esi);
+    }
 
     probeinfolst prbifo = prbiflst[epi2esd[j]];
     std::vector<int> slct_idx;
@@ -2066,8 +2068,8 @@ void save_slct_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
   std::uint64_t valNum = val.size();
   fwrite(&valNum, sizeof(std::uint64_t), 1, smr1);
   fwrite(&cols[0], sizeof(std::uint64_t), cols.size(), smr1);
-  fwrite(&rowids[0], sizeof(std::uint32_t), rowids.size(), smr1);
-  fwrite(&val[0], sizeof(float), val.size(), smr1);
+  fwrite(rowids.data(), sizeof(std::uint32_t), rowids.size(), smr1);
+  fwrite(val.data(), sizeof(float), val.size(), smr1);
   fclose(smr1);
 
   printf("Summary data of the specified SNPs and probes has been saved in %s.\n", logfname.c_str());

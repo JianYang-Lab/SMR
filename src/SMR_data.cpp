@@ -2468,7 +2468,7 @@ void update_gwas(gwasData* gdata) {
     byz[i] = gdata->byz[gdata->_include[i]];
     seyz[i] = gdata->seyz[gdata->_include[i]];
     pvalue[i] = gdata->pvalue[gdata->_include[i]];
-    splSize[i] = gdata->splSize[gdata->_include[i]];
+    if (!gdata->splSize.empty()) splSize[i] = gdata->splSize[gdata->_include[i]];
     if (hasBP) snpBp[i] = gdata->snpBp[gdata->_include[i]];
   }
 

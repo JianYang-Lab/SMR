@@ -91,6 +91,17 @@ if(EXISTS "${CMAKE_CURRENT_BINARY_DIR}/compile_commands.json")
         "${CMAKE_CURRENT_BINARY_DIR}/compile_commands.json" "${CMAKE_CURRENT_SOURCE_DIR}/compile_commands.json")
 endif()
 
+# ---- Tests ----
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND)
+        add_subdirectory(tests)
+    else()
+        message(WARNING "Python 3 not found; SMR regression tests are disabled")
+    endif()
+endif()
+
 # ---- Install ----
 include(GNUInstallDirs)
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

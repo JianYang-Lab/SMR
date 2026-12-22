@@ -50,7 +50,7 @@ SMR/
 ├── src/
 │   ├── SMR.cpp / SMR.hpp          # main(), CLI dispatch; option list (flgs[]) and option() declaration
 │   ├── SMR_data.cpp / .hpp        # Core data I/O, filtering, allele checks, SMR/HEIDI, core structs
-│   ├── SMR_data_p1.cpp / .hpp     # BESD I/O, lookup, eQTL summary handling
+│   ├── analysis/multi_smr.cpp / .h # Multi-SNP SMR, HEIDI and set-based analysis workflows
 │   ├── data/besd/import.cpp / .h  # External summary import and BESD creation (make_besd, make_besd_byQfile, etc.)
 │   ├── data/besd/transform.cpp / .h # Existing BESD merge, subset and transform workflows
 │   ├── data/besd/update.cpp / .h  # EPI/ESI metadata reading, writing and in-place updates

@@ -1,12 +1,12 @@
 //
-//  SMR_data_p1.cpp
+//  multi_smr.cpp
 //  SMR_CPP
 //
 //  Created by Futao Zhang on 10/03/2016.
 //  Copyright (c) 2016 Futao Zhang. All rights reserved.
 //
 
-#include "SMR_data_p1.hpp"
+#include "multi_smr.h"
 
 #include <spdlog/spdlog.h>
 

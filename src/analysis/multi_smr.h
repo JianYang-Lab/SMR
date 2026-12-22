@@ -1,13 +1,6 @@
-//
-//  SMR_data_p1.h
-//  SMR_CPP
-//
-//  Created by Futao Zhang on 10/03/2016.
-//  Copyright (c) 2016 Futao Zhang. All rights reserved.
-//
+// Multi-SNP SMR and set-based analysis.
 
-#ifndef __SMR_CPP__SMR_data_p1__
-#define __SMR_CPP__SMR_data_p1__
+#pragma once
 
 #include "SMR_data.hpp"
 #include "mmap_read.hpp"
@@ -48,5 +41,3 @@ void init_smr_wk(SMRWK* smrwk);
 long fill_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP, int cis_itvl,
                  bool heidioffFlag);
 }  // namespace SMRDATA
-
-#endif /* defined(__SMR_CPP__SMR_data_p1__) */

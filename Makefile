@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 .PHONY: help build fmt fmt-check clean distclean
 
-SOURCES := $(wildcard src/*.cpp src/*.hpp src/data/besd/*.cpp src/data/besd/*.h)
+SOURCES := $(wildcard src/*.cpp src/*.hpp src/analysis/*.cpp src/analysis/*.h src/data/besd/*.cpp src/data/besd/*.h)
 
 help: ## Show this help message
 	@echo "SMR Makefile targets:"

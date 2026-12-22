@@ -351,6 +351,30 @@ def run_suite(binary, input_dir, output_dir):
         smr_outputs[name] = output.with_suffix(".smr")
         artifacts.add(str(output.relative_to(output_dir)) + ".smr")
 
+    fam_lines = (input_dir / "reference.fam").read_text(encoding="utf-8").splitlines()
+    keep_list = input_dir / "keep.list"
+    keep_individuals = ["\t".join(line.split()[:2]) for line in fam_lines[: max(16, len(fam_lines) // 2)]]
+    keep_list.write_text("\n".join(keep_individuals) + "\n", encoding="utf-8")
+    output = output_dir / "smr_dense_bfile_keep"
+    command(
+        "smr_dense_bfile_keep",
+        [
+            "--bfile",
+            input_dir / "reference",
+            "--keep",
+            keep_list,
+            "--gwas-summary",
+            input_dir / "gwas.ma",
+            "--beqtl-summary",
+            q_dense[0],
+            "--smr",
+            "--out",
+            output,
+        ],
+    )
+    smr_outputs["smr_dense_bfile_keep"] = output.with_suffix(".smr")
+    artifacts.add(str(output.relative_to(output_dir)) + ".smr")
+
     output = output_dir / "smr_only"
     command(
         "smr_only",
@@ -425,12 +449,13 @@ def main():
     parser.add_argument("--reference", type=Path, default=os.environ.get("SMR_REFERENCE_BINARY"))
     parser.add_argument("--work-dir", required=True, type=Path)
     parser.add_argument("--seed", type=int, default=20261222)
+    parser.add_argument("--individuals", type=int, default=64)
     args = parser.parse_args()
 
     input_dir = args.work_dir / "input"
     input_dir.mkdir(parents=True, exist_ok=True)
     run_command(
-        [sys.executable, GENERATOR, "--output-dir", input_dir, "--seed", args.seed],
+        [sys.executable, GENERATOR, "--output-dir", input_dir, "--seed", args.seed, "--individuals", args.individuals],
         args.work_dir / "generator.log",
     )
     suite = run_suite(args.smr.resolve(), input_dir, args.work_dir / "candidate")

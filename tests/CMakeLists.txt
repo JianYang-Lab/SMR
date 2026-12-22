@@ -6,6 +6,17 @@ add_test(
 )
 set_tests_properties(regression.synthetic PROPERTIES RUN_SERIAL TRUE)
 
+foreach(sample_count IN ITEMS 63 65)
+    add_test(
+        NAME regression.synthetic_n${sample_count}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_regression.py
+                --smr $<TARGET_FILE:smr>
+                --individuals ${sample_count}
+                --work-dir ${CMAKE_CURRENT_BINARY_DIR}/output/regression.synthetic_n${sample_count}
+    )
+    set_tests_properties(regression.synthetic_n${sample_count} PROPERTIES RUN_SERIAL TRUE)
+endforeach()
+
 add_test(
     NAME regression.mmap_dense
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_mmap_regression.py

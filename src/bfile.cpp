@@ -9,7 +9,6 @@
 #include "bfile.hpp"
 
 #include <algorithm>
-#include <bitset>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -221,7 +220,7 @@ void read_bimfile(bInfo* bdata, const std::string& bimfile) {
 
 // some code are adopted from PLINK with modifications
 void read_bedfile(bInfo* bdata, const std::string& bedfile) {
-  int i = 0, j = 0, k = 0;
+  int i = 0, j = 0;
 
   // Flag for reading individuals and SNPs
   std::vector<int> rindi, rsnp;
@@ -243,50 +242,47 @@ void read_bedfile(bInfo* bdata, const std::string& bedfile) {
   if (bdata->_include.size() == 0) throw std::runtime_error("Error: No SNP is retained for analysis.");
   if (bdata->_keep.size() == 0) throw std::runtime_error("Error: No individual is retained for analysis.");
 
-  // Read bed file
-  char ch[1];
-  std::bitset<8> b;
   bdata->_snp_1.resize(bdata->_include.size());
   bdata->_snp_2.resize(bdata->_include.size());
-  for (i = 0; i < bdata->_include.size(); i++) {
+  for (i = 0; i < static_cast<int>(bdata->_include.size()); ++i) {
     bdata->_snp_1[i].resize(bdata->_keep.size());
     bdata->_snp_2[i].resize(bdata->_keep.size());
+  }
+
+  // Read one packed SNP row at a time. Skipped rows are seeked over rather than
+  // decoded one byte at a time, and only retained individuals are expanded.
+  const std::streamsize bytes_per_snp = (bdata->_indi_num + 3) / 4;
+  std::vector<unsigned char> packed_row(bytes_per_snp);
+  std::vector<int> kept_indices;
+  kept_indices.reserve(bdata->_keep.size());
+  for (i = 0; i < bdata->_indi_num; ++i) {
+    if (rindi[i]) kept_indices.push_back(i);
   }
   std::fstream BIT(bedfile.c_str(), std::ios::in | std::ios::binary);
   if (!BIT) throw std::runtime_error("Error: can not open the file [" + bedfile + "] to read.");
   std::cout << "Reading PLINK BED file from [" + bedfile + "] in SNP-major format ..." << std::endl;
   unsigned char bed_magic[3] = {0, 0, 0};
-  for (i = 0; i < 3; i++) BIT.read(reinterpret_cast<char*>(&bed_magic[i]), 1);
+  BIT.read(reinterpret_cast<char*>(bed_magic), 3);
   if (!BIT || bed_magic[0] != 0x6C || bed_magic[1] != 0x1B || bed_magic[2] != 0x01)
     throw std::runtime_error("Error: [" + bedfile + "] is not a valid PLINK BED file in SNP-major format.");
-  int snp_indx = 0, indi_indx = 0;
-  for (j = 0, snp_indx = 0; j < bdata->_snp_num;
-       j++) {  // Read genotype in SNP-major mode, 00: homozygote AA; 11: homozygote BB; 01: hetezygote; 10: missing
+  int snp_indx = 0;
+  for (j = 0; j < bdata->_snp_num; ++j) {
     if (!rsnp[j]) {
-      for (i = 0; i < bdata->_indi_num; i += 4) BIT.read(ch, 1);
+      BIT.seekg(bytes_per_snp, std::ios::cur);
+      if (!BIT) throw std::runtime_error("Error: problem with the BED file ... has the FAM/BIM file been changed?");
       continue;
     }
-    for (i = 0, indi_indx = 0; i < bdata->_indi_num;) {
-      BIT.read(ch, 1);
-      if (!BIT) throw std::runtime_error("Error: problem with the BED file ... has the FAM/BIM file been changed?");
-      b = ch[0];
-      k = 0;
-      while (k < 7 && i < bdata->_indi_num) {  // change code: 11 for AA; 00 for BB;
-        if (!rindi[i]) k += 2;
-        else {
-          // Flip the bit to change code: 11 for AA, 00 for BB, 10 for heterozygote and 01 for missing.
-          // As a result, we also need to swap snp_1 and snp_2 to keep 10 for missing and 01 for heterozygote.
-          bdata->_snp_2[snp_indx][indi_indx] = (!b[k++]);
-          bdata->_snp_1[snp_indx][indi_indx] = (!b[k++]);
-          indi_indx++;
-        }
-        i++;
-      }
+    BIT.read(reinterpret_cast<char*>(packed_row.data()), bytes_per_snp);
+    if (!BIT) throw std::runtime_error("Error: problem with the BED file ... has the FAM/BIM file been changed?");
+    for (int indi_indx = 0; indi_indx < static_cast<int>(kept_indices.size()); ++indi_indx) {
+      const int original_indi = kept_indices[indi_indx];
+      const unsigned int code = (packed_row[original_indi >> 2] >> (2 * (original_indi & 3))) & 0x3;
+      bdata->_snp_2[snp_indx][indi_indx] = (code & 0x1) == 0;
+      bdata->_snp_1[snp_indx][indi_indx] = (code & 0x2) == 0;
     }
-    if (snp_indx == bdata->_include.size()) break;
-    snp_indx++;
+    ++snp_indx;
+    if (snp_indx == static_cast<int>(bdata->_include.size())) break;
   }
-  BIT.clear();
   BIT.close();
   std::cout << "Genotype data for " << bdata->_keep.size() << " individuals and " << bdata->_include.size()
             << " SNPs to be included from [" + bedfile + "]." << std::endl;

@@ -1177,12 +1177,21 @@ def build_repros(binary, repro_root):
     non_epi = parse_epi_rows(rdir / "out" / "non_dense")
     if len(dense_besd["cells"]) != 6:
         raise AssertionError(f"Repro {rid}: control dense BESD has {len(dense_besd['cells'])} cells, expected 6")
-    if len(non_besd["cells"]) == 0 and len(non_esi) == 3 and len(non_epi) == 2:
-        results.append((rid, True, "merlin --make-besd exits 0 with 0 BESD cells (control --make-besd-dense has 6)"))
-    elif non_besd["cells"] == dense_besd["cells"]:
-        results.append((rid, False, "merlin non-dense --make-besd no longer drops values"))
-    else:
-        raise AssertionError(f"Repro {rid}: unexpected cell pattern {len(non_besd['cells'])}")
+    verified_cells, _ = verify_besd_dataset(
+        rdir / "out" / "non_dense", case["expected"], "merlin non-dense independent oracle", set()
+    )
+    if len(verified_cells) != 6:
+        raise AssertionError(f"Merlin non-dense independent oracle returned {len(verified_cells)} cells, expected 6")
+    if len(non_esi) != 3 or len(non_epi) != 2:
+        raise AssertionError(
+            f"Merlin non-dense output dimensions changed: {len(non_esi)} SNPs and {len(non_epi)} probes"
+        )
+    if non_besd["cells"] != dense_besd["cells"]:
+        raise AssertionError(
+            f"Merlin non-dense --make-besd lost or changed values: {len(non_besd['cells'])} cells, "
+            f"dense control has {len(dense_besd['cells'])}"
+        )
+    results.append((rid, False, "merlin non-dense --make-besd preserves all six dense-control cells"))
 
     # 2. Merlin numeric allele frequencies are lost from .esi (inverted condition).
     rid = "merlin_esi_freq_na"

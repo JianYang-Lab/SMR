@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -1989,6 +1990,40 @@ void save_slct_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
         case 3:
           read_bolt_qassoc(snpinfo, prbiflst[k].esdpath);
           break;
+        case 4: {
+          std::vector<std::string> merlin_rs;
+          std::vector<int> merlin_chr;
+          std::vector<std::string> merlin_a1;
+          std::vector<std::string> merlin_a2;
+          std::vector<float> merlin_freq;
+          std::vector<float> merlin_beta;
+          std::vector<float> merlin_se;
+          read_merlin_qassoc_gz(merlin_rs, merlin_chr, merlin_a1, merlin_a2, merlin_freq, merlin_beta, merlin_se,
+                                prbiflst[k].esdpath);
+          bInfo binfo;
+          read_mapfile(&binfo, prbiflst[k].bfilepath);
+          for (std::size_t snp_index = 0; snp_index < merlin_rs.size(); ++snp_index) {
+            if (fabs(merlin_se[snp_index] + 9) < 1e-6) continue;
+            auto bim_iter = binfo._snp_name_map.find(merlin_rs[snp_index]);
+            if (bim_iter == binfo._snp_name_map.end()) {
+              printf("ERROR: can not find SNP %s in the bim file %s.\n", merlin_rs[snp_index].c_str(),
+                     prbiflst[k].bfilepath);
+              exit(EXIT_FAILURE);
+            }
+            snpinfolst snp_info;
+            snp_info.snpchr = merlin_chr[snp_index];
+            snp_info.bp = binfo._bp[bim_iter->second];
+            snp_info.gd = 0;
+            snp_info.freq = merlin_freq[snp_index];
+            snp_info.beta = merlin_beta[snp_index];
+            snp_info.se = merlin_se[snp_index];
+            strcpy2(&snp_info.snprs, merlin_rs[snp_index]);
+            strcpy2(&snp_info.a1, merlin_a1[snp_index]);
+            strcpy2(&snp_info.a2, merlin_a2[snp_index]);
+            snpinfo.push_back(snp_info);
+          }
+          break;
+        }
       }
     }
     if (!snpinfo.empty()) {

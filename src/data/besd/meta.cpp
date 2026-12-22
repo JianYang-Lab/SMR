@@ -17,6 +17,8 @@
 #include "SMR_data.hpp"
 #include "StatFunc.hpp"
 #include "StrFunc.hpp"
+#include "linalg/DenseSolvers.h"
+#include "linalg/ExecutionContext.hpp"
 
 using namespace CommFunc;
 using namespace StatFunc;
@@ -25,8 +27,9 @@ using namespace StrFunc;
 namespace SMRDATA {
 
 void inverse_V(MatrixXd& Vi, bool& determinant_zero) {
-  SelfAdjointEigenSolver<MatrixXd> eigensolver(Vi);
-  VectorXd eval = eigensolver.eigenvalues();
+  const gcta_linalg::ExecutionContext context{thread_num};
+  const gcta_linalg::SymmetricEigenResult decomposed = gcta_linalg::symmetric_eigen(context, Vi);
+  VectorXd eval = decomposed.eigenvalues_;
   for (int i = 0; i < eval.size(); i++) {
     if (fabs(eval(i)) < 1e-6) {
       determinant_zero = true;
@@ -35,8 +38,8 @@ void inverse_V(MatrixXd& Vi, bool& determinant_zero) {
       eval(i) = 1.0 / eval(i);
     }
   }
-  Vi = eigensolver.eigenvectors() * DiagonalMatrix<double, Dynamic, Dynamic>(eval) *
-       eigensolver.eigenvectors().transpose();
+  Vi = decomposed.eigenvectors_ * DiagonalMatrix<double, Dynamic, Dynamic>(eval) *
+       decomposed.eigenvectors_.transpose();
 }
 
 void combine_epi(std::vector<smr_probeinfo>& probeinfo, std::vector<std::string>& besds,

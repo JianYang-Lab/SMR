@@ -27,6 +27,9 @@
 #include "StatFunc.hpp"
 #include "StrFunc.hpp"
 #include "error_codes.hpp"
+#include "linalg/DenseSolvers.h"
+#include "linalg/ExecutionContext.hpp"
+#include "linalg/Syrk.h"
 
 using namespace CommFunc;
 using namespace StatFunc;
@@ -1322,11 +1325,9 @@ double bxy_hetero3(VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd& _s
     covbxy.resize(nsnp - 1, nsnp - 1);
     covbxy = vdev.array() / sqrt((vdev.diagonal() * vdev.diagonal().transpose()).array());
 
-    // using Eigen Library
-
-    SelfAdjointEigenSolver<MatrixXd> es(covbxy);
-    VectorXd lambda;
-    lambda = es.eigenvalues();
+    const gcta_linalg::ExecutionContext context{thread_num};
+    const gcta_linalg::SymmetricEigenResult decomposed = gcta_linalg::symmetric_eigen(context, covbxy);
+    VectorXd lambda = decomposed.eigenvalues_;
 
     pdev = pchisqsum(sumChisq_dev, lambda);
     *snp_num = lambda.size();
@@ -1398,10 +1399,9 @@ float bxy_mltheter_so(VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd&
     covbxy = vdev.array() / sqrt((vdev.diagonal() * vdev.diagonal().transpose()).array());
     covbxy.triangularView<Lower>() = covbxy.transpose();  // they make the matrix symmetrical in the Rscript
 
-    // using Eigen Library
-    SelfAdjointEigenSolver<MatrixXd> es(covbxy);
-    VectorXd lambda;
-    lambda = es.eigenvalues();
+    const gcta_linalg::ExecutionContext context{thread_num};
+    const gcta_linalg::SymmetricEigenResult decomposed = gcta_linalg::symmetric_eigen(context, covbxy);
+    VectorXd lambda = decomposed.eigenvalues_;
 
     pdev = pchisqsum(sumChisq_dev, lambda);
     *snp_num = lambda.size();
@@ -2584,10 +2584,14 @@ void cor_calc(MatrixXd& LD, MatrixXd& X) {
     sum_sq(j) = sq;
   }
 
-  // 2. Compute scatter matrix (symmetric rank-k update: half the flops of a full GEMM, X^T * X)
+  // 2. Compute scatter matrix via gcta::linalg::syrk_lower on the transposed
+  // genotype view (half the flops of a full GEMM: X^T * X).
   LD.resize(p, p);
   LD.setZero();
-  LD.selfadjointView<Eigen::Lower>().rankUpdate(X.transpose());
+  const MatrixXd x_transposed = X.transpose();
+  const gcta_linalg::ExecutionContext context{thread_num};
+  gcta_linalg::syrk_lower<double>(context, gcta_linalg::ConstMatrixView<double>(x_transposed),
+                                  gcta_linalg::MatrixView<double>(LD));
 
   // 3. Compute n^2 * covariance on the lower triangle only: n*X'X - sum*sum'
   LD.triangularView<Eigen::Lower>() *= n;

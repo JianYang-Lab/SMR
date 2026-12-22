@@ -36,9 +36,9 @@ find_package(OpenMP REQUIRED)
 
 CPMAddPackage(NAME eigen GITHUB_REPOSITORY eigen-mirror/eigen GIT_TAG 3.4.0
               EXCLUDE_FROM_ALL YES SYSTEM YES OPTIONS "BUILD_TESTING OFF" "EIGEN_BUILD_DOC OFF")
+include(cmake/SMRModule.cmake)
 include(cmake/SMRLinalg.cmake)
 smr_configure_gcta_linalg(${smr_blas_ok})
-include(cmake/SMRModule.cmake)
 # Fetch zlib as a release tarball (not git): zlib's CMakeLists renames
 # zconf.h inside its own source tree, which permanently dirties CPM's
 # git cache and triggers a 'cache is dirty' warning on every configure.

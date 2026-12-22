@@ -22,6 +22,8 @@
 
 #include "CommFunc.hpp"
 #include "StrFunc.hpp"
+#include "linalg/ExecutionContext.hpp"
+#include "linalg/Gemm.h"
 
 using namespace CommFunc;
 using namespace StrFunc;
@@ -732,7 +734,11 @@ void ld_report(char* outFileName, char* bFileName, char* indilstName, char* indi
     // snapshot BEFORE the updates below overwrite these columns; /(n-1) makes gemm yield r
     MatrixXf zwin_blk = zwin.middleCols(blk_col, bsize) / (zwin.rows() - 1);
 
-    ld_blk.noalias() = zwin.transpose() * zwin_blk;  // block SNPs vs all m window columns
+    ld_blk.resize(zwin.cols(), bsize);
+    const gcta_linalg::ExecutionContext linalg_context{};
+    gcta_linalg::gemm<float>(linalg_context, gcta_linalg::ConstMatrixView<float>(zwin),
+                             gcta_linalg::ConstMatrixView<float>(zwin_blk), gcta_linalg::MatrixView<float>(ld_blk),
+                             gcta_linalg::Transpose::Yes, gcta_linalg::Transpose::No);
 
     // rolling updates (must come after the gemm): decode incoming SNPs [blki+m, blki+m+b)
     // into this block's freed columns
@@ -746,7 +752,16 @@ void ld_report(char* outFileName, char* bFileName, char* indilstName, char* indi
 
     // LD vs the just-decoded columns: partners of block SNPs beyond the pre-update window
     MatrixXf ld_tail;
-    if (blki + m < snp_total) ld_tail.noalias() = zwin.middleCols(blk_col, bsize).transpose() * zwin_blk;
+    if (blki + m < snp_total) {
+      ld_tail.resize(bsize, bsize);
+      const auto updated_block = zwin.middleCols(blk_col, bsize);
+      gcta_linalg::gemm<float>(
+          linalg_context,
+          gcta_linalg::ConstMatrixView<float>(updated_block.data(), updated_block.rows(), updated_block.cols(),
+                                              updated_block.outerStride()),
+          gcta_linalg::ConstMatrixView<float>(zwin_blk), gcta_linalg::MatrixView<float>(ld_tail),
+          gcta_linalg::Transpose::Yes, gcta_linalg::Transpose::No);
+    }
 
     if (ldr2) {  // report r^2 instead of r
       ld_blk = ld_blk.array().square();

@@ -1345,10 +1345,15 @@ def run_suite(binary, reference, work_dir):
                 "--out",
                 "out",
             ]
+            # rs1014 produces a singular (negative-variance) deviation matrix
+            # for PROBE1 whose NaN eigenvalues make legacy LAPACKE_dsyev read
+            # stack-dependent state in the baseline binary; verify structure and
+            # valid rows directly without byte-pinning that degenerate case.
             suite.positive(
                 f"technical_sparse_target_{label}_{backend}",
                 tech_target,
                 lambda cwd, result, target=target: check_smr_target_target(cwd, "out", target),
+                compare_reference=(target != "rs1014"),
             )
         matched_tech = [
             "--smr",

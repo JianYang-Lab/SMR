@@ -42,5 +42,25 @@ function(smr_configure_gcta_linalg blas_ok)
 
     # Keep GCTA's generated headers and objects neatly isolated under build/_deps/gcta_linalg.
     add_subdirectory("${_gcta_linalg_dir}" "${CMAKE_BINARY_DIR}/_deps/gcta_linalg" EXCLUDE_FROM_ALL)
+    # SMR's pinned reference binary was built with EIGEN_USE_MKL_ALL (without
+    # EIGEN_MKL_NO_DIRECT_CALL). Strip EIGEN_MKL_NO_DIRECT_CALL from
+    # gcta_math_abi so small-matrix MKL direct calls stay bit-identical to the
+    # SMR reference binary while still sharing the same Eigen ABI across TUs.
+    if(TARGET gcta_math_abi)
+        get_target_property(_math_abi_defs gcta_math_abi INTERFACE_COMPILE_DEFINITIONS)
+        if(_math_abi_defs)
+            list(REMOVE_ITEM _math_abi_defs EIGEN_MKL_NO_DIRECT_CALL)
+            set_target_properties(gcta_math_abi PROPERTIES INTERFACE_COMPILE_DEFINITIONS "${_math_abi_defs}")
+        endif()
+    endif()
+    # Propagate SMR's target architecture flags (e.g. -march=x86-64-v3 / AVX2)
+    # to gcta::linalg so Eigen's EIGEN_DEFAULT_ALIGN_BYTES matches across all
+    # translation units in the binary (prevents Eigen::aligned_malloc/free ABI
+    # mismatch when returning Eigen matrices across library boundaries).
+    foreach(_gcta_target gcta_linalg gcta_linalg_cpu gcta_linalg_cuda gcta_linalg_metal gcta_linalg_runtime)
+        if(TARGET "${_gcta_target}")
+            target_link_libraries("${_gcta_target}" PRIVATE smr_arch_options)
+        endif()
+    endforeach()
     message(STATUS "gcta::linalg: attached from ${_gcta_linalg_dir} (backend=${GCTA_LINALG_MATH_BACKEND})")
 endfunction()

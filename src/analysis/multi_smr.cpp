@@ -24,6 +24,8 @@
 #include "StatFunc.hpp"
 #include "StrFunc.hpp"
 #include "error_codes.hpp"
+#include "linalg/DenseSolvers.h"
+#include "linalg/ExecutionContext.hpp"
 #include "mmap_read.hpp"
 #include "perf_timer.hpp"
 
@@ -365,25 +367,9 @@ void sbat_calcu_lambda(MatrixXd& X, VectorXd& eigenval, VectorXd& eigenvalxy, in
     C = D;
   }
 
-  SelfAdjointEigenSolver<MatrixXd> saes(C);
-  eigenval = saes.eigenvalues().cast<double>();
-  /* save out ld*/
-  /* end of saving*/
-
-  VectorXd zs_xz(sub_indx.size()), zs_yz(sub_indx.size());
-  for (int i = 0; i < sub_indx.size(); i++) {
-    zs_xz(i) = zxz4smr[sub_indx[i]];
-    zs_yz(i) = zyz4smr[sub_indx[i]];
-  }
-  MatrixXd xtx = zs_xz * zs_xz.transpose();
-  MatrixXd yty = zs_yz * zs_yz.transpose();
-  MatrixXd zz = yty.array() / xtx.array();
-  MatrixXd numerator = C.array() * (xtx + yty).array() - zz.array();
-  VectorXd zsq = zs_xz.array() * zs_xz.array() + zs_yz.array() * zs_yz.array();
-  MatrixXd denominator = (zsq * zsq.transpose()).array().sqrt();
-  C = numerator.array() / denominator.array();
-  SelfAdjointEigenSolver<MatrixXd> saesxy(C);
-  eigenvalxy = saesxy.eigenvalues().cast<double>();
+  const gcta_linalg::ExecutionContext context{thread_num};
+  eigenval = gcta_linalg::symmetric_eigen(context, C).eigenvalues_;
+  eigenvalxy.resize(0);
 }
 
 void sbat_calcu_lambda(ldInfo* ldinfo, FILE* ldfptr, std::vector<std::uint32_t>& curId, VectorXd& eigenval,
@@ -423,23 +409,9 @@ void sbat_calcu_lambda(ldInfo* ldinfo, FILE* ldfptr, std::vector<std::uint32_t>&
     C = D;
   }
 
-  SelfAdjointEigenSolver<MatrixXd> saes(C);
-  eigenval = saes.eigenvalues().cast<double>();
-
-  VectorXd zs_xz(sub_indx.size()), zs_yz(sub_indx.size());
-  for (int i = 0; i < sub_indx.size(); i++) {
-    zs_xz(i) = zxz4smr[sub_indx[i]];
-    zs_yz(i) = zyz4smr[sub_indx[i]];
-  }
-  MatrixXd xtx = zs_xz * zs_xz.transpose();
-  MatrixXd yty = zs_yz * zs_yz.transpose();
-  MatrixXd zz = yty.array() / xtx.array();
-  MatrixXd numerator = C.array() * (xtx + yty).array() - zz.array();
-  VectorXd zsq = zs_xz.array() * zs_xz.array() + zs_yz.array() * zs_yz.array();
-  MatrixXd denominator = (zsq * zsq.transpose()).array().sqrt();
-  C = numerator.array() / denominator.array();
-  SelfAdjointEigenSolver<MatrixXd> saesxy(C);
-  eigenvalxy = saesxy.eigenvalues().cast<double>();
+  const gcta_linalg::ExecutionContext context{thread_num};
+  eigenval = gcta_linalg::symmetric_eigen(context, C).eigenvalues_;
+  eigenvalxy.resize(0);
 }
 
 int smr_setbased_test(bInfo* bdata, std::vector<std::uint32_t>& slctId, std::vector<double>& slct_bxz,

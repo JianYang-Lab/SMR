@@ -175,46 +175,6 @@ void est_effect_splsize(char* eqtlsmaslstName, char* eqtlFileName, char* snplstN
   std::cout << "The estimated effective population size is: " << n << std::endl;
 }
 
-void read_probevarfile(eqtlInfo* eqtlinfo, std::string vpFileName) {
-  std::cout << "Reading variance information from [" + vpFileName + "]." << std::endl;
-
-  std::ifstream flptr;
-  flptr.open(vpFileName.c_str());
-  if (!flptr) throw std::runtime_error("Error: can not open the file [" + vpFileName + "] to read.");
-
-  char tbuf[MAX_LINE_SIZE];
-  int lineNum(0);
-  std::vector<std::string> tmp_prbid;
-  std::vector<double> tmp_var;
-
-  while (!flptr.eof()) {
-    std::string tmpStr;
-    flptr.getline(tbuf, MAX_LINE_SIZE);
-    if (tbuf[0] != '\0') {
-      std::istringstream iss(tbuf);
-      iss >> tmpStr;
-      tmp_prbid.emplace_back(tmpStr.c_str());
-      iss >> tmpStr;
-      tmp_var.push_back(atof(tmpStr.c_str()));
-      lineNum++;
-    }
-  }
-  flptr.close();
-
-  eqtlinfo->_epi_var.resize(eqtlinfo->_epi_prbID.size());
-  std::vector<int> idx;
-  match_only(eqtlinfo->_epi_prbID, tmp_prbid, idx);
-  if (idx.size() != eqtlinfo->_epi_prbID.size()) {
-    std::cout << "Some Probes in summary data are not in variance data!" << std::endl;
-    exit(1);
-  }
-  for (int i = 0; i < idx.size(); i++) {
-    eqtlinfo->_epi_var[i] = tmp_var[idx[i]];
-  }
-
-  std::cout << idx.size() << " probes variance info to be included from [" + vpFileName + "]." << std::endl;
-}
-
 void make_cojo(char* outFileName, char* eqtlFileName, char* snplstName, char* snplst2exclde, char* problstName,
                char* problst2exclde, char* genelistName, bool bFlag) {
   eqtlInfo eqtlinfo;

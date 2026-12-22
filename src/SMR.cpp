@@ -27,7 +27,6 @@ using namespace SMRDATA;
 
 int thread_num;
 bool mute = false;
-int xh = 0;
 bool forcefrqck = true;
 char* outFileName = nullptr;
 int MAX_NUM_LD = 500;

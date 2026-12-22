@@ -1208,16 +1208,6 @@ void get_square_idxes(std::vector<int>& sn_ids, VectorXd& zsxz, double threshold
     if (zsxz[i] * zsxz[i] - threshold > 1e-6) sn_ids.push_back(i);
   }
 }
-void get_square_ldpruning_idxes(std::vector<int>& sn_ids, VectorXd& zsxz, double threshold, MatrixXd& LD, long maxid,
-                                double ld_top) {
-  for (int i = 0; i < zsxz.size(); i++) {
-    if (i != maxid) {
-      if ((zsxz[i] * zsxz[i] - threshold) > 1e-6 && (LD(maxid, i) * LD(maxid, i) - ld_top) < 1e-6) sn_ids.push_back(i);
-    } else {
-      if ((zsxz[i] * zsxz[i] - threshold) > 1e-6) sn_ids.push_back(i);
-    }
-  }
-}
 void get_square_ldpruning_idxes(std::vector<int>& sn_ids, VectorXd& zsxz, double threshold, VectorXd& ld_v, long maxid,
                                 double ld_top) {
   for (int i = 0; i < zsxz.size(); i++) {
@@ -1429,33 +1419,6 @@ void free_gwas_data(gwasData* gdata) {
   gdata->seyz.clear();
   gdata->pvalue.clear();
   gdata->splSize.clear();
-}
-
-bool make_XMat(bInfo* bdata, MatrixXf& X) {
-  if (bdata->_mu.empty()) calcu_mu(bdata);
-
-  std::cout << "Recoding genotypes (individual major mode) ..." << std::endl;
-  bool have_mis = false;
-  unsigned long i = 0, j = 0, n = bdata->_keep.size(), m = bdata->_include.size();
-
-  X.resize(0, 0);
-  X.resize(n, m);
-  for (i = 0; i < n; i++) {
-    for (j = 0; j < bdata->_include.size(); j++) {
-      if (!bdata->_snp_1[bdata->_include[j]][bdata->_keep[i]] || bdata->_snp_2[bdata->_include[j]][bdata->_keep[i]]) {
-        if (bdata->_allele1[bdata->_include[j]] == bdata->_ref_A[bdata->_include[j]])
-          X(i, j) =
-              bdata->_snp_1[bdata->_include[j]][bdata->_keep[i]] + bdata->_snp_2[bdata->_include[j]][bdata->_keep[i]];
-        else
-          X(i, j) = 2.0 - (bdata->_snp_1[bdata->_include[j]][bdata->_keep[i]] +
-                           bdata->_snp_2[bdata->_include[j]][bdata->_keep[i]]);
-      } else {
-        X(i, j) = 1e6;
-        have_mis = true;
-      }
-    }
-  }
-  return have_mis;
 }
 
 void read_snpprblist(std::string snpprblistfile, std::vector<std::string>& prblist,
@@ -2337,50 +2300,6 @@ void allele_check(eqtlInfo* etrait, eqtlInfo* esdata) {
   printf("%ld SNPs are included after allele check. \n", etrait->_esi_include.size());
 }
 
-void allele_check(gwasData* gdata1, gwasData* gdata2) {
-  // get the common SNPs
-  std::vector<std::string> slctSNPs;
-  std::vector<std::string> cmmnSNPs;
-  std::vector<int> gdId;
-  std::vector<int> edId;
-  cmmnSNPs.clear();
-  edId.clear();
-  std::string logstr =
-      "Checking the consistency of SNP alleles between GWAS summary dataset and eQTL summary dataset. ";
-  std::cout << logstr << std::endl;
-
-  StrFunc::match_only(gdata2->snpName, gdata1->snpName, gdId);
-  if (gdId.empty()) throw std::runtime_error("Error: no SNPs in common.");
-
-  for (int i : gdId) slctSNPs.push_back(gdata1->snpName[i]);
-
-  // alleles check
-  StrFunc::match(slctSNPs, gdata2->snpName, edId);
-  cmmnSNPs.clear();
-  gdata1->_include.clear();
-  gdata2->_include.clear();
-
-  for (int i = 0; i < edId.size(); i++) {
-    std::string ga1, ga2, ea1, ea2;
-
-    ga1 = gdata1->allele_1[gdId[i]];
-    ga2 = gdata1->allele_2[gdId[i]];
-    ea1 = gdata2->allele_1[edId[i]];
-    ea2 = gdata2->allele_2[edId[i]];
-    // use the allele in eQTL summary data as the reference allele. so we won't get the whole besd into memroy
-    if (ea1 == ga1 && ea2 == ga2) {
-      gdata1->_include.push_back(gdId[i]);
-      gdata2->_include.push_back(edId[i]);
-    } else if (ea1 == ga2 && ea2 == ga1) {
-      gdata1->_include.push_back(gdId[i]);
-      gdata2->_include.push_back(edId[i]);
-
-      gdata1->byz[gdId[i]] = -gdata1->byz[gdId[i]];
-    }
-  }
-  logstr = atos(gdata1->_include.size()) + " SNPs are included after allele check. ";
-  std::cout << logstr << std::endl;
-}
 void allele_check(bInfo* bdata, eqtlInfo* etrait, eqtlInfo* esdata) {
   // get the common SNPs
   std::vector<std::string> slctSNPs;

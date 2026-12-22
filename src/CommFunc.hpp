@@ -73,7 +73,6 @@ void FileExist(const std::string& filename);
 int max_abs_id(VectorXd& zsxz);
 int max_abs_id(std::vector<double>& zsxz);
 void getRank_norep(std::vector<int>& a, std::vector<int>& b);
-void getUnique(std::vector<std::uint32_t>& a);
 void match(const std::vector<std::uint32_t>& VecA, const std::vector<std::uint32_t>& VecB, std::vector<int>& VecC);
 static inline unsigned int fputs_checked(const char* ss, FILE* outfile) {
   fputs(ss, outfile);

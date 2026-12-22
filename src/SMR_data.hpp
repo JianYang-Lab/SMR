@@ -17,7 +17,6 @@
 
 extern int thread_num;
 extern bool mute;
-extern int xh;  // using when testing
 extern bool forcefrqck;
 extern FILE* techeQTLfile;
 extern char* outFileName;
@@ -77,7 +76,6 @@ struct eqtlInfo {
   // initialized in the readepi, probe_idx
   std::vector<int> _include;
   std::unordered_map<std::string, int> _probe_name_map;
-  std::vector<double> _epi_var;
   /* if no probe sequence region input, its size should be 0.
      for the probe not for probe sequence file, the value should be
      std::set as -9, no technical eQTL would be removed from this probe.
@@ -312,7 +310,6 @@ void update_geIndx(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata);
 void allele_check(gwasData* gdata, eqtlInfo* esdata);
 void update_gwas(gwasData* gdata);
 
-bool make_XMat(bInfo* bdata, MatrixXd& X);
 
 double heidi_test(bInfo* bdata, SMRWK* smrwk, long maxid, double ld_top, double threshold, int m_hetero, long& nsnp);
 void keep_indi(bInfo* bdata, const std::string& indi_list_file);

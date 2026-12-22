@@ -165,12 +165,6 @@ void CommFunc::getRank_norep(std::vector<int>& a, std::vector<int>& b) {
   }
 }
 
-void CommFunc::getUnique(std::vector<std::uint32_t>& a) {
-  std::sort(a.begin(), a.end());
-  auto it = std::unique(a.begin(), a.end());
-  a.erase(it, a.end());
-}
-
 void CommFunc::match(const std::vector<std::uint32_t>& VecA, const std::vector<std::uint32_t>& VecB,
                      std::vector<int>& VecC) {
   std::unordered_map<std::uint32_t, int> id_map;

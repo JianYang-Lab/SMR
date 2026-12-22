@@ -33,6 +33,9 @@ using namespace StrFunc;
 
 namespace SMRDATA {
 
+long fill_smr_wk_bounds(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP,
+                         std::int64_t lowerbp, std::int64_t upperbp, bool heidioffFlag);
+
 void rm_unmatched_snp(gwasData* gdata, eqtlInfo* esdata) {
   std::cout << "Checking the consistency of SNP alleles between GWAS summary data and eQTL summary data..."
             << std::endl;
@@ -1004,7 +1007,12 @@ void smr_multipleSNP_v2(char* outFileName, char* bFileName, char* bldFileName, c
 
     std::string bld_filename;
     if (bldFileName) {
-      bld_filename = std::string(bldFileName) + std::to_string(i);
+      const std::string per_chromosome_bld = std::string(bldFileName) + std::to_string(i);
+      if (chr_specific_qtl || std::ifstream(per_chromosome_bld + ".esi").good()) {
+        bld_filename = per_chromosome_bld;
+      } else {
+        bld_filename = bldFileName;
+      }
     }
 
     std::string out_filename(outFileName);
@@ -1325,7 +1333,7 @@ static void smr_multipleSNP_core(
       if (bFileName) {
         maxid = fill_smr_wk(&bdata, &gdata, &esdata, &smrwk, refSNP, lowerbp, upperbp, heidioffFlag);
       } else {
-        maxid = fill_smr_wk(&ldinfo, &gdata, &esdata, &smrwk, refSNP, cis_itvl, heidioffFlag);
+        maxid = fill_smr_wk_bounds(&ldinfo, &gdata, &esdata, &smrwk, refSNP, lowerbp, upperbp, heidioffFlag);
       }
 
       if (refSNP != nullptr && maxid == -9) continue;  // heidi SNP is not in selected SNPs
@@ -1373,6 +1381,11 @@ static void smr_multipleSNP_core(
           slct_a1.push_back(smrwk.allele1[j]);
           slct_a2.push_back(smrwk.allele2[j]);
           slct_freq.push_back(smrwk.freq[j]);
+        }
+        if (refSNP != nullptr) {
+          auto ref_position = std::find(matchidx.begin(), matchidx.end(), maxid);
+          if (ref_position == matchidx.end()) continue;
+          maxid = std::distance(matchidx.begin(), ref_position);
         }
       }
 

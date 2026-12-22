@@ -1049,6 +1049,20 @@ class MultiV2Suite:
             "v2_default_bld vs v1_bld",
         )
 
+    def scenario_shared_bld_prefix(self, runner, cwd, fx):
+        runner.run(
+            self.v2_args(fx, "custom_bld", extra=[fx["bld_r_raw"]], out="result_shared"),
+            "v2_shared_bld",
+        )
+        self.check_top_branch(cwd, "result_shared", fx["oracle_a"], fx["oracle_a"].active_ids(), "v2_shared_bld", expect_heidi=True)
+        runner.run(self.v2_args(fx, "bld", out="result_tree"), "v2_tree_bld")
+        compare_text_artifacts(
+            self.output_prefix(cwd, "result_shared", "main", 1),
+            self.output_prefix(cwd, "result_tree", "main", 1),
+            (".msmr", ".snps4msmr.list", ".prbregion4msmr.list"),
+            "v2 shared BLD prefix vs per-chromosome tree",
+        )
+
     def scenario_bld_r2(self, runner, cwd, fx):
         res_r2 = runner.run(self.v2_args(fx, "bld_r2", out="result_r2"), "v2_bld_r2")
         if "Reading ld r-squared from binary file" not in (res_r2.stdout + res_r2.stderr):
@@ -1193,6 +1207,22 @@ class MultiV2Suite:
             "v2_set_list_bld vs v1_bld",
         )
 
+    def scenario_refsnp_set_list(self, runner, cwd, fx):
+        target = fx["weak_target"]
+        extra = ["--set-list", str(fx["set_file"]), "--target-snp", target, "--ld-multi-snp", "1"]
+        for backend in ("bfile", "bld"):
+            runner.run(self.v2_args(fx, backend, extra=extra, out=f"result_{backend}"), f"v2_set_target_{backend}")
+            rows = read_msmr(Path(str(self.output_prefix(cwd, f"result_{backend}", "main", 1)) + ".msmr"))
+            if not rows or any(row["topSNP"] != target for row in rows):
+                raise AssertionError(f"v2_refsnp_set_list {backend}: missing rows or wrong target SNP")
+            runner.run(self.v1_args(fx, backend, extra=extra, out=f"v1_{backend}"), f"v1_set_target_{backend}")
+            compare_text_artifacts(
+                self.output_prefix(cwd, f"result_{backend}", "main", 1),
+                Path(cwd) / f"v1_{backend}",
+                (".msmr", ".snps4msmr.list", ".prbregion4msmr.list"),
+                f"v2_refsnp_set_list {backend} vs v1",
+            )
+
     def scenario_set_list_heidi_skip(self, runner, cwd, fx):
         oracle = fx["oracle_a"]
         active = oracle.active_ids()
@@ -1290,6 +1320,28 @@ class MultiV2Suite:
         for row in rows:
             if int(row["topSNP_bp"]) < 1024000 or int(row["topSNP_bp"]) > 1048000:
                 raise AssertionError("v2_gene_list_narrow: topSNP outside gene bounds")
+        runner.run(self.v2_args(fx, "bld", extra=extra, out="result_bld"), "v2_gene_narrow_bld")
+        self.check_gene_branch(
+            cwd,
+            "result_bld",
+            oracle,
+            active,
+            "v2_gene_list_narrow_bld",
+            gene_entries,
+            expect_heidi=True,
+        )
+        compare_rows(
+            rows,
+            read_msmr(Path(str(self.output_prefix(cwd, "result_bld", "main", 1)) + ".msmr")),
+            "v2_gene_list_narrow bf vs bld",
+            tol=5e-4,
+        )
+        compare_text_artifacts(
+            self.output_prefix(cwd, "result", "main", 1),
+            self.output_prefix(cwd, "result_bld", "main", 1),
+            (".snps4msmr.list", ".prbregion4msmr.list"),
+            "v2_gene_list_narrow bf vs bld lists",
+        )
         runner.run(self.v1_args(fx, "bfile", extra=extra, out="v1_result"), "v1_gene_narrow")
         compare_text_artifacts(
             self.output_prefix(cwd, "result", "main", 1),
@@ -1917,16 +1969,18 @@ class MultiV2Suite:
         positives = [
             ("v2_default_bfile", self.scenario_default_bfile, True),
             ("v2_default_bld", self.scenario_default_bld, True),
+            ("v2_shared_bld_prefix", self.scenario_shared_bld_prefix, False),
             ("v2_bld_r2", self.scenario_bld_r2, True),
             ("v2_eqtl_list_multi_entries", self.scenario_eqtl_list_multi_entries, True),
             ("v2_eqtl_list_chr_specific", self.scenario_eqtl_list_chr_specific, True),
             ("v2_set_list_bfile_bld", self.scenario_set_list, False),
             ("v2_set_list_heidi_skip", self.scenario_set_list_heidi_skip, True),
             ("v2_gene_list_broad", self.scenario_gene_list_broad, False),
-            ("v2_gene_list_narrow", self.scenario_gene_list_narrow, True),
+            ("v2_gene_list_narrow", self.scenario_gene_list_narrow, False),
             ("v2_cis_wind", self.scenario_cis_wind, True),
             ("v2_set_wind", self.scenario_set_wind, True),
             ("v2_refsnp", self.scenario_refsnp, True),
+            ("v2_refsnp_set_list", self.scenario_refsnp_set_list, False),
             ("v2_refsnp_missing", self.scenario_refsnp_missing, True),
             ("v2_ld_multi_snp", self.scenario_ld_multi_snp, True),
             ("v2_sample_overlap", self.scenario_sample_overlap, True),

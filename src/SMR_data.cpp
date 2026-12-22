@@ -3193,21 +3193,30 @@ long fill_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, 
 
   return maxid;
 }
+long fill_smr_wk_bounds(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP,
+                         std::int64_t lowerbp, std::int64_t upperbp, bool heidioffFlag);
+
 long fill_smr_wk(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP, int cis_itvl,
                  bool heidioffFlag) {
+  const int probe_index = smrwk->cur_prbidx;
+  const auto probe_bp = static_cast<std::int64_t>(esdata->_epi_bp[probe_index]);
+  return fill_smr_wk_bounds(ldinfo, gdata, esdata, smrwk, refSNP, probe_bp - cis_itvl, probe_bp + cis_itvl,
+                            heidioffFlag);
+}
+
+long fill_smr_wk_bounds(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP,
+                         std::int64_t lowerbp, std::int64_t upperbp, bool heidioffFlag) {
   int i = smrwk->cur_prbidx;
   long maxid = -9;
   if (esdata->_rowid.empty()) {
-    const auto window = dense_snp_window(esdata, esdata->_epi_chr[i],
-                                         static_cast<std::int64_t>(esdata->_epi_bp[i]) - cis_itvl,
-                                         static_cast<std::int64_t>(esdata->_epi_bp[i]) + cis_itvl);
+    const auto window = dense_snp_window(esdata, esdata->_epi_chr[i], lowerbp, upperbp);
     for (int j = window.first; j < window.second;
          ++j)  // bdata._include.size() == esdata._esi_include.size() == gdata._include.size()
     {
       if (fabs(esdata->_sexz[i][j] + 9) > 1e-6) {
         int snpbp = esdata->_esi_bp[j];
         int snpchr = esdata->_esi_chr[j];
-        if (snpchr == esdata->_epi_chr[i] && abs(esdata->_epi_bp[i] - snpbp) <= cis_itvl && gdata->seyz[j] + 9 > 1e-6) {
+        if (snpchr == esdata->_epi_chr[i] && snpbp >= lowerbp && snpbp <= upperbp && gdata->seyz[j] + 9 > 1e-6) {
           if (esdata->_epi_start.size() > 0 && esdata->_epi_end.size() > 0)  // technical eQTLs should be removed
           {
             if (esdata->_epi_end[i] == -9 || (snpbp > esdata->_epi_end[i] && snpbp < esdata->_epi_start[i])) {
@@ -3274,7 +3283,7 @@ long fill_smr_wk(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk
       int ge_rowid = esdata->_rowid[beta_start + j];
       int snpbp = esdata->_esi_bp[ge_rowid];
       int snpchr = esdata->_esi_chr[ge_rowid];
-      if (snpchr == esdata->_epi_chr[i] && abs(esdata->_epi_bp[i] - snpbp) <= cis_itvl &&
+      if (snpchr == esdata->_epi_chr[i] && snpbp >= lowerbp && snpbp <= upperbp &&
           gdata->seyz[ge_rowid] + 9 > 1e-6) {
         if (esdata->_epi_start.size() > 0 && esdata->_epi_end.size() > 0) {
           if (esdata->_epi_end[i] == -9 || (snpbp > esdata->_epi_end[i] && snpbp < esdata->_epi_start[i])) {

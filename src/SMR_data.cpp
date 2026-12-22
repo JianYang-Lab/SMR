@@ -6376,7 +6376,6 @@ void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
     // clear datastruct for dense befor read sparse
     eqtlinfo->_bxz.clear();
     eqtlinfo->_sexz.clear();
-    char* buffer;
     std::uint64_t colNum = (eqtlinfo->_probNum << 1) + 1;
     std::uint64_t valNum;
     std::uint64_t lSize;
@@ -6433,12 +6432,8 @@ void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
 
     if (eqtlinfo->_include.size() < eqtlinfo->_probNum || eqtlinfo->_esi_include.size() < eqtlinfo->_snpNum ||
         !sorted) {
-      buffer = mapped.offset<char*>(read_offset);
-
-      auto* ptr = reinterpret_cast<std::uint64_t*>(buffer);
-
       eqtlinfo->_cols.resize((eqtlinfo->_include.size() << 1) + 1);
-      eqtlinfo->_cols[0] = *ptr;
+      eqtlinfo->_cols[0] = mapped.read_from<std::uint64_t>(read_offset);
 
       // snp indices to index in _esi_include
       std::map<int, int> _incld_id_map;
@@ -6464,8 +6459,8 @@ void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
       }
       for (int i = 0; i < eqtlinfo->_include.size(); i++) {
         std::uint32_t pid = eqtlinfo->_include[i];
-        std::uint64_t pos = *(ptr + (pid << 1));       // BETA START
-        std::uint64_t pos1 = *(ptr + (pid << 1) + 1);  // SE START
+        std::uint64_t pos = mapped.read_from<std::uint64_t>(read_offset + (pid << 1) * sizeof(std::uint64_t));
+        std::uint64_t pos1 = mapped.read_from<std::uint64_t>(read_offset + ((pid << 1) + 1) * sizeof(std::uint64_t));
         std::uint64_t num = pos1 - pos;
 
         std::uint64_t real_num = 0;
@@ -6474,21 +6469,15 @@ void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
           eqtlinfo->_cols[(i + 1) << 1] = eqtlinfo->_cols[i << 1];
           continue;
         }
-        char* row_char_ptr = nullptr;
-        char* val_char_ptr = nullptr;
-        row_char_ptr = mapped.offset<char*>(rowSTART + pos * sizeof(std::uint32_t));
-        auto* row_ptr = reinterpret_cast<std::uint32_t*>(row_char_ptr);
-        val_char_ptr = mapped.offset<char*>(valSTART + pos * sizeof(float));
-        auto* val_ptr = reinterpret_cast<float*>(val_char_ptr);
         for (int j = 0; j < num << 1; j++) {
-          std::uint32_t rid = *(row_ptr + j);
+          std::uint32_t rid = mapped.read_from<std::uint32_t>(rowSTART + (pos + j) * sizeof(std::uint32_t));
 
           auto iter = _incld_id_map.find(rid);
           if (iter != _incld_id_map.end()) {
             int sid = iter->second;
 
             eqtlinfo->_rowid.push_back(sid);
-            eqtlinfo->_val.push_back(*(val_ptr + j));
+            eqtlinfo->_val.push_back(mapped.read_from<float>(valSTART + (pos + j) * sizeof(float)));
 
             real_num++;
           }
@@ -6504,19 +6493,15 @@ void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
       update_epi(eqtlinfo);
       update_esi(eqtlinfo);
     } else {
-      buffer = mapped.offset<char*>(read_offset);
-      std::uint64_t* ptr;
-      ptr = reinterpret_cast<std::uint64_t*>(buffer);
-
       eqtlinfo->_cols.resize(colNum);
       eqtlinfo->_rowid.resize(valNum);
       eqtlinfo->_val.resize(valNum);
 
-      for (std::uint64_t i = 0; i < colNum; i++) eqtlinfo->_cols[i] = *ptr++;
-      auto* ptr4B = reinterpret_cast<std::uint32_t*>(ptr);
-      for (std::uint64_t i = 0; i < valNum; i++) eqtlinfo->_rowid[i] = *ptr4B++;
-      auto* val_ptr = reinterpret_cast<float*>(ptr4B);
-      for (std::uint64_t i = 0; i < valNum; i++) eqtlinfo->_val[i] = *val_ptr++;
+      mapped.read_array(eqtlinfo->_cols.data(), read_offset, colNum);
+      read_offset += colNum * sizeof(std::uint64_t);
+      mapped.read_array(eqtlinfo->_rowid.data(), read_offset, valNum);
+      read_offset += valNum * sizeof(std::uint32_t);
+      mapped.read_array(eqtlinfo->_val.data(), read_offset, valNum);
 
       eqtlinfo->_valNum = valNum;
       if (prtscr)

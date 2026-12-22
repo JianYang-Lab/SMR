@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <string>
 
 #if defined(__linux__) || defined(__APPLE__)
@@ -25,7 +26,14 @@ class MappedFile {
 
   template <typename T>
   T read_from(size_t offset) {
-    return *reinterpret_cast<T*>(reinterpret_cast<uint8_t*>(addr_) + offset);
+    T value{};
+    std::memcpy(&value, static_cast<const uint8_t*>(addr_) + offset, sizeof(T));
+    return value;
+  }
+
+  template <typename T>
+  void read_array(T* destination, size_t offset, size_t count) {
+    std::memcpy(destination, static_cast<const uint8_t*>(addr_) + offset, count * sizeof(T));
   }
 
   size_t size() { return size_; }

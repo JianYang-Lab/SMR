@@ -113,10 +113,56 @@ def eqtl_summary_input_args(eqtl_summary: str, text_format=None) -> list:
     return [input_flag, eqtl_summary, TEXT_FORMAT_FLAGS[text_format]]
 
 
+OUTPUT_SUFFIXES = (
+    ".smr",
+    ".msmr",
+    ".plot",
+    ".bld",
+    ".besd",
+    ".esi",
+    ".epi",
+    ".log",
+    ".txt",
+    ".raw",
+    ".summary",
+    ".cis.summary.txt",
+    ".trans.summary.txt",
+    ".snps4msmr.list",
+    ".prbregion4msmr.list",
+)
+
+
+def add_output_files(result: dict, paths) -> None:
+    """Append existing outputs while preserving the historical default-CWD path spelling."""
+    output_base = DEFAULT_CWD if DEFAULT_CWD is not None else os.curdir
+    for candidate in paths:
+        candidate_path = os.path.join(output_base, candidate)
+        if os.path.isfile(candidate_path):
+            reported_path = candidate if DEFAULT_CWD is None else os.path.abspath(candidate_path)
+            if reported_path not in result["output_files"]:
+                result["output_files"].append(reported_path)
+
+
+def output_prefix_from_args(args: list) -> str:
+    """Mirror the CLI's last-valid-value and flag-reset semantics for --out."""
+    out_prefix = "smr"
+    index = 0
+    while index < len(args):
+        if args[index] == "--out":
+            index += 1
+            if index < len(args) and not args[index].startswith("--"):
+                out_prefix = args[index]
+            else:
+                out_prefix = "smr"
+                index -= 1
+        index += 1
+    return out_prefix
+
+
 # ─── SMR Command Execution ───────────────────────────────────────────────────
 
 
-def execute_smr(args: list, timeout: int = DEFAULT_TIMEOUT) -> dict:
+def execute_smr(args: list, timeout: int = DEFAULT_TIMEOUT, output_suffixes=OUTPUT_SUFFIXES) -> dict:
     """
     Execute the smr binary with given arguments.
 
@@ -160,30 +206,30 @@ def execute_smr(args: list, timeout: int = DEFAULT_TIMEOUT) -> dict:
                 e.stderr.decode() if isinstance(e.stderr, bytes) else e.stderr
             )
     except FileNotFoundError:
-        result["stderr"] = (
-            f"ERROR: SMR binary not found at '{SMR_BIN}'.\n\n"
-            "To fix this:\n"
-            "  1. Build SMR first:  make build   (or:  mkdir build && cd build && cmake .. && make)\n"
-            "  2. Or set the SMR_BIN environment variable to the full path of the smr binary.\n"
-        )
+        if DEFAULT_CWD is not None and not os.path.isdir(DEFAULT_CWD):
+            result["stderr"] = f"ERROR: SMR_MCP_CWD is not a directory: '{DEFAULT_CWD}'."
+        else:
+            result["stderr"] = (
+                f"ERROR: SMR binary not found at '{SMR_BIN}'.\n\n"
+                "To fix this:\n"
+                "  1. Build SMR first:  make build   (or:  mkdir build && cd build && cmake .. && make)\n"
+                "  2. Or set the SMR_BIN environment variable to the full path of the smr binary.\n"
+            )
     except Exception as e:
         result["stderr"] = f"Unexpected error executing SMR: {e}"
 
-    # Detect output files created by --out
-    out_prefix = None
-    for i, arg in enumerate(args):
-        if arg == "--out" and i + 1 < len(args):
-            out_prefix = args[i + 1]
-            break
-
-    if out_prefix:
-        output_base = DEFAULT_CWD if DEFAULT_CWD is not None else os.curdir
-        for ext in [".smr", ".plot", ".bld", ".besd", ".esi", ".epi", ".log", ".txt"]:
-            candidate = out_prefix + ext
-            candidate_path = os.path.join(output_base, candidate)
-            if os.path.isfile(candidate_path):
-                # Keep the historical relative spelling in the default-CWD case.
-                result["output_files"].append(candidate if DEFAULT_CWD is None else os.path.abspath(candidate_path))
+    # Detect outputs using the same prefix and plot-directory conventions as the CLI.
+    if output_suffixes:
+        out_prefix = output_prefix_from_args(args)
+        add_output_files(result, [out_prefix + suffix for suffix in output_suffixes])
+        probe = None
+        for index, arg in enumerate(args):
+            if arg == "--probe" and index + 1 < len(args) and not args[index + 1].startswith("--"):
+                probe = args[index + 1]
+        if probe:
+            plot_dir = os.path.dirname(out_prefix) or os.curdir
+            plot_name = os.path.basename(out_prefix)
+            add_output_files(result, [os.path.join(plot_dir, "plot", f"{plot_name}.{probe}.txt")])
 
     return result
 
@@ -505,7 +551,12 @@ def tool_update_freq(
         "--thread-num", str(thread_num),
         "--update-freq", freq_file,
     ]
-    return format_result(execute_smr(args))
+    result = execute_smr(args, output_suffixes=())
+    add_output_files(
+        result,
+        [beqtl_summary + ".esi", freq_file + ".unmatched.snp.list"],
+    )
+    return format_result(result)
 
 
 def tool_meta_analysis(
@@ -527,6 +578,8 @@ def tool_meta_analysis(
         "--out", out,
         "--thread-num", str(thread_num),
     ]
+    if method not in ("mecs", "meta"):
+        raise ValueError(f"Unsupported meta-analysis method: {method}")
     if method == "mecs":
         args.extend(["--mecs", "--pmecs", str(pmecs), "--nmecs", str(nmecs)])
     else:
@@ -610,8 +663,11 @@ def tool_update_epi_esi(
     """Update EPI (probe info) and/or ESI (SNP info) files in a BESD file.
 
     Replaces the stored probe or SNP annotation with external files.
-    At least one of epi_file or esi_file must be provided.
+    At least one of epi_file or esi_file must be provided. Updates are in place;
+    ``out`` is accepted for compatibility and does not redirect the modified prefix.
     """
+    if not epi_file and not esi_file:
+        raise ValueError("At least one of epi_file or esi_file is required")
     args = [
         "--beqtl-summary", beqtl_summary,
         "--out", out,
@@ -621,7 +677,12 @@ def tool_update_epi_esi(
         args.extend(["--update-epi", epi_file])
     if esi_file:
         args.extend(["--update-esi", esi_file])
-    return format_result(execute_smr(args))
+    result = execute_smr(args, output_suffixes=())
+    add_output_files(
+        result,
+        [beqtl_summary + suffix for suffix in (".epi", ".esi", ".bak.epi", ".bak.esi")],
+    )
+    return format_result(result)
 
 
 def tool_get_version() -> str:
@@ -1213,7 +1274,7 @@ TOOLS = [
                 },
                 "out": {
                     "type": "string",
-                    "description": "Output file prefix.",
+                    "description": "Accepted for compatibility; updates modify beqtl_summary in place.",
                 },
                 "freq_file": {
                     "type": "string",
@@ -1250,9 +1311,7 @@ TOOLS = [
                 "method": {
                     "type": "string",
                     "enum": ["mecs", "meta"],
-                    "description": "Meta-analysis method: 'mecs' (MeCS) or 'meta' (standard). "
-                    "Note: 'meta' flag is not in SMR's FLAGS_VALID_CK validation list "
-                    "and may be rejected. Use 'mecs' for reliability.",
+                    "description": "Meta-analysis method: 'mecs' (MeCS) or 'meta' (standard).",
                     "default": "mecs",
                 },
                 "pmecs": {
@@ -1410,7 +1469,7 @@ TOOLS = [
                 },
                 "out": {
                     "type": "string",
-                    "description": "Output file prefix.",
+                    "description": "Accepted for compatibility; updates modify beqtl_summary in place.",
                 },
                 "epi_file": {
                     "type": "string",
@@ -1430,6 +1489,7 @@ TOOLS = [
                 },
             },
             "required": ["beqtl_summary", "out"],
+            "anyOf": [{"required": ["epi_file"]}, {"required": ["esi_file"]}],
         },
     },
     {

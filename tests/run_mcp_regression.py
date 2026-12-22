@@ -196,6 +196,15 @@ def test_tool_argument_contracts(binary, work_dir):
         if flag not in plot_text:
             raise AssertionError(f"plot_smr omitted required {flag}: {plot_text}")
 
+    meta = run_server(
+        binary,
+        work_dir,
+        work_dir,
+        [call_tool(42, "meta_analysis", {"besd_flist": "unused", "out": "unused", "method": "bogus"})],
+    )[42]
+    if not meta["result"].get("isError") or "Unsupported meta-analysis method" not in result_text(meta):
+        raise AssertionError(f"Unknown meta-analysis method was not rejected: {result_text(meta)}")
+
 
 def test_text_import(binary, work_dir):
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -288,6 +297,125 @@ def test_bld_and_plot_execution(binary, work_dir):
     plot_path = work_dir / "plot" / f"smr.{probe_id}.txt"
     if responses[61]["result"].get("isError") or not plot_path.is_file():
         raise AssertionError(f"plot_smr did not create {plot_path}: {plot_text}")
+    if str(plot_path) not in plot_text:
+        raise AssertionError(f"plot_smr did not report its plot artifact: {plot_text}")
+
+
+def test_output_prefix_semantics(binary, work_dir):
+    work_dir.mkdir(parents=True, exist_ok=True)
+    prefix = make_query_dataset(work_dir)
+    last = run_server(
+        binary,
+        work_dir,
+        work_dir,
+        [
+            call_tool(
+                70,
+                "run_raw_command",
+                {"args": ["--beqtl-summary", str(prefix), "--query", "1", "--out", "one", "--out", "two"]},
+            )
+        ],
+    )[70]
+    if not (work_dir / "two.txt").is_file() or str(work_dir / "two.txt") not in result_text(last):
+        raise AssertionError(f"Last --out value did not win: {result_text(last)}")
+
+    reset = run_server(
+        binary,
+        work_dir,
+        work_dir,
+        [
+            call_tool(
+                71,
+                "run_raw_command",
+                {"args": ["--beqtl-summary", str(prefix), "--out", "--query", "1"]},
+            )
+        ],
+    )[71]
+    if not (work_dir / "smr.txt").is_file() or str(work_dir / "smr.txt") not in result_text(reset):
+        raise AssertionError(f"--out followed by a flag did not use the default prefix: {result_text(reset)}")
+
+
+def test_update_tool_outputs(binary, work_dir):
+    work_dir.mkdir(parents=True, exist_ok=True)
+    prefix = make_query_dataset(work_dir)
+    epi_input = work_dir / "update.epi"
+    epi_input.write_bytes(prefix.with_suffix(".epi").read_bytes())
+    response = run_server(
+        binary,
+        work_dir,
+        work_dir,
+        [
+            call_tool(
+                80,
+                "update_epi_esi",
+                {
+                    "beqtl_summary": str(prefix),
+                    "out": "ignored",
+                    "epi_file": str(epi_input),
+                },
+            )
+        ],
+    )[80]
+    text = result_text(response)
+    for path in (prefix.with_suffix(".epi"), Path(f"{prefix}.bak.epi")):
+        if str(path) not in text:
+            raise AssertionError(f"Update did not report in-place artifact {path}: {text}")
+
+    empty = run_server(
+        binary,
+        work_dir,
+        work_dir,
+        [call_tool(81, "update_epi_esi", {"beqtl_summary": str(prefix), "out": "ignored"})],
+    )[81]
+    if not empty["result"].get("isError") or "at least one" not in result_text(empty).lower():
+        raise AssertionError(f"Empty update was not rejected explicitly: {result_text(empty)}")
+
+    freq_input = work_dir / "freq.txt"
+    freq_input.write_text("rs1000\tA\tG\t0.3\n", encoding="utf-8")
+    freq_response = run_server(
+        binary,
+        work_dir,
+        work_dir,
+        [
+            call_tool(
+                82,
+                "update_freq",
+                {
+                    "beqtl_summary": str(prefix),
+                    "out": "ignored",
+                    "freq_file": str(freq_input),
+                },
+            )
+        ],
+    )[82]
+    freq_text = result_text(freq_response)
+    for path in (prefix.with_suffix(".esi"), Path(f"{freq_input}.unmatched.snp.list")):
+        if str(path) not in freq_text:
+            raise AssertionError(f"Frequency update did not report {path}: {freq_text}")
+
+
+def test_recode_and_summary_outputs(binary, work_dir):
+    work_dir.mkdir(parents=True, exist_ok=True)
+    prefix = make_query_dataset(work_dir)
+    responses = run_server(
+        binary,
+        work_dir,
+        work_dir,
+        [
+            call_tool(
+                90,
+                "run_raw_command",
+                {"args": ["--beqtl-summary", str(prefix), "--recode", "--out", "recoded"]},
+            ),
+            call_tool(91, "make_besd", {"eqtl_summary": str(prefix), "out": str(work_dir / "transformed")}),
+        ],
+    )
+    recoded_text = result_text(responses[90])
+    if str(work_dir / "recoded.raw") not in recoded_text:
+        raise AssertionError(f"Recode output was not reported: {recoded_text}")
+    summary_text = result_text(responses[91])
+    if str(work_dir / "transformed.summary") not in summary_text:
+        raise AssertionError(f"BESD summary output was not reported: {summary_text}")
 
 
 def test_protocol_validation(binary, work_dir):
@@ -354,7 +482,10 @@ def main():
     test_tool_argument_contracts(binary, work_dir / "arguments")
     test_text_import(binary, work_dir / "text_import")
     test_bld_and_plot_execution(binary, work_dir / "execution")
-    print("MCP regression passed: protocol, output discovery, tool arguments, text import, BLD and plot execution.")
+    test_output_prefix_semantics(binary, work_dir / "prefixes")
+    test_update_tool_outputs(binary, work_dir / "updates")
+    test_recode_and_summary_outputs(binary, work_dir / "suffixes")
+    print("MCP regression passed: protocol, tools, execution and output reporting.")
 
 
 if __name__ == "__main__":

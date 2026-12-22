@@ -45,6 +45,8 @@ The MCP server exposes 17 tools. The AI automatically selects the appropriate to
 | `get_version` | Get SMR version information | (run with no arguments) |
 | `run_raw_command` | Pass arbitrary SMR command-line arguments directly | (escape hatch) |
 
+`update_freq` and `update_epi_esi` modify the input BESD prefix in place; their `out` argument is retained for compatibility and does not redirect the mutation. `plot_smr` writes text plot data under `<out-directory>/plot/`.
+
 ## Configuration
 
 ### 1. Claude Desktop (macOS)

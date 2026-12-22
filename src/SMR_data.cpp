@@ -1024,15 +1024,14 @@ void read_besdfile(eqtlInfo* eqtlinfo, const std::string& besdfile, bool prtscr)
       eqtlinfo->_cols.resize((eqtlinfo->_include.size() << 1) + 1);
       eqtlinfo->_cols[0] = *ptr;
 
-      // snp indices to index in _esi_include
-      std::map<int, int> _incld_id_map;
-      long size = 0;
-      for (int i = 0; i < eqtlinfo->_esi_include.size(); i++) {
-        _incld_id_map.emplace(eqtlinfo->_esi_include[i], i);
-        if (size == _incld_id_map.size())
-          throw std::runtime_error("Error: Duplicated SNP IDs found: \"" +
-                                   eqtlinfo->_esi_rs[eqtlinfo->_esi_include[i]] + "\".");
-        size = _incld_id_map.size();
+      // Dense O(1) lookup from raw SNP index -> filtered index in _esi_include
+      std::vector<int> snp_to_filtered(eqtlinfo->_snpNum, -1);
+      for (std::size_t i = 0; i < eqtlinfo->_esi_include.size(); ++i) {
+        const int raw_snp = eqtlinfo->_esi_include[i];
+        if (snp_to_filtered[raw_snp] != -1) {
+          throw std::runtime_error("Error: Duplicated SNP IDs found: \"" + eqtlinfo->_esi_rs[raw_snp] + "\".");
+        }
+        snp_to_filtered[raw_snp] = static_cast<int>(i);
       }
 
       std::uint64_t rowSTART = 0;
@@ -1046,7 +1045,9 @@ void read_besdfile(eqtlInfo* eqtlinfo, const std::string& besdfile, bool prtscr)
         valSTART = RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t) +
                    valNum * sizeof(std::uint32_t);
       }
-      for (int i = 0; i < eqtlinfo->_include.size(); i++) {
+      std::vector<std::uint32_t> row_buf;
+      std::vector<float> val_buf;
+      for (std::size_t i = 0; i < eqtlinfo->_include.size(); ++i) {
         std::uint32_t pid = eqtlinfo->_include[i];
         std::uint64_t pos = *(ptr + (pid << 1));       // BETA START
         std::uint64_t pos1 = *(ptr + (pid << 1) + 1);  // SE START
@@ -1058,44 +1059,26 @@ void read_besdfile(eqtlInfo* eqtlinfo, const std::string& besdfile, bool prtscr)
           eqtlinfo->_cols[(i + 1) << 1] = eqtlinfo->_cols[i << 1];
           continue;
         }
-        char* row_char_ptr = nullptr;
-        row_char_ptr = static_cast<char*>(malloc(sizeof(char) * 2 * num * sizeof(std::uint32_t)));
-        if (row_char_ptr == nullptr) {
-          fputs("Memory error", stderr);
-          exit(1);
-        }
-        char* val_char_ptr;
-        val_char_ptr = static_cast<char*>(malloc(sizeof(char) * 2 * num * sizeof(float)));
-        if (val_char_ptr == nullptr) {
-          fputs("Memory error", stderr);
-          exit(1);
-        }
-        memset(row_char_ptr, 0, sizeof(char) * 2 * num * sizeof(std::uint32_t));
-        memset(val_char_ptr, 0, sizeof(char) * 2 * num * sizeof(float));
+        const std::size_t count = static_cast<std::size_t>(num << 1);
+        row_buf.resize(count);
+        val_buf.resize(count);
         besd.seekg(rowSTART + pos * sizeof(std::uint32_t));
-        besd.read(row_char_ptr, 2 * num * sizeof(std::uint32_t));
-        auto* row_ptr = reinterpret_cast<std::uint32_t*>(row_char_ptr);
+        besd.read(reinterpret_cast<char*>(row_buf.data()), static_cast<std::streamsize>(count * sizeof(std::uint32_t)));
         besd.seekg(valSTART + pos * sizeof(float));
-        besd.read(val_char_ptr, 2 * num * sizeof(float));
-        auto* val_ptr = reinterpret_cast<float*>(val_char_ptr);
-        for (int j = 0; j < num << 1; j++) {
-          std::uint32_t rid = *(row_ptr + j);
-
-          std::map<int, int>::iterator iter;
-          iter = _incld_id_map.find(rid);
-          if (iter != _incld_id_map.end()) {
-            int sid = iter->second;
-
-            eqtlinfo->_rowid.push_back(sid);
-            eqtlinfo->_val.push_back(*(val_ptr + j));
-
-            real_num++;
+        besd.read(reinterpret_cast<char*>(val_buf.data()), static_cast<std::streamsize>(count * sizeof(float)));
+        for (std::size_t j = 0; j < count; ++j) {
+          const std::uint32_t rid = row_buf[j];
+          if (rid < eqtlinfo->_snpNum) {
+            const int sid = snp_to_filtered[rid];
+            if (sid >= 0) {
+              eqtlinfo->_rowid.push_back(sid);
+              eqtlinfo->_val.push_back(val_buf[j]);
+              ++real_num;
+            }
           }
         }
         eqtlinfo->_cols[(i << 1) + 1] = (real_num >> 1) + eqtlinfo->_cols[i << 1];
         eqtlinfo->_cols[(i + 1) << 1] = real_num + eqtlinfo->_cols[i << 1];
-        free(row_char_ptr);
-        free(val_char_ptr);
       }
       eqtlinfo->_valNum = eqtlinfo->_val.size();
 
@@ -1104,45 +1087,41 @@ void read_besdfile(eqtlInfo* eqtlinfo, const std::string& besdfile, bool prtscr)
                   << " Probes to be included from [" + besdfile + "]." << std::endl;
       update_epi(eqtlinfo);
       update_esi(eqtlinfo);
+      free(buffer);
     } else {
-      buffer = static_cast<char*>(malloc(sizeof(char) * (lSize)));
-      if (buffer == nullptr) {
-        fputs("Memory error", stderr);
-        exit(1);
-      }
-      besd.read(buffer, lSize);
-      if (gflag == SPARSE_FILE_TYPE_3F) {
-        if (besd.gcount() + sizeof(std::uint32_t) + sizeof(std::uint64_t) != lSize) {
-          printf("ERROR: reading file %s error.\n", besdfile.c_str());
-          exit(EXIT_FAILURE);
-        }
-      } else {
-        if (besd.gcount() + RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) != lSize) {
-          printf("ERROR: reading file %s error.\n", besdfile.c_str());
-          exit(EXIT_FAILURE);
-        }
-      }
-
-      std::uint64_t* ptr;
-      ptr = reinterpret_cast<std::uint64_t*>(buffer);
-
       eqtlinfo->_cols.resize(colNum);
       eqtlinfo->_rowid.resize(valNum);
       eqtlinfo->_val.resize(valNum);
 
-      for (std::uint64_t i = 0; i < colNum; i++) eqtlinfo->_cols[i] = *ptr++;
-      auto* ptr4B = reinterpret_cast<std::uint32_t*>(ptr);
-      for (std::uint64_t i = 0; i < valNum; i++) eqtlinfo->_rowid[i] = *ptr4B++;
-      auto* val_ptr = reinterpret_cast<float*>(ptr4B);
-      for (std::uint64_t i = 0; i < valNum; i++) eqtlinfo->_val[i] = *val_ptr++;
+      const std::uint64_t expected_payload =
+          colNum * sizeof(std::uint64_t) + valNum * sizeof(std::uint32_t) + valNum * sizeof(float);
+      const std::uint64_t header_bytes =
+          (gflag == SPARSE_FILE_TYPE_3F) ? (sizeof(std::uint32_t) + sizeof(std::uint64_t))
+                                         : (RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t));
+      std::uint64_t total_read = 0;
+      if (colNum > 0) {
+        besd.read(reinterpret_cast<char*>(eqtlinfo->_cols.data()),
+                  static_cast<std::streamsize>(colNum * sizeof(std::uint64_t)));
+        total_read += static_cast<std::uint64_t>(besd.gcount());
+      }
+      if (valNum > 0) {
+        besd.read(reinterpret_cast<char*>(eqtlinfo->_rowid.data()),
+                  static_cast<std::streamsize>(valNum * sizeof(std::uint32_t)));
+        total_read += static_cast<std::uint64_t>(besd.gcount());
+        besd.read(reinterpret_cast<char*>(eqtlinfo->_val.data()),
+                  static_cast<std::streamsize>(valNum * sizeof(float)));
+        total_read += static_cast<std::uint64_t>(besd.gcount());
+      }
+      if (total_read != expected_payload || total_read + header_bytes != lSize) {
+        printf("ERROR: reading file %s error.\n", besdfile.c_str());
+        exit(EXIT_FAILURE);
+      }
 
       eqtlinfo->_valNum = valNum;
       if (prtscr)
         std::cout << "eQTL summary data of " << eqtlinfo->_probNum << " Probes to be included from [" + besdfile + "]."
                   << std::endl;
     }
-    // terminate
-    free(buffer);
   } else {
     std::cout
         << "SMR doesn't support this format. Please use OSCA (http://cnsgenomics.com/software/osca) to transform it "
@@ -6167,14 +6146,14 @@ void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
       eqtlinfo->_cols[0] = mapped.read_from<std::uint64_t>(read_offset);
 
       // snp indices to index in _esi_include
-      std::map<int, int> _incld_id_map;
-      long size = 0;
-      for (int i = 0; i < eqtlinfo->_esi_include.size(); i++) {
-        _incld_id_map.emplace(eqtlinfo->_esi_include[i], i);
-        if (size == _incld_id_map.size())
-          throw std::runtime_error("Error: Duplicated SNP IDs found: \"" +
-                                   eqtlinfo->_esi_rs[eqtlinfo->_esi_include[i]] + "\".");
-        size = _incld_id_map.size();
+      // Dense O(1) lookup from raw SNP index -> filtered index in _esi_include
+      std::vector<int> snp_to_filtered(eqtlinfo->_snpNum, -1);
+      for (std::size_t i = 0; i < eqtlinfo->_esi_include.size(); ++i) {
+        const int raw_snp = eqtlinfo->_esi_include[i];
+        if (snp_to_filtered[raw_snp] != -1) {
+          throw std::runtime_error("Error: Duplicated SNP IDs found: \"" + eqtlinfo->_esi_rs[raw_snp] + "\".");
+        }
+        snp_to_filtered[raw_snp] = static_cast<int>(i);
       }
 
       std::uint64_t rowSTART = 0;
@@ -6188,7 +6167,7 @@ void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
         valSTART = RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t) +
                    valNum * sizeof(std::uint32_t);
       }
-      for (int i = 0; i < eqtlinfo->_include.size(); i++) {
+      for (std::size_t i = 0; i < eqtlinfo->_include.size(); ++i) {
         std::uint32_t pid = eqtlinfo->_include[i];
         std::uint64_t pos = mapped.read_from<std::uint64_t>(read_offset + (pid << 1) * sizeof(std::uint64_t));
         std::uint64_t pos1 = mapped.read_from<std::uint64_t>(read_offset + ((pid << 1) + 1) * sizeof(std::uint64_t));
@@ -6200,17 +6179,15 @@ void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
           eqtlinfo->_cols[(i + 1) << 1] = eqtlinfo->_cols[i << 1];
           continue;
         }
-        for (int j = 0; j < num << 1; j++) {
-          std::uint32_t rid = mapped.read_from<std::uint32_t>(rowSTART + (pos + j) * sizeof(std::uint32_t));
-
-          auto iter = _incld_id_map.find(rid);
-          if (iter != _incld_id_map.end()) {
-            int sid = iter->second;
-
-            eqtlinfo->_rowid.push_back(sid);
-            eqtlinfo->_val.push_back(mapped.read_from<float>(valSTART + (pos + j) * sizeof(float)));
-
-            real_num++;
+        for (std::uint64_t j = 0; j < (num << 1); ++j) {
+          const std::uint32_t rid = mapped.read_from<std::uint32_t>(rowSTART + (pos + j) * sizeof(std::uint32_t));
+          if (rid < eqtlinfo->_snpNum) {
+            const int sid = snp_to_filtered[rid];
+            if (sid >= 0) {
+              eqtlinfo->_rowid.push_back(sid);
+              eqtlinfo->_val.push_back(mapped.read_from<float>(valSTART + (pos + j) * sizeof(float)));
+              ++real_num;
+            }
           }
         }
         eqtlinfo->_cols[(i << 1) + 1] = (real_num >> 1) + eqtlinfo->_cols[i << 1];

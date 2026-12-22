@@ -55,6 +55,7 @@ SMR/
 │   ├── data/besd/transform.cpp / .h # Existing BESD merge, subset and transform workflows
 │   ├── data/besd/update.cpp / .h  # EPI/ESI metadata reading, writing and in-place updates
 │   ├── data/besd/meta.cpp / .h    # Multi-cohort BESD meta-analysis and MeCS combination
+│   ├── data/besd/query.cpp / .h   # BESD query, recode and effective sample-size estimation
 │   ├── bfile.cpp / .hpp           # PLINK bed/bim/fam I/O (bInfo), LD (ldInfo, ld_report, get_ld_layout)
 │   ├── SMR_plot.cpp / .hpp        # Plot data output / visualization support
 │   ├── mmap_read.cpp / .hpp       # Memory-mapped file wrapper (MappedFile)

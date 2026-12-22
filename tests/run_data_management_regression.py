@@ -12,9 +12,8 @@ under <work-dir>/input are verified byte-for-byte unchanged at the end.
 
 Notes on current on-disk contracts asserted here:
 * --update-epi / --update-esi write backups to <prefix>.bak.epi / <prefix>.bak.esi
-  (via write_epi/write_esi), not a bare <prefix>.bak file. Restoring from a backup
-  requires copying it to a separate input path first because SMR rewrites
-  <prefix>.bak.epi before reading --update-epi.
+  (via write_epi/write_esi), not a bare <prefix>.bak file. Direct backup restoration
+  is supported: update input is buffered before either output path is rewritten.
 * --update-freq writes <freqfile>.unmatched.snp.list next to the frequency file,
   so frequency files are also placed inside each private scenario directory.
 """
@@ -1438,7 +1437,7 @@ def run_update_epi(binary, case_dir, input_prefix, log_dir, label):
     if ref_path.read_bytes() != ref_before:
         raise AssertionError(f"{label}: update-epi reference input modified")
 
-    # Restore from an independent copy of the backup (never pass .bak.epi itself as input).
+    # Also cover restoration through an independent copy; direct .bak.epi input has a dedicated regression below.
     restore_input = case_dir / "restore_input.epi"
     shutil.copy2(bak_path, restore_input)
     run_in_dir(
@@ -2043,10 +2042,12 @@ def capture_known_issues(binary, fixtures, known_dir):
     modified_epi = prefix.with_suffix(".epi").read_bytes()
     bak = Path(str(prefix) + ".bak.epi")
     run_in_dir(binary, ["--beqtl-summary", prefix, "--update-epi", bak], issue2_dir / "second.log", issue2_dir)
-    self_overwrite_reproduced = (
-        prefix.with_suffix(".epi").read_bytes() == modified_epi
-        and bak.read_bytes() != orig_epi
-    )
+    if prefix.with_suffix(".epi").read_bytes() != orig_epi or bak.read_bytes() != modified_epi:
+        raise AssertionError(
+            "Direct .bak.epi restore did not preserve both generations: "
+            "target must equal the original EPI and backup must equal the pre-restore EPI"
+        )
+    self_overwrite_reproduced = False
     rerun_prefix = issue2_dir / "rerun" / "ds"
     (issue2_dir / "reproduce.sh").write_text(
         "#!/bin/sh\nset -eu\n"
@@ -2061,6 +2062,52 @@ def capture_known_issues(binary, fixtures, known_dir):
             "id": "update_epi_direct_bak_input_overwrites_backup_before_read",
             "reproduced": self_overwrite_reproduced,
             "repro_dir": str(issue2_dir),
+        }
+    )
+
+    issue3_dir = known_dir / "esi_backup_self_overwrite"
+    issue3_dir.mkdir(parents=True)
+    esi_prefix = issue3_dir / "ds"
+    copy_besd_triplet(fx["main_dense"], esi_prefix)
+    orig_esi = esi_prefix.with_suffix(".esi").read_bytes()
+    esi_row = read_table(esi_prefix.with_suffix(".esi"), header=False)[1][0]
+    esi_ref = issue3_dir / "change.esi"
+    write_lines(esi_ref, [f"4\t{esi_row[1]}\t0\t{esi_row[3]}\tT\tC\t0.4567"])
+    run_in_dir(
+        binary,
+        ["--beqtl-summary", esi_prefix, "--update-esi", esi_ref],
+        issue3_dir / "first.log",
+        issue3_dir,
+    )
+    modified_esi = esi_prefix.with_suffix(".esi").read_bytes()
+    esi_bak = Path(str(esi_prefix) + ".bak.esi")
+    if esi_bak.read_bytes() != orig_esi:
+        raise AssertionError("Initial update-esi backup does not match the original ESI")
+    run_in_dir(
+        binary,
+        ["--beqtl-summary", esi_prefix, "--update-esi", esi_bak],
+        issue3_dir / "second.log",
+        issue3_dir,
+    )
+    if esi_prefix.with_suffix(".esi").read_bytes() != orig_esi or esi_bak.read_bytes() != modified_esi:
+        raise AssertionError(
+            "Direct .bak.esi restore did not preserve both generations: "
+            "target must equal the original ESI and backup must equal the pre-restore ESI"
+        )
+    esi_rerun_prefix = issue3_dir / "rerun" / "ds"
+    (issue3_dir / "reproduce.sh").write_text(
+        "#!/bin/sh\nset -eu\n"
+        f"mkdir -p {esi_rerun_prefix.parent}\n"
+        f"for ext in .besd .esi .epi; do cp {str(fx['main_dense']) + '$ext'} {str(esi_rerun_prefix) + '$ext'}; done\n"
+        f"{binary} --beqtl-summary {esi_rerun_prefix} --update-esi {esi_ref}\n"
+        f"{binary} --beqtl-summary {esi_rerun_prefix} --update-esi {Path(str(esi_rerun_prefix) + '.bak.esi')}\n",
+        encoding="utf-8",
+    )
+    findings.append(
+        {
+            "id": "update_esi_direct_bak_input_overwrites_backup_before_read",
+            "reproduced": False,
+            "repro_dir": str(issue3_dir),
         }
     )
 

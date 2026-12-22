@@ -2376,21 +2376,26 @@ void update_epifile(char* eqtlFileName, char* s_epiFileName) {
   }
   std::string fname = std::string(eqtlFileName) + ".epi";
   read_epi4u(&eqtlinfo, fname);
-  fname = std::string(eqtlFileName) + ".bak";
-  write_epi(fname, &eqtlinfo);
 
+  std::vector<std::string> update_lines;
   FILE* epifile = fopen(s_epiFileName, "r");
   if (!(epifile)) {
     printf("Open error %s\n", s_epiFileName);
     exit(EXIT_FAILURE);
   }
   char Tbuf[MAX_LINE_SIZE];
+  while (fgets(Tbuf, MAX_LINE_SIZE, epifile)) update_lines.emplace_back(Tbuf);
+  fclose(epifile);
+
+  fname = std::string(eqtlFileName) + ".bak";
+  write_epi(fname, &eqtlinfo);
+
   std::unordered_map<std::string, int>::iterator iter;
   std::vector<std::string> strlist;
   std::uint32_t line_idx = 0;
   int hit = 0;
-  while (fgets(Tbuf, MAX_LINE_SIZE, epifile)) {
-    split_string(Tbuf, strlist, ", \t\n");
+  for (const auto& update_line : update_lines) {
+    split_string(update_line, strlist, ", \t\n");
     if (strlist.size() > 6) {
     }
     if (strlist.size() < 6) {
@@ -2404,7 +2409,7 @@ void update_epifile(char* eqtlFileName, char* s_epiFileName) {
       else if (strlist[0] == "Y" || strlist[0] == "y") eqtlinfo._epi_chr[probeidx] = 24;
       else if (atoi(strlist[0].c_str()) == 0) {
         printf("ERROR: unrecongized chromomose found:\n");
-        printf("%s\n", Tbuf);
+        printf("%s\n", update_line.c_str());
         printf("ERROR: please use a different number to keep this probe:\n");
         exit(EXIT_FAILURE);
       } else if (atoi(strlist[0].c_str()) > 24) {
@@ -2412,7 +2417,7 @@ void update_epifile(char* eqtlFileName, char* s_epiFileName) {
       } else eqtlinfo._epi_chr[probeidx] = atoi(strlist[0].c_str());
       if (strlist[3] == "NA" | strlist[3] == "na") {
         printf("ERROR: probe BP is missing:\n");
-        printf("%s\n", Tbuf);
+        printf("%s\n", update_line.c_str());
         exit(EXIT_FAILURE);
       }
       eqtlinfo._epi_bp[probeidx] = atoi(strlist[3].c_str());
@@ -2427,7 +2432,6 @@ void update_epifile(char* eqtlFileName, char* s_epiFileName) {
 
     line_idx++;
   }
-  fclose(epifile);
   write_epi(std::string(eqtlFileName), &eqtlinfo);
   printf("%d of %llu probes are updated.\n", hit, static_cast<unsigned long long>(eqtlinfo._probNum));
 }
@@ -2443,21 +2447,26 @@ void update_esifile(char* eqtlFileName, char* s_esiFileName) {
   }
   std::string fname = std::string(eqtlFileName) + ".esi";
   read_esi4u(&eqtlinfo, fname);
-  fname = std::string(eqtlFileName) + ".bak";
-  write_esi(fname, &eqtlinfo);
 
+  std::vector<std::string> update_lines;
   FILE* esifile = fopen(s_esiFileName, "r");
   if (!(esifile)) {
     printf("Open error %s\n", s_esiFileName);
     exit(EXIT_FAILURE);
   }
   char Tbuf[MAX_LINE_SIZE];
+  while (fgets(Tbuf, MAX_LINE_SIZE, esifile)) update_lines.emplace_back(Tbuf);
+  fclose(esifile);
+
+  fname = std::string(eqtlFileName) + ".bak";
+  write_esi(fname, &eqtlinfo);
+
   std::unordered_map<std::string, int>::iterator iter;
   std::vector<std::string> strlist;
   std::uint32_t line_idx = 0;
   int hit = 0;
-  while (fgets(Tbuf, MAX_LINE_SIZE, esifile)) {
-    split_string(Tbuf, strlist, ", \t\n");
+  for (const auto& update_line : update_lines) {
+    split_string(update_line, strlist, ", \t\n");
     if (strlist.size() > 7) {
     }
     if (strlist.size() < 6) {
@@ -2471,7 +2480,7 @@ void update_esifile(char* eqtlFileName, char* s_esiFileName) {
       else if (strlist[0] == "Y" || strlist[0] == "y") eqtlinfo._esi_chr[snpidx] = 24;
       else if (atoi(strlist[0].c_str()) == 0) {
         printf("ERROR: unrecongized chromomose found:\n");
-        printf("%s\n", Tbuf);
+        printf("%s\n", update_line.c_str());
         printf("ERROR: please use a different number to keep this SNP:\n");
         exit(EXIT_FAILURE);
       } else if (atoi(strlist[0].c_str()) > 24) {
@@ -2479,7 +2488,7 @@ void update_esifile(char* eqtlFileName, char* s_esiFileName) {
       } else eqtlinfo._esi_chr[snpidx] = atoi(strlist[0].c_str());
       if (strlist[3] == "NA" | strlist[3] == "na") {
         printf("ERROR: SNP BP is missing:\n");
-        printf("%s\n", Tbuf);
+        printf("%s\n", update_line.c_str());
         exit(EXIT_FAILURE);
       }
       eqtlinfo._esi_bp[snpidx] = atoi(strlist[3].c_str());
@@ -2499,7 +2508,6 @@ void update_esifile(char* eqtlFileName, char* s_esiFileName) {
     }
     line_idx++;
   }
-  fclose(esifile);
   write_esi(std::string(eqtlFileName), &eqtlinfo);
   printf("%d of %llu SNPs are updated.\n", hit, static_cast<unsigned long long>(eqtlinfo._snpNum));
 }

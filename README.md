@@ -63,7 +63,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Tests are registered when CMake finds a Python 3 interpreter (standard library only). The current 24 CTest tests cover:
+Tests are registered when CMake finds a Python 3 interpreter (standard library only). The current 28 CTest tests cover:
 
 - `regression.synthetic`, `regression.synthetic_n63`, `regression.synthetic_n65`: BESD/BLD creation and query, SMR/HEIDI, truncated-input diagnostics, and packed-BED tail boundaries.
 - `regression.mmap_dense`: equivalence of mmap and ordinary dense BESD readers for multi-SNP SMR.
@@ -83,6 +83,10 @@ Tests are registered when CMake finds a Python 3 interpreter (standard library o
 - `regression.bfile_options`: BLD creation with chromosome, SNP-window and extract/exclude filters.
 - `regression.qfile_output`: qfile conversion, BESD/text writers, null-probe/update-freq logs and output open/write failures.
 - `regression.optional_workflows`: trans-SMR, e2e SMR, `plot_newheidi` and `plot_triple` optional branches and diagnostics.
+- `regression.besd_ops`: meta/MeCS, `--update-epi`/`--update-esi`/`--add-n`, `--est-n`, BESD/BLD queries and `.esi`/`.bld` edge diagnostics.
+- `regression.import_transform_edge`: text/gz importer edge cases, sparse/dense conversion, QC/technical filters and BESD combine paths.
+- `regression.bld_e2e_multi`: multi-SNP e2e SMR, BLD single-SNP SMR options, technical filters and allele-harmonization edges.
+- `regression.plot_edge`: `plot_newheidi`/`plot_triple` validation, sparse/dense combinations, HEIDI skip branches and buffered write failures.
 - `unit.ld_layout`: direct LD window and `cols` layout unit tests.
 - `unit.smr_numeric`: direct SMR workspace, allele harmonization, LD pruning and numeric-helper tests.
 - `unit.utilities`: string matching, binary short reads, statistical boundaries, mmap failures and timer lifecycle.

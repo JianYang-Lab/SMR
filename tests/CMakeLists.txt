@@ -153,6 +153,38 @@ add_test(
 )
 set_tests_properties(regression.optional_workflows PROPERTIES RUN_SERIAL TRUE)
 
+add_test(
+    NAME regression.besd_ops
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_besd_ops_regression.py
+            --smr $<TARGET_FILE:smr>
+            --work-dir ${CMAKE_CURRENT_BINARY_DIR}/output/regression.besd_ops
+)
+set_tests_properties(regression.besd_ops PROPERTIES RUN_SERIAL TRUE)
+
+add_test(
+    NAME regression.import_transform_edge
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_import_transform_edge_regression.py
+            --smr $<TARGET_FILE:smr>
+            --work-dir ${CMAKE_CURRENT_BINARY_DIR}/output/regression.import_transform_edge
+)
+set_tests_properties(regression.import_transform_edge PROPERTIES RUN_SERIAL TRUE)
+
+add_test(
+    NAME regression.bld_e2e_multi
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_bld_e2e_multi_regression.py
+            --smr $<TARGET_FILE:smr>
+            --work-dir ${CMAKE_CURRENT_BINARY_DIR}/output/regression.bld_e2e_multi
+)
+set_tests_properties(regression.bld_e2e_multi PROPERTIES RUN_SERIAL TRUE)
+
+add_test(
+    NAME regression.plot_edge
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_plot_edge_regression.py
+            --smr $<TARGET_FILE:smr>
+            --work-dir ${CMAKE_CURRENT_BINARY_DIR}/output/regression.plot_edge
+)
+set_tests_properties(regression.plot_edge PROPERTIES RUN_SERIAL TRUE)
+
 add_executable(
     ld_layout_test
     ld_layout_test.cpp

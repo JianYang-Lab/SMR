@@ -1708,9 +1708,9 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
 
   std::uint64_t valNum = val.size();
   fwrite(&valNum, sizeof(std::uint64_t), 1, smr1);
-  fwrite(&cols[0], sizeof(std::uint64_t), cols.size(), smr1);
-  fwrite(&rowids[0], sizeof(std::uint32_t), rowids.size(), smr1);
-  fwrite(&val[0], sizeof(float), val.size(), smr1);
+  if (!cols.empty()) fwrite(cols.data(), sizeof(std::uint64_t), cols.size(), smr1);
+  if (!rowids.empty()) fwrite(rowids.data(), sizeof(std::uint32_t), rowids.size(), smr1);
+  if (!val.empty()) fwrite(val.data(), sizeof(float), val.size(), smr1);
   fclose(smr1);
   printf("Summary data of the specified SNPs and probes has been saved in %s.\n", logfname.c_str());
   std::cout << "\nEffect sizes (beta) and SE for " << epiNum
@@ -2914,9 +2914,9 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
 
   std::uint64_t valNum2write = val.size();
   fwrite(&valNum2write, sizeof(std::uint64_t), 1, smr1);
-  fwrite(&cols[0], sizeof(std::uint64_t), cols.size(), smr1);
-  fwrite(&rowids[0], sizeof(std::uint32_t), rowids.size(), smr1);
-  fwrite(&val[0], sizeof(float), val.size(), smr1);
+  if (!cols.empty()) fwrite(cols.data(), sizeof(std::uint64_t), cols.size(), smr1);
+  if (!rowids.empty()) fwrite(rowids.data(), sizeof(std::uint32_t), rowids.size(), smr1);
+  if (!val.empty()) fwrite(val.data(), sizeof(float), val.size(), smr1);
   fclose(smr1);
 
   printf("Summary data of the specified SNPs and probes has been saved in %s.\n", logfname.c_str());

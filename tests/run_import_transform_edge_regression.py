@@ -2423,6 +2423,35 @@ def build_transform_cases(input_dir):
         },
     )
 
+    empty_src = make_source(
+        Path(input_dir) / "msb_rm_technical_sparse_empty_src",
+        "sparse3",
+        [tech_snp],
+        [tech_probe],
+        {("P1", "rs_tech"): (0.5, 0.1)},
+    )
+    add_positive(
+        "pos_msb_rm_technical_sparse_empty_rows",
+        [
+            "--beqtl-summary",
+            empty_src,
+            "--make-besd",
+            "--rm-technical",
+            regions,
+            "--p-technical",
+            "1",
+        ],
+        {
+            "type": SPARSE_FILE_TYPE_3,
+            "esi": expected_esi_from_snps([tech_snp]),
+            "epi": expected_epi_from_probes([tech_probe]),
+            "cells": {},
+            "log_substrings": ["contains technical SNPs"],
+            "summary_expected": True,
+            "files_expected": [".technical_eQTL.txt"],
+        },
+    )
+
     # make_sparse_besd negative paths.
     base_src = make_source(
         Path(input_dir) / "msb_base_src",

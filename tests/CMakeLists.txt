@@ -25,6 +25,14 @@ add_test(
 )
 set_tests_properties(regression.mmap_dense PROPERTIES RUN_SERIAL TRUE)
 
+add_test(
+    NAME regression.analysis_workflows
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_analysis_regression.py
+            --smr $<TARGET_FILE:smr>
+            --work-dir ${CMAKE_CURRENT_BINARY_DIR}/output/regression.analysis_workflows
+)
+set_tests_properties(regression.analysis_workflows PROPERTIES RUN_SERIAL TRUE)
+
 add_executable(
     ld_layout_test
     ld_layout_test.cpp

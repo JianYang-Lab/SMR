@@ -21,6 +21,12 @@ char* outFileName = nullptr;
 namespace SMRDATA {
 bool freq_ck_fail(double bfrq, double gfrq, double efrq, double freqthresh);
 void allele_check(eqtlInfo* etrait, eqtlInfo* esdata);
+long fill_trans_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, std::vector<int>& topTransRowid,
+                       std::vector<int>& topTransBP, std::vector<int>& topTransChr, const char* refSNP, int cis_itvl,
+                       int trans_itvl, bool heidioffFlag, int tridx);
+long fill_trans_smr_wk(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk,
+                       std::vector<int>& topTransRowid, std::vector<int>& topTransBP, std::vector<int>& topTransChr,
+                       const char* refSNP, int cis_itvl, int trans_itvl, bool heidioffFlag, int tridx);
 }
 
 namespace {
@@ -44,6 +50,33 @@ bool check_double(const std::string& name, double actual, double expected) {
   if (std::fabs(actual - expected) <= kTol) return true;
   std::cerr << name << ": got " << actual << ", expected " << expected << '\n';
   return false;
+}
+
+bool check_double_tol(const std::string& name, double actual, double expected, double tol) {
+  if (std::fabs(actual - expected) <= tol) return true;
+  std::cerr << name << ": got " << actual << ", expected " << expected << '\n';
+  return false;
+}
+
+bool check_matrix_tol(const std::string& name, const Eigen::MatrixXd& actual,
+                      const std::vector<std::vector<double>>& expected, double tol) {
+  if (actual.rows() != static_cast<Eigen::Index>(expected.size()) ||
+      actual.cols() != static_cast<Eigen::Index>(expected.size())) {
+    std::cerr << name << ": shape " << actual.rows() << "x" << actual.cols() << ", expected "
+              << expected.size() << "x" << expected.size() << '\n';
+    return false;
+  }
+  for (std::size_t i = 0; i < expected.size(); ++i) {
+    for (std::size_t j = 0; j < expected.size(); ++j) {
+      if (std::fabs(actual(static_cast<Eigen::Index>(i), static_cast<Eigen::Index>(j)) - expected[i][j]) <= tol)
+        continue;
+      std::cerr << name << "(" << i << "," << j << "): got "
+                << actual(static_cast<Eigen::Index>(i), static_cast<Eigen::Index>(j)) << ", expected "
+                << expected[i][j] << '\n';
+      return false;
+    }
+  }
+  return true;
 }
 
 template <typename T>
@@ -222,6 +255,99 @@ SMRDATA::ldInfo make_fill_ldinfo() {
   ldinfo._esi_gd.assign(8, 0);
   for (int i = 0; i < 8; ++i) ldinfo._snp_name_map.emplace(ldinfo._esi_rs[i], i);
   return ldinfo;
+}
+
+FILE* make_bld_fixture(int indicator, const std::vector<std::uint64_t>& cols,
+                       const std::vector<float>& values) {
+  FILE* fp = std::tmpfile();
+  if (fp == nullptr) throw std::runtime_error("tmpfile failed");
+  int header[16];
+  for (int i = 0; i < 16; ++i) header[i] = -9;
+  header[0] = indicator;
+  std::fwrite(header, sizeof(int), 16, fp);
+  const std::uint64_t valnum = values.size();
+  std::fwrite(&valnum, sizeof(valnum), 1, fp);
+  std::fwrite(cols.data(), sizeof(std::uint64_t), cols.size(), fp);
+  if (!values.empty()) std::fwrite(values.data(), sizeof(float), values.size(), fp);
+  std::fflush(fp);
+  std::rewind(fp);
+  return fp;
+}
+
+SMRDATA::ldInfo make_bld_ldinfo() {
+  SMRDATA::ldInfo ldinfo;
+  ldinfo._snpNum = 4;
+  ldinfo._esi_chr = {1, 1, 1, 1};
+  ldinfo._esi_bp = {1000, 2000, 3000, 4000};
+  ldinfo._esi_rs = {"rs0", "rs1", "rs2", "rs3"};
+  ldinfo._esi_allele1.assign(4, "A");
+  ldinfo._esi_allele2.assign(4, "G");
+  ldinfo._esi_gd.assign(4, 0);
+  ldinfo._esi_freq = {0.125, 0.25, 0.375, 0.5};
+  ldinfo._esi_include = {0, 1, 2, 3};
+  ldinfo._cols = {0, 3, 5, 6, 6};
+  return ldinfo;
+}
+
+SMRDATA::SMRWK make_heidi_work() {
+  SMRDATA::SMRWK wk;
+  wk.cur_chr = 1;
+  wk.cur_prbidx = 0;
+  wk.bxz = {8.0, 5.0, 6.0, 3.5};
+  wk.sexz = {1.0, 1.0, 1.0, 1.0};
+  wk.zxz = {8.0, 5.0, 6.0, 3.5};
+  wk.byz = {10.0, 8.0, 9.0, 5.0};
+  wk.seyz = {1.0, 0.75, 0.85, 0.5};
+  wk.pyz = {0.0625, 0.125, 0.1875, 0.25};
+  wk.freq = {0.5, 0.4, 0.3, 0.2};
+  wk.curId = {0, 1, 2, 3};
+  wk.bpsnp = {1000, 2000, 3000, 4000};
+  wk.snpchrom = {1, 1, 1, 1};
+  wk.rs = {"rs0", "rs1", "rs2", "rs3"};
+  wk.allele1.assign(4, "A");
+  wk.allele2.assign(4, "G");
+  return wk;
+}
+
+SMRDATA::bInfo make_binfo_from_dosages(const std::vector<std::vector<int>>& snps) {
+  SMRDATA::bInfo bdata;
+  bdata._snp_num = static_cast<int>(snps.size());
+  bdata._snp_name = {"rs0", "rs1", "rs2", "rs3"};
+  for (int i = 0; i < bdata._snp_num; ++i) bdata._snp_name_map.emplace(bdata._snp_name[i], i);
+  bdata._include = {0, 1, 2, 3};
+  bdata._mu.assign(4, 1.0);
+  bdata._allele1.assign(4, "A");
+  bdata._allele2.assign(4, "G");
+  bdata._ref_A.assign(4, "A");
+  bdata._other_A.assign(4, "G");
+  const int n_indi = static_cast<int>(snps[0].size());
+  bdata._keep.resize(n_indi);
+  for (int i = 0; i < n_indi; ++i) bdata._keep[i] = i;
+  bdata._snp_1.resize(snps.size());
+  bdata._snp_2.resize(snps.size());
+  for (std::size_t k = 0; k < snps.size(); ++k) {
+    bdata._snp_1[k].resize(n_indi);
+    bdata._snp_2[k].resize(n_indi);
+    for (int i = 0; i < n_indi; ++i) {
+      const int dosage = snps[k][i];
+      bdata._snp_1[k][i] = (dosage == 2);
+      bdata._snp_2[k][i] = (dosage == 1 || dosage == 2);
+    }
+  }
+  return bdata;
+}
+
+SMRDATA::info4trans make_trans_snp(const char* rs, const char* a1, const char* a2, int chr, int bp, float beta,
+                                   float se) {
+  SMRDATA::info4trans snp{};
+  snp.snprs = const_cast<char*>(rs);
+  snp.a1 = const_cast<char*>(a1);
+  snp.a2 = const_cast<char*>(a2);
+  snp.snpchr = chr;
+  snp.bp = bp;
+  snp.beta = beta;
+  snp.se = se;
+  return snp;
 }
 
 std::vector<SmrExpected> dense_bounds_expected(double freq1, double freq3, double freq4) {
@@ -499,6 +625,186 @@ bool test_fill_smr_wk_ldinfo_cis() {
   return ok;
 }
 
+bool test_fill_trans_smr_wk_binfo() {
+  bool ok = true;
+  SMRDATA::eqtlInfo dense = make_dense_fill_eqtl();
+  SMRDATA::gwasData gdata = make_fill_gwas();
+  SMRDATA::bInfo bdata = make_fill_binfo();
+
+  std::vector<int> topRow = {0, 3};
+  std::vector<int> topBP = {1000, 1500};
+  std::vector<int> topChr = {1, 1};
+  SMRDATA::SMRWK wk;
+  wk.cur_chr = 1;
+  wk.cur_prbidx = 0;
+  long maxid = SMRDATA::fill_trans_smr_wk(&bdata, &gdata, &dense, &wk, topRow, topBP, topChr, "rs1", 0, 300, false,
+                                          1);
+  ok &= check_int("fill_trans bInfo dense backward maxid", maxid, 1);
+  const std::vector<SmrExpected> dense_false_expected = {
+      {3, 0.75, 0.25, 3.0, 4.5, 0.125, 0.25, 0.75, 1500, 1, "rs3", "A", "G"},
+      {1, 0.25, 0.125, 2.0, 2.5, 0.25, 0.125, 1.0, 1200, 1, "rs1", "A", "G"},
+  };
+  ok &= check_smr_wk("fill_trans bInfo dense backward heidioff false", wk, dense_false_expected);
+
+  std::vector<int> topRowOne = {1};
+  std::vector<int> topBPOne = {1200};
+  std::vector<int> topChrOne = {1};
+  SMRDATA::SMRWK wkh;
+  wkh.cur_chr = 1;
+  wkh.cur_prbidx = 0;
+  maxid = SMRDATA::fill_trans_smr_wk(&bdata, &gdata, &dense, &wkh, topRowOne, topBPOne, topChrOne, "rs3", 0, 300,
+                                     true, 0);
+  ok &= check_int("fill_trans bInfo dense forward maxid", maxid, 2);
+  const std::vector<SmrExpected> dense_true_expected = {
+      {1, 0.25, 0.125, 2.0, 2.5, 0.25, 0.125, 0.25, 1200, 1, "rs1", "A", "G"},
+      {0, 0.5, 0.25, 2.0, 1.5, 0.5, 0.0625, 0.125, 1000, 1, "rs0", "A", "G"},
+      {3, 0.75, 0.25, 3.0, 4.5, 0.125, 0.25, 0.5, 1500, 1, "rs3", "A", "G"},
+  };
+  ok &= check_smr_wk("fill_trans bInfo dense forward heidioff true", wkh, dense_true_expected);
+
+  SMRDATA::SMRWK wkf;
+  wkf.cur_chr = 1;
+  wkf.cur_prbidx = 0;
+  maxid = SMRDATA::fill_trans_smr_wk(&bdata, &gdata, &dense, &wkf, topRowOne, topBPOne, topChrOne, "rs3", 0, 300,
+                                     false, 0);
+  ok &= check_int("fill_trans bInfo dense forward heidioff false maxid", maxid, 2);
+  const std::vector<SmrExpected> dense_forward_false_expected = {
+      {1, 0.25, 0.125, 2.0, 2.5, 0.25, 0.125, 1.0, 1200, 1, "rs1", "A", "G"},
+      {0, 0.5, 0.25, 2.0, 1.5, 0.5, 0.0625, 0.625, 1000, 1, "rs0", "A", "G"},
+      {3, 0.75, 0.25, 3.0, 4.5, 0.125, 0.25, 0.75, 1500, 1, "rs3", "A", "G"},
+  };
+  ok &= check_smr_wk("fill_trans bInfo dense forward heidioff false", wkf, dense_forward_false_expected);
+
+  SMRDATA::eqtlInfo sparse = make_sparse_fill_eqtl();
+  std::vector<int> sparseRow = {0};
+  std::vector<int> sparseBP = {1300};
+  std::vector<int> sparseChr = {1};
+  SMRDATA::SMRWK wks;
+  wks.cur_chr = 1;
+  wks.cur_prbidx = 0;
+  maxid = SMRDATA::fill_trans_smr_wk(&bdata, &gdata, &sparse, &wks, sparseRow, sparseBP, sparseChr, "rs3", 0, 300,
+                                     false, 0);
+  ok &= check_int("fill_trans bInfo sparse maxid", maxid, 2);
+  const std::vector<SmrExpected> sparse_false_expected = {
+      {2, 0.25, 0.0625, 4.0, 3.5, 0.75, 0.1875, 0.375, 1300, 1, "rs2", "A", "G"},
+      {1, 0.75, 0.25, 3.0, 2.5, 0.25, 0.125, 1.0, 1200, 1, "rs1", "A", "G"},
+      {3, 1.5, 0.5, 3.0, 4.5, 0.125, 0.25, 0.75, 1500, 1, "rs3", "A", "G"},
+      {0, 0.125, 0.0625, 2.0, 1.5, 0.5, 0.0625, 0.625, 1000, 1, "rs0", "A", "G"},
+  };
+  ok &= check_smr_wk("fill_trans bInfo sparse heidioff false", wks, sparse_false_expected);
+
+  SMRDATA::SMRWK wksh;
+  wksh.cur_chr = 1;
+  wksh.cur_prbidx = 0;
+  maxid = SMRDATA::fill_trans_smr_wk(&bdata, &gdata, &sparse, &wksh, sparseRow, sparseBP, sparseChr, nullptr, 0, 300,
+                                     true, 0);
+  ok &= check_int("fill_trans bInfo sparse heidioff true maxid", maxid, 0);
+  const std::vector<SmrExpected> sparse_true_expected = {
+      {2, 0.25, 0.0625, 4.0, 3.5, 0.75, 0.1875, 0.4375, 1300, 1, "rs2", "A", "G"},
+      {1, 0.75, 0.25, 3.0, 2.5, 0.25, 0.125, 0.25, 1200, 1, "rs1", "A", "G"},
+      {3, 1.5, 0.5, 3.0, 4.5, 0.125, 0.25, 0.5, 1500, 1, "rs3", "A", "G"},
+      {0, 0.125, 0.0625, 2.0, 1.5, 0.5, 0.0625, 0.125, 1000, 1, "rs0", "A", "G"},
+  };
+  ok &= check_smr_wk("fill_trans bInfo sparse heidioff true", wksh, sparse_true_expected);
+  return ok;
+}
+
+bool test_fill_trans_smr_wk_ldinfo() {
+  bool ok = true;
+  SMRDATA::eqtlInfo dense = make_dense_fill_eqtl();
+  SMRDATA::gwasData gdata = make_fill_gwas();
+  SMRDATA::ldInfo ldinfo = make_fill_ldinfo();
+
+  std::vector<int> topRow = {0, 3};
+  std::vector<int> topBP = {1000, 1500};
+  std::vector<int> topChr = {1, 1};
+  SMRDATA::SMRWK wk;
+  wk.cur_chr = 1;
+  wk.cur_prbidx = 0;
+  long maxid = SMRDATA::fill_trans_smr_wk(&ldinfo, &gdata, &dense, &wk, topRow, topBP, topChr, "rs1", 0, 300, false,
+                                          1);
+  ok &= check_int("fill_trans ldInfo dense backward maxid", maxid, 1);
+  const std::vector<SmrExpected> dense_false_expected = {
+      {3, 0.75, 0.25, 3.0, 4.5, 0.125, 0.25, 0.0625, 1500, 1, "rs3", "A", "G"},
+      {1, 0.25, 0.125, 2.0, 2.5, 0.25, 0.125, 0.3125, 1200, 1, "rs1", "A", "G"},
+  };
+  ok &= check_smr_wk("fill_trans ldInfo dense backward heidioff false", wk, dense_false_expected);
+
+  std::vector<int> topRowOne = {1};
+  std::vector<int> topBPOne = {1200};
+  std::vector<int> topChrOne = {1};
+  SMRDATA::SMRWK wkh;
+  wkh.cur_chr = 1;
+  wkh.cur_prbidx = 0;
+  maxid = SMRDATA::fill_trans_smr_wk(&ldinfo, &gdata, &dense, &wkh, topRowOne, topBPOne, topChrOne, "rs3", 0, 300,
+                                     true, 0);
+  ok &= check_int("fill_trans ldInfo dense forward heidioff true maxid", maxid, 2);
+  const std::vector<SmrExpected> dense_true_expected = {
+      {1, 0.25, 0.125, 2.0, 2.5, 0.25, 0.125, 0.25, 1200, 1, "rs1", "A", "G"},
+      {0, 0.5, 0.25, 2.0, 1.5, 0.5, 0.0625, 0.125, 1000, 1, "rs0", "A", "G"},
+      {3, 0.75, 0.25, 3.0, 4.5, 0.125, 0.25, 0.5, 1500, 1, "rs3", "A", "G"},
+  };
+  ok &= check_smr_wk("fill_trans ldInfo dense forward heidioff true", wkh, dense_true_expected);
+
+  SMRDATA::SMRWK wkf;
+  wkf.cur_chr = 1;
+  wkf.cur_prbidx = 0;
+  maxid = SMRDATA::fill_trans_smr_wk(&ldinfo, &gdata, &dense, &wkf, topRowOne, topBPOne, topChrOne, "rs3", 0, 300,
+                                     false, 0);
+  ok &= check_int("fill_trans ldInfo dense forward heidioff false maxid", maxid, 2);
+  const std::vector<SmrExpected> dense_forward_false_expected = {
+      {1, 0.25, 0.125, 2.0, 2.5, 0.25, 0.125, 0.3125, 1200, 1, "rs1", "A", "G"},
+      {0, 0.5, 0.25, 2.0, 1.5, 0.5, 0.0625, 0.6875, 1000, 1, "rs0", "A", "G"},
+      {3, 0.75, 0.25, 3.0, 4.5, 0.125, 0.25, 0.0625, 1500, 1, "rs3", "A", "G"},
+  };
+  ok &= check_smr_wk("fill_trans ldInfo dense forward heidioff false", wkf, dense_forward_false_expected);
+
+  SMRDATA::SMRWK wkn;
+  wkn.cur_chr = 1;
+  wkn.cur_prbidx = 0;
+  maxid = SMRDATA::fill_trans_smr_wk(&ldinfo, &gdata, &dense, &wkn, topRowOne, topBPOne, topChrOne, "rs3", 0, 200,
+                                     false, 0);
+  ok &= check_int("fill_trans ldInfo dense narrow maxid", maxid, 0);
+  const std::vector<SmrExpected> dense_narrow_expected = {
+      {1, 0.25, 0.125, 2.0, 2.5, 0.25, 0.125, 0.3125, 1200, 1, "rs1", "A", "G"},
+      {0, 0.5, 0.25, 2.0, 1.5, 0.5, 0.0625, 0.6875, 1000, 1, "rs0", "A", "G"},
+  };
+  ok &= check_smr_wk("fill_trans ldInfo dense narrow window", wkn, dense_narrow_expected);
+
+  SMRDATA::eqtlInfo sparse = make_sparse_fill_eqtl();
+  std::vector<int> sparseRow = {0};
+  std::vector<int> sparseBP = {1300};
+  std::vector<int> sparseChr = {1};
+  SMRDATA::SMRWK wks;
+  wks.cur_chr = 1;
+  wks.cur_prbidx = 0;
+  maxid = SMRDATA::fill_trans_smr_wk(&ldinfo, &gdata, &sparse, &wks, sparseRow, sparseBP, sparseChr, "rs3", 0, 300,
+                                     false, 0);
+  ok &= check_int("fill_trans ldInfo sparse maxid", maxid, 2);
+  const std::vector<SmrExpected> sparse_false_expected = {
+      {2, 0.25, 0.0625, 4.0, 3.5, 0.75, 0.1875, 0.3125, 1300, 1, "rs2", "A", "G"},
+      {1, 0.75, 0.25, 3.0, 2.5, 0.25, 0.125, 0.9375, 1200, 1, "rs1", "A", "G"},
+      {3, 1.5, 0.5, 3.0, 4.5, 0.125, 0.25, 0.8125, 1500, 1, "rs3", "A", "G"},
+      {0, 0.125, 0.0625, 2.0, 1.5, 0.5, 0.0625, 0.4375, 1000, 1, "rs0", "A", "G"},
+  };
+  ok &= check_smr_wk("fill_trans ldInfo sparse heidioff false", wks, sparse_false_expected);
+
+  SMRDATA::SMRWK wksh;
+  wksh.cur_chr = 1;
+  wksh.cur_prbidx = 0;
+  maxid = SMRDATA::fill_trans_smr_wk(&ldinfo, &gdata, &sparse, &wksh, sparseRow, sparseBP, sparseChr, "rs4", 0, 300,
+                                     true, 0);
+  ok &= check_int("fill_trans ldInfo sparse heidioff true maxid", maxid, 0);
+  const std::vector<SmrExpected> sparse_true_expected = {
+      {2, 0.25, 0.0625, 4.0, 3.5, 0.75, 0.1875, 0.4375, 1300, 1, "rs2", "A", "G"},
+      {1, 0.75, 0.25, 3.0, 2.5, 0.25, 0.125, 0.25, 1200, 1, "rs1", "A", "G"},
+      {3, 1.5, 0.5, 3.0, 4.5, 0.125, 0.25, 0.5, 1500, 1, "rs3", "A", "G"},
+      {0, 0.125, 0.0625, 2.0, 1.5, 0.5, 0.0625, 0.125, 1000, 1, "rs0", "A", "G"},
+  };
+  ok &= check_smr_wk("fill_trans ldInfo sparse heidioff true", wksh, sparse_true_expected);
+  return ok;
+}
+
 bool test_fill_smr_wk_dense_technical_filter() {
   bool ok = true;
   SMRDATA::eqtlInfo esdata = make_dense_fill_eqtl();
@@ -532,6 +838,240 @@ bool test_fill_smr_wk_dense_technical_filter() {
   wkl.cur_prbidx = 0;
   SMRDATA::fill_smr_wk(&ldinfo, &gdata, &esdata, &wkl, "rs3", 400, false);
   ok &= check_smr_wk("fill ldInfo cis technical filter", wkl, ld_cis_expected);
+  return ok;
+}
+
+bool test_cor_calc_ldinfo() {
+  bool ok = true;
+  SMRDATA::ldInfo ldinfo;
+  ldinfo._snpNum = 4;
+  ldinfo._esi_include = {2, 0, 3, 1};
+  ldinfo._esi_gd = {10, 10, 20, 20};
+  const std::vector<std::uint32_t> curId = {0, 1, 2, 3};
+  const std::vector<std::uint64_t> cols = {0, 3, 5, 6, 6};
+  ldinfo._cols = cols;
+  const std::vector<float> values_r = {0.2f, 0.4f, 0.6f, 0.5f, 0.7f, 0.8f};
+  std::vector<float> values_r2;
+  for (float v : values_r) values_r2.push_back(v * v);
+  const std::vector<std::vector<double>> expected = {
+      {1.0, -0.4, 0.8, -0.5},
+      {-0.4, 1.0, -0.6, 0.2},
+      {0.8, -0.6, 1.0, -0.7},
+      {-0.5, 0.2, -0.7, 1.0},
+  };
+
+  FILE* fp = make_bld_fixture(0, cols, values_r);
+  Eigen::MatrixXd LD;
+  SMRDATA::cor_calc(LD, &ldinfo, fp, curId, 0);
+  ok &= check_matrix_tol("cor_calc ldInfo r", LD, expected, 1e-6);
+  std::fclose(fp);
+
+  fp = make_bld_fixture(1, cols, values_r2);
+  SMRDATA::cor_calc(LD, &ldinfo, fp, curId, 1);
+  ok &= check_matrix_tol("cor_calc ldInfo r2", LD, expected, 1e-6);
+  std::fclose(fp);
+  return ok;
+}
+
+bool test_heidi_test_new_ldinfo() {
+  bool ok = true;
+  SMRDATA::ldInfo ldinfo = make_bld_ldinfo();
+  const std::vector<std::uint64_t> cols = {0, 3, 5, 6, 6};
+  const std::vector<float> values_r = {0.6f, 0.65f, 0.1f, 0.85f, 0.2f, 0.3f};
+  std::vector<float> values_r2;
+  for (float v : values_r) values_r2.push_back(v * v);
+
+  FILE* fp_r = make_bld_fixture(0, cols, values_r);
+  FILE* fp_r2 = make_bld_fixture(1, cols, values_r2);
+
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = -123;
+    double pdev = SMRDATA::heidi_test_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 5, nsnp, 0.05, 3, false, 0.0);
+    ok &= check_double("heidi_test_new ldInfo early m_hetero", pdev, -9.0);
+    ok &= check_int("heidi_test_new ldInfo early m_hetero nsnp", nsnp, -123);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = -123;
+    double pdev = SMRDATA::heidi_test_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 4, nsnp, 0.05, 3, false, 0.0);
+    ok &= check_double("heidi_test_new ldInfo post LD filter m_hetero", pdev, -9.0);
+    ok &= check_int("heidi_test_new ldInfo post LD filter nsnp", nsnp, -123);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = -123;
+    double pdev = SMRDATA::heidi_test_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 3, nsnp, 0.05, 3, false, 0.0);
+    ok &= check_double("heidi_test_new ldInfo post rm m_hetero", pdev, -9.0);
+    ok &= check_int("heidi_test_new ldInfo post rm nsnp", nsnp, -123);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = 77;
+    double pdev = SMRDATA::heidi_test_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 2, nsnp, 0.05, 3, false, 0.0);
+    ok &= check_double_tol("heidi_test_new ldInfo heterogeneous", pdev, 0.2575346105614868, 1e-4);
+    ok &= check_int("heidi_test_new ldInfo heterogeneous nsnp", nsnp, 1);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = 77;
+    double pdev = SMRDATA::heidi_test_new(&ldinfo, fp_r2, &wk, 0.5, 9.0, 2, nsnp, 0.05, 3, true, 0.25);
+    ok &= check_double_tol("heidi_test_new ldInfo sample overlap r2", pdev, 0.2037614334375736, 1e-4);
+    ok &= check_int("heidi_test_new ldInfo sample overlap nsnp", nsnp, 1);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = 77;
+    double pdev = SMRDATA::heidi_test_new(&ldinfo, fp_r, &wk, 1.0, 9.0, 2, nsnp, 0.0, 2, false, 0.0);
+    ok &= check_double_tol("heidi_test_new ldInfo opt_hetero trim", pdev, 0.2575346105614868, 1e-4);
+    ok &= check_int("heidi_test_new ldInfo opt_hetero trim nsnp", nsnp, 1);
+  }
+  std::fclose(fp_r);
+  std::fclose(fp_r2);
+  return ok;
+}
+
+bool test_heidi_test_ref_new_ldinfo() {
+  bool ok = true;
+  SMRDATA::ldInfo ldinfo = make_bld_ldinfo();
+  const std::vector<std::uint64_t> cols = {0, 3, 5, 6, 6};
+  const std::vector<float> values_r = {0.4f, 0.5f, 0.4f, 0.85f, 0.5f, 0.6f};
+  std::vector<float> values_r2;
+  for (float v : values_r) values_r2.push_back(v * v);
+
+  FILE* fp_r = make_bld_fixture(0, cols, values_r);
+  FILE* fp_r2 = make_bld_fixture(1, cols, values_r2);
+
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = -123;
+    double pdev = SMRDATA::heidi_test_ref_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 5, nsnp, 3, 0.05, 2, false, 0.0);
+    ok &= check_double("heidi_test_ref_new ldInfo early m_hetero", pdev, -9.0);
+    ok &= check_int("heidi_test_ref_new ldInfo early nsnp", nsnp, -123);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = -123;
+    double pdev = SMRDATA::heidi_test_ref_new(&ldinfo, fp_r, &wk, 0.1, 9.0, 2, nsnp, 3, 0.05, 2, false, 0.0);
+    ok &= check_double("heidi_test_ref_new ldInfo post LD filter", pdev, -9.0);
+    ok &= check_int("heidi_test_ref_new ldInfo post LD filter nsnp", nsnp, -123);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = -123;
+    double pdev = SMRDATA::heidi_test_ref_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 4, nsnp, 3, 0.05, 2, false, 0.0);
+    ok &= check_double("heidi_test_ref_new ldInfo post rm m_hetero", pdev, -9.0);
+    ok &= check_int("heidi_test_ref_new ldInfo post rm nsnp", nsnp, -123);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = 77;
+    double pdev = SMRDATA::heidi_test_ref_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 2, nsnp, 3, 0.05, 2, false, 0.0);
+    ok &= check_double_tol("heidi_test_ref_new ldInfo refid replacement", pdev, 0.6421707783591277, 1e-4);
+    ok &= check_int("heidi_test_ref_new ldInfo refid replacement nsnp", nsnp, 1);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = 77;
+    double pdev = SMRDATA::heidi_test_ref_new(&ldinfo, fp_r2, &wk, 0.5, 9.0, 2, nsnp, 3, 0.05, 3, true, 0.25);
+    ok &= check_double_tol("heidi_test_ref_new ldInfo sample overlap r2", pdev, 0.4518653844332328, 1e-4);
+    ok &= check_int("heidi_test_ref_new ldInfo sample overlap nsnp", nsnp, 2);
+  }
+  std::fclose(fp_r);
+  std::fclose(fp_r2);
+  return ok;
+}
+
+bool test_heidi_binfo_helpers() {
+  bool ok = true;
+  const std::vector<std::vector<int>> g1 = {
+      {1, 0, 1, 1, 1, 0, 2, 2, 1, 2, 0, 0},
+      {0, 2, 0, 2, 2, 1, 1, 0, 0, 0, 1, 2},
+      {2, 0, 2, 0, 0, 1, 2, 2, 2, 2, 1, 0},
+      {0, 2, 1, 0, 1, 0, 2, 0, 2, 1, 2, 0},
+  };
+  const std::vector<std::vector<int>> g2 = {
+      {2, 0, 1, 1, 0, 0, 2, 1, 2, 1, 0, 1},
+      {2, 0, 1, 0, 0, 1, 1, 1, 2, 1, 1, 2},
+      {0, 2, 2, 2, 2, 2, 2, 2, 0, 2, 1, 0},
+      {0, 2, 2, 2, 2, 1, 0, 2, 1, 0, 2, 1},
+  };
+  SMRDATA::bInfo b1 = make_binfo_from_dosages(g1);
+  SMRDATA::bInfo b2 = make_binfo_from_dosages(g2);
+
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = -123;
+    double pdev = SMRDATA::heidi_test_new(&b1, &wk, 0.5, 9.0, 5, nsnp, 0.05, 3, false, 0.0);
+    ok &= check_double("heidi_test_new bInfo early m_hetero", pdev, -9.0);
+    ok &= check_int("heidi_test_new bInfo early nsnp", nsnp, -123);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = -123;
+    double pdev = SMRDATA::heidi_test_new(&b1, &wk, 0.5, 9.0, 4, nsnp, 0.05, 3, false, 0.0);
+    ok &= check_double("heidi_test_new bInfo post LD filter", pdev, -9.0);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = -123;
+    double pdev = SMRDATA::heidi_test_new(&b1, &wk, 0.5, 9.0, 3, nsnp, 0.05, 3, false, 0.0);
+    ok &= check_double("heidi_test_new bInfo post rm m_hetero", pdev, -9.0);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = 77;
+    double pdev = SMRDATA::heidi_test_new(&b1, &wk, 0.5, 9.0, 2, nsnp, 0.05, 3, false, 0.0);
+    ok &= check_double_tol("heidi_test_new bInfo rm skip", pdev, 0.2673764001290577, 1e-4);
+    ok &= check_int("heidi_test_new bInfo rm skip nsnp", nsnp, 1);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = 77;
+    double pdev = SMRDATA::heidi_test_new(&b1, &wk, 0.5, 9.0, 2, nsnp, 0.05, 3, true, 0.25);
+    ok &= check_double_tol("heidi_test_new bInfo sample overlap", pdev, 0.2129249251715423, 1e-4);
+    ok &= check_int("heidi_test_new bInfo sample overlap nsnp", nsnp, 1);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = 77;
+    double pdev = SMRDATA::heidi_test_new(&b1, &wk, 0.5, 9.0, 2, nsnp, 0.05, 1, false, 0.0);
+    ok &= check_double("heidi_test_new bInfo opt_hetero leaves one", pdev, -1.0);
+    ok &= check_int("heidi_test_new bInfo opt_hetero leaves one nsnp", nsnp, -9);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = -123;
+    double pdev = SMRDATA::heidi_test_ref_new(&b2, &wk, 0.5, 9.0, 5, nsnp, 3, 0.05, 2, false, 0.0);
+    ok &= check_double("heidi_test_ref_new bInfo early m_hetero", pdev, -9.0);
+    ok &= check_int("heidi_test_ref_new bInfo early nsnp", nsnp, -123);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = -123;
+    double pdev = SMRDATA::heidi_test_ref_new(&b2, &wk, 0.15, 9.0, 3, nsnp, 3, 0.05, 2, false, 0.0);
+    ok &= check_double("heidi_test_ref_new bInfo post LD filter", pdev, -9.0);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = -123;
+    double pdev = SMRDATA::heidi_test_ref_new(&b2, &wk, 0.5, 9.0, 4, nsnp, 3, 0.05, 2, false, 0.0);
+    ok &= check_double("heidi_test_ref_new bInfo post rm m_hetero", pdev, -9.0);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = 77;
+    double pdev = SMRDATA::heidi_test_ref_new(&b2, &wk, 0.5, 9.0, 2, nsnp, 3, 0.05, 2, false, 0.0);
+    ok &= check_double_tol("heidi_test_ref_new bInfo refid replacement", pdev, 0.7458549135374981, 1e-4);
+    ok &= check_int("heidi_test_ref_new bInfo refid replacement nsnp", nsnp, 1);
+  }
+  {
+    SMRDATA::SMRWK wk = make_heidi_work();
+    long nsnp = 77;
+    double pdev = SMRDATA::heidi_test_ref_new(&b2, &wk, 0.5, 9.0, 2, nsnp, 3, 0.05, 2, true, 0.25);
+    ok &= check_double_tol("heidi_test_ref_new bInfo sample overlap", pdev, 0.7212707047905678, 1e-4);
+    ok &= check_int("heidi_test_ref_new bInfo sample overlap nsnp", nsnp, 1);
+  }
   return ok;
 }
 
@@ -985,6 +1525,178 @@ bool test_allele_check_binfo_etrait_sparse() {
   return ok;
 }
 
+bool test_slct_trans_per_prb() {
+  bool ok = true;
+  SMRDATA::probeinfolst prbifo{};
+  prbifo.probeId = const_cast<char*>("probe0");
+  prbifo.genename = const_cast<char*>("gene0");
+  prbifo.probechr = 1;
+  prbifo.bp = 1000;
+  const long cis_itvl = 500;
+  const long trans_itvl = 1000;
+  const double transThres = 0.05;
+  {
+    std::vector<SMRDATA::info4trans> snps = {
+        make_trans_snp("r0", "A", "G", 1, 400, 1.0f, 0.1f),
+        make_trans_snp("r1", "A", "G", 1, 600, 1.0f, 0.1f),
+        make_trans_snp("r2", "A", "G", 2, 5000, 1.0f, -9.0f),
+        make_trans_snp("r3", "A", "G", 2, 6000, 0.0f, 1.0f),
+        make_trans_snp("r4", "A", "G", 2, 7000, 1.0f, 0.1f),
+        make_trans_snp("r5", "A", "G", 2, 7500, 1.0f, -9.0f),
+        make_trans_snp("r6", "A", "G", 2, 7600, 0.0f, 1.0f),
+        make_trans_snp("r7", "A", "G", 2, 8000, 1.0f, 0.1f),
+    };
+    std::vector<int> slct_idx;
+    std::vector<int> regionChr;
+    std::vector<long> snpNumPerRegion;
+    std::vector<long> leftbound;
+    std::vector<long> rightbound;
+    SMRDATA::slct_trans_per_prb(slct_idx, regionChr, snpNumPerRegion, leftbound, rightbound, &prbifo, snps, cis_itvl,
+                                trans_itvl, transThres);
+    ok &= check_vector("slct_trans threshold missing cis idx", slct_idx, std::vector<int>{0, 4, 3, 6, 7});
+    ok &= check_vector("slct_trans threshold missing cis chr", regionChr, std::vector<int>{1, 2});
+    ok &= check_vector("slct_trans threshold missing cis count", snpNumPerRegion, std::vector<long>{1, 4});
+    ok &= check_vector("slct_trans threshold missing cis left", leftbound, std::vector<long>{0, 6000});
+    ok &= check_vector("slct_trans threshold missing cis right", rightbound, std::vector<long>{600, 8000});
+  }
+  {
+    std::vector<SMRDATA::info4trans> snps = {
+        make_trans_snp("r0", "A", "G", 1, 1400, 1.0f, 0.1f),
+        make_trans_snp("r1", "A", "G", 1, 1700, 1.0f, 0.1f),
+    };
+    std::vector<int> slct_idx;
+    std::vector<int> regionChr;
+    std::vector<long> snpNumPerRegion;
+    std::vector<long> leftbound;
+    std::vector<long> rightbound;
+    SMRDATA::slct_trans_per_prb(slct_idx, regionChr, snpNumPerRegion, leftbound, rightbound, &prbifo, snps, cis_itvl,
+                                trans_itvl, transThres);
+    ok &= check_vector("slct_trans backward cis idx", slct_idx, std::vector<int>{1});
+    ok &= check_vector("slct_trans backward cis chr", regionChr, std::vector<int>{1});
+    ok &= check_vector("slct_trans backward cis count", snpNumPerRegion, std::vector<long>{1});
+    ok &= check_vector("slct_trans backward cis left", leftbound, std::vector<long>{1400});
+    ok &= check_vector("slct_trans backward cis right", rightbound, std::vector<long>{2700});
+  }
+  {
+    std::vector<SMRDATA::info4trans> snps = {
+        make_trans_snp("r0", "A", "G", 2, 1000, 1.0f, 0.1f),
+        make_trans_snp("r1", "A", "G", 2, 1900, 0.0f, 1.0f),
+        make_trans_snp("r2", "A", "G", 2, 2000, 1.0f, -9.0f),
+        make_trans_snp("r3", "A", "G", 2, 2100, 1.0f, 0.1f),
+    };
+    std::vector<int> slct_idx;
+    std::vector<int> regionChr;
+    std::vector<long> snpNumPerRegion;
+    std::vector<long> leftbound;
+    std::vector<long> rightbound;
+    SMRDATA::slct_trans_per_prb(slct_idx, regionChr, snpNumPerRegion, leftbound, rightbound, &prbifo, snps, cis_itvl,
+                                trans_itvl, transThres);
+    ok &= check_vector("slct_trans merge idx", slct_idx, std::vector<int>{0, 1, 3});
+    ok &= check_vector("slct_trans merge chr", regionChr, std::vector<int>{2});
+    ok &= check_vector("slct_trans merge count", snpNumPerRegion, std::vector<long>{3});
+    ok &= check_vector("slct_trans merge left", leftbound, std::vector<long>{0});
+    ok &= check_vector("slct_trans merge right", rightbound, std::vector<long>{3100});
+  }
+  return ok;
+}
+
+bool test_max_zsmr_id() {
+  bool ok = true;
+  {
+    SMRDATA::SMRWK wk;
+    wk.bxz = {0.0, 0.0};
+    wk.sexz = {1.0, 1.0};
+    wk.byz = {1.0, 1.0};
+    wk.seyz = {1.0, 1.0};
+    wk.rs = {"rs0", "rs1"};
+    ok &= check_int("max_zsmr_id no candidates", SMRDATA::max_zsmr_id(&wk, 0.05), -9);
+  }
+  {
+    SMRDATA::SMRWK wk;
+    wk.bxz = {10.0, 5.0};
+    wk.sexz = {1.0, 1.0};
+    wk.byz = {5.0, 1.0};
+    wk.seyz = {1.0, 1.0};
+    wk.rs = {"rs0", "rs1"};
+    ok &= check_int("max_zsmr_id same top", SMRDATA::max_zsmr_id(&wk, 0.05), 0);
+  }
+  {
+    SMRDATA::SMRWK wk;
+    wk.bxz = {10.0, 5.0};
+    wk.sexz = {1.0, 1.0};
+    wk.byz = {1.0, 10.0};
+    wk.seyz = {1.0, 1.0};
+    wk.rs = {"rs0", "rs1"};
+    ok &= check_int("max_zsmr_id top smr differs", SMRDATA::max_zsmr_id(&wk, 0.05), 1);
+  }
+  return ok;
+}
+
+bool test_comp_equal_branches() {
+  bool ok = true;
+  SMRDATA::probeinfolst p1{};
+  p1.probechr = 1;
+  p1.bp = 100;
+  SMRDATA::probeinfolst p2 = p1;
+  SMRDATA::probeinfolst p3 = p1;
+  p3.bp = 200;
+  SMRDATA::probeinfolst p4 = p1;
+  p4.probechr = 2;
+  ok &= check_int("comp equal", SMRDATA::comp(&p1, &p2), 0);
+  ok &= check_int("comp bp less", SMRDATA::comp(&p1, &p3), -1);
+  ok &= check_int("comp bp greater", SMRDATA::comp(&p3, &p1), 1);
+  ok &= check_int("comp chr less", SMRDATA::comp(&p1, &p4), -1);
+  ok &= check_int("comp chr greater", SMRDATA::comp(&p4, &p1), 1);
+
+  SMRDATA::probeinfolst2 q1{};
+  q1.probechr = 1;
+  q1.bp = 100;
+  SMRDATA::probeinfolst2 q2 = q1;
+  SMRDATA::probeinfolst2 q3 = q1;
+  q3.bp = 200;
+  SMRDATA::probeinfolst2 q4 = q1;
+  q4.probechr = 2;
+  ok &= check_int("comp2 equal", SMRDATA::comp2(&q1, &q2), 0);
+  ok &= check_int("comp2 bp less", SMRDATA::comp2(&q1, &q3), -1);
+  ok &= check_int("comp2 bp greater", SMRDATA::comp2(&q3, &q1), 1);
+  ok &= check_int("comp2 chr less", SMRDATA::comp2(&q1, &q4), -1);
+  ok &= check_int("comp2 chr greater", SMRDATA::comp2(&q4, &q1), 1);
+
+  SMRDATA::snpinfolst s1{};
+  s1.snpchr = 1;
+  s1.bp = 100;
+  s1.estn = 0.5f;
+  SMRDATA::snpinfolst s2 = s1;
+  SMRDATA::snpinfolst s3 = s1;
+  s3.bp = 200;
+  s3.estn = 0.25f;
+  SMRDATA::snpinfolst s4 = s1;
+  s4.snpchr = 2;
+  ok &= check_int("comp_esi equal", SMRDATA::comp_esi(&s1, &s2), 0);
+  ok &= check_int("comp_esi bp less", SMRDATA::comp_esi(&s1, &s3), -1);
+  ok &= check_int("comp_esi bp greater", SMRDATA::comp_esi(&s3, &s1), 1);
+  ok &= check_int("comp_esi chr less", SMRDATA::comp_esi(&s1, &s4), -1);
+  ok &= check_int("comp_esi chr greater", SMRDATA::comp_esi(&s4, &s1), 1);
+  ok &= check_int("comp_estn equal", SMRDATA::comp_estn(&s1, &s2), 0);
+  ok &= check_int("comp_estn less", SMRDATA::comp_estn(&s3, &s1), -1);
+  ok &= check_int("comp_estn greater", SMRDATA::comp_estn(&s1, &s3), 1);
+
+  SMRDATA::info4trans t1{};
+  t1.snpchr = 1;
+  t1.bp = 100;
+  SMRDATA::info4trans t2 = t1;
+  SMRDATA::info4trans t3 = t1;
+  t3.bp = 200;
+  SMRDATA::info4trans t4 = t1;
+  t4.snpchr = 2;
+  ok &= check_int("comp_i4tran equal", SMRDATA::comp_i4tran(&t1, &t2), 0);
+  ok &= check_int("comp_i4tran bp less", SMRDATA::comp_i4tran(&t1, &t3), -1);
+  ok &= check_int("comp_i4tran bp greater", SMRDATA::comp_i4tran(&t3, &t1), 1);
+  ok &= check_int("comp_i4tran chr less", SMRDATA::comp_i4tran(&t1, &t4), -1);
+  ok &= check_int("comp_i4tran chr greater", SMRDATA::comp_i4tran(&t4, &t1), 1);
+  return ok;
+}
+
 }  // namespace
 
 int main() {
@@ -997,6 +1709,15 @@ int main() {
   failures += !test_fill_smr_wk_binfo_cis();
   failures += !test_fill_smr_wk_ldinfo_cis();
   failures += !test_fill_smr_wk_dense_technical_filter();
+  failures += !test_fill_trans_smr_wk_binfo();
+  failures += !test_fill_trans_smr_wk_ldinfo();
+  failures += !test_cor_calc_ldinfo();
+  failures += !test_heidi_test_new_ldinfo();
+  failures += !test_heidi_test_ref_new_ldinfo();
+  failures += !test_heidi_binfo_helpers();
+  failures += !test_slct_trans_per_prb();
+  failures += !test_max_zsmr_id();
+  failures += !test_comp_equal_branches();
   failures += !test_allele_check_binfo_gwas_eqtl();
   failures += !test_allele_check_ldinfo_gwas_eqtl();
   failures += !test_allele_check_gwas_eqtl();

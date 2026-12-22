@@ -73,10 +73,11 @@ smr_add_module(smr_plink SOURCES
     src/bfile.cpp)
 target_link_libraries(smr_plink PUBLIC smr_infra gcta::linalg)
 
-smr_add_module(smr_core SOURCES
-    src/SMR_data.cpp
-    src/data/summary/annotation.cpp)
-target_link_libraries(smr_core PUBLIC smr_plink smr_infra gcta::linalg spdlog::spdlog fmt::fmt)
+smr_add_module(smr_data_summary SOURCES
+    src/data/besd/reader.cpp
+    src/data/summary/annotation.cpp
+    src/data/summary/qc_filter.cpp)
+target_link_libraries(smr_data_summary PUBLIC smr_plink smr_infra spdlog::spdlog fmt::fmt)
 
 smr_add_module(smr_besd SOURCES
     src/data/besd/import.cpp
@@ -84,24 +85,29 @@ smr_add_module(smr_besd SOURCES
     src/data/besd/query.cpp
     src/data/besd/transform.cpp
     src/data/besd/update.cpp)
-target_link_libraries(smr_besd PUBLIC smr_core smr_plink smr_infra gcta::linalg zlib)
+target_link_libraries(smr_besd PUBLIC smr_data_summary smr_plink smr_infra gcta::linalg zlib)
+
+smr_add_module(smr_analysis_smr SOURCES
+    src/analysis/smr_heidi.cpp)
+target_link_libraries(smr_analysis_smr PUBLIC smr_data_summary smr_plink smr_infra gcta::linalg spdlog::spdlog fmt::fmt)
 
 smr_add_module(smr_analysis_multi SOURCES
     src/analysis/multi_smr.cpp)
-target_link_libraries(smr_analysis_multi PUBLIC smr_core smr_plink smr_infra gcta::linalg spdlog::spdlog)
+target_link_libraries(smr_analysis_multi PUBLIC smr_analysis_smr smr_data_summary smr_plink smr_infra gcta::linalg spdlog::spdlog)
 
 smr_add_module(smr_workflows SOURCES
     src/workflows/e2e_workflow.cpp
     src/SMR_plot.cpp)
-target_link_libraries(smr_workflows PUBLIC smr_analysis_multi smr_core smr_plink smr_infra gcta::linalg)
+target_link_libraries(smr_workflows PUBLIC smr_analysis_multi smr_analysis_smr smr_data_summary smr_plink smr_infra gcta::linalg)
 
 add_executable(${PROJECT_NAME} src/SMR.cpp)
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src third_party/dcdflib)
 target_link_libraries(${PROJECT_NAME}
     smr_workflows
     smr_analysis_multi
+    smr_analysis_smr
     smr_besd
-    smr_core
+    smr_data_summary
     smr_plink
     smr_infra
     gcta::linalg

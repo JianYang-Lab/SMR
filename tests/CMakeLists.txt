@@ -190,7 +190,7 @@ target_link_libraries(ld_layout_test PRIVATE smr_plink smr_infra gcta::linalg gc
 add_test(NAME unit.ld_layout COMMAND ld_layout_test)
 
 add_executable(smr_numeric_test smr_numeric_test.cpp)
-target_link_libraries(smr_numeric_test PRIVATE smr_analysis_multi smr_core smr_plink smr_infra gcta::linalg gcta::math_abi)
+target_link_libraries(smr_numeric_test PRIVATE smr_analysis_multi smr_analysis_smr smr_data_summary smr_plink smr_infra gcta::linalg gcta::math_abi)
 add_test(NAME unit.smr_numeric COMMAND smr_numeric_test)
 
 add_executable(utility_test utility_test.cpp)

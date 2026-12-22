@@ -1211,12 +1211,12 @@ def build_repros(binary, repro_root):
     if run_res.returncode != 0:
         raise AssertionError(f"Repro {rid} script failed: {run_res.stderr}")
     esi_freqs = [row[6] for row in parse_esi_rows(rdir / "out" / "dense")]
-    if all(f.upper() == "NA" for f in esi_freqs):
-        results.append((rid, True, f"input freqs {freqs} became ESI freqs {esi_freqs}"))
-    elif all(f.upper() != "NA" and abs(float(f) - exp) < 1e-4 for f, exp in zip(esi_freqs, freqs)):
-        results.append((rid, False, "merlin ESI frequencies preserved"))
-    else:
-        raise AssertionError(f"Repro {rid}: unexpected ESI frequencies {esi_freqs}")
+    if len(esi_freqs) != len(freqs) or any(
+        freq.upper() == "NA" or abs(float(freq) - expected) >= 1e-4
+        for freq, expected in zip(esi_freqs, freqs)
+    ):
+        raise AssertionError(f"Merlin ESI frequencies were not preserved: {esi_freqs} != {freqs}")
+    results.append((rid, False, "merlin ESI frequencies preserved"))
 
     # 3. Matrix eQTL and fastQTL (nominal/permu) BESDs have NA coordinates in ESI/EPI, so native --query fails.
     rid = "fmat_na_coords_native_query_fails"
@@ -1271,6 +1271,31 @@ def build_repros(binary, repro_root):
     return results
 
 
+def merlin_frequency_correction(name, candidate, reference):
+    is_esi = name.startswith("merlin") and name.endswith(".esi")
+    is_query = name.startswith("queries/merlin") and name.endswith("_query.txt")
+    if not (is_esi or is_query):
+        return False
+    candidate_lines = candidate.decode("utf-8").splitlines()
+    reference_lines = reference.decode("utf-8").splitlines()
+    if len(candidate_lines) != len(reference_lines):
+        return False
+    first_row = 1 if is_query else 0
+    frequency_index = 5 if is_query else 6
+    num_fields = 14 if is_query else 7
+    if is_query and candidate_lines[0] != reference_lines[0]:
+        return False
+    for candidate_line, reference_line in zip(candidate_lines[first_row:], reference_lines[first_row:]):
+        candidate_fields = candidate_line.split("\t")
+        reference_fields = reference_line.split("\t")
+        if len(candidate_fields) != num_fields or len(reference_fields) != num_fields:
+            return False
+        for index in range(num_fields):
+            if index != frequency_index and candidate_fields[index] != reference_fields[index]:
+                return False
+    return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--smr", type=Path, default=REPO_ROOT / "build" / "Release" / "smr",
@@ -1307,9 +1332,14 @@ def main():
             missing = sorted(set(reference_artifacts) - set(candidate_artifacts))[:10]
             extra = sorted(set(candidate_artifacts) - set(reference_artifacts))[:10]
             raise AssertionError(f"Candidate/reference artifact sets differ: missing={missing}, extra={extra}")
+        reference_deviations = []
         for name in sorted(candidate_artifacts):
-            if candidate_artifacts[name] != reference_artifacts[name]:
-                raise AssertionError(f"Candidate artifact differs from reference binary byte-for-byte: {name}")
+            if candidate_artifacts[name] == reference_artifacts[name]:
+                continue
+            if merlin_frequency_correction(name, candidate_artifacts[name], reference_artifacts[name]):
+                reference_deviations.append(name)
+                continue
+            raise AssertionError(f"Candidate artifact differs from reference binary byte-for-byte: {name}")
 
     repro_results = build_repros(binary, work_dir / "repro")
 
@@ -1325,7 +1355,10 @@ def main():
         "save_slct_txts_sbesd, make_full_besd dense->dense (type 5) and sparse->full, make_sparse_besd."
     )
     if args.reference:
-        print(f"Reference byte comparison passed for {len(candidate_artifacts)} artifacts: {args.reference.resolve()}")
+        print(
+            f"Reference byte comparison passed for {len(candidate_artifacts) - len(reference_deviations)} artifacts; "
+            f"independently validated Merlin frequency corrections: {reference_deviations}"
+        )
     else:
         print("Reference byte comparison skipped (no --reference given).")
 

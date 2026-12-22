@@ -636,7 +636,7 @@ void read_merlin_qassoc_gz(std::vector<std::string>& rs, std::vector<int>& chr, 
       a1.push_back(vs_buf[2]);
       to_upper(vs_buf[3]);
       a2.push_back(vs_buf[3]);
-      if (vs_buf[4].compare("NA") || vs_buf[4].compare("na")) {
+      if (vs_buf[4] != "NA" && vs_buf[4] != "na") {
         float fq = atof(vs_buf[4].c_str());
         if (fq <= 1e-8 || fq >= 1) {
           printf("ERROR: Allele frequency should be between 0 and 1 in row %d.\n", lineNum + 2);
@@ -1413,7 +1413,7 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
           iss >> a2;
           to_upper(a2);
           iss >> frqstr;
-          if (frqstr == "NA" || frqstr == "na") {
+          if (frqstr != "NA" && frqstr != "na") {
             frq = atof(frqstr.c_str());
             if (frq <= 1e-8 || frq >= 1) {
               printf("ERROR: allele frequency should be between 0 and 1 in file %s.\n", esdfilename.c_str());

@@ -105,6 +105,7 @@ void update_epi(eqtlInfo* eqtlinfo) {
 }
 
 void update_esi(eqtlInfo* eqtlinfo) {
+  eqtlinfo->_esi_position_sorted = false;
   eqtlinfo->_snpNum = eqtlinfo->_esi_include.size();
 
   std::vector<int> chr_buf, gd_buf, bp_buf;
@@ -1167,6 +1168,7 @@ void read_besdfile(eqtlInfo* eqtlinfo, const std::string& besdfile, bool prtscr)
         << std::endl;
   }
   besd.close();
+  eqtlinfo->detect_esi_position_order();
 }
 
 void filter_probe_null(eqtlInfo* eqtlinfo) {
@@ -3049,13 +3051,54 @@ void init_smr_wk(SMRWK* smrwk) {
   smrwk->seyz.clear(), smrwk->pyz.clear(), smrwk->bpsnp.clear(), smrwk->allele1.clear(), smrwk->allele2.clear(),
       smrwk->freq.clear(), smrwk->zxz.clear();
 }
+static std::pair<int, int> dense_snp_window(const eqtlInfo* esdata, int chromosome, std::int64_t lower_bp,
+                                             std::int64_t upper_bp) {
+  const int count = static_cast<int>(esdata->_esi_chr.size());
+  if (!esdata->_esi_position_sorted) return {0, count};
+
+  int left = 0;
+  int right = count;
+  while (left < right) {
+    const int mid = left + (right - left) / 2;
+    if (esdata->_esi_chr[mid] < chromosome) left = mid + 1;
+    else right = mid;
+  }
+  const int chr_begin = left;
+  right = count;
+  while (left < right) {
+    const int mid = left + (right - left) / 2;
+    if (esdata->_esi_chr[mid] <= chromosome) left = mid + 1;
+    else right = mid;
+  }
+  const int chr_end = left;
+
+  left = chr_begin;
+  right = chr_end;
+  while (left < right) {
+    const int mid = left + (right - left) / 2;
+    if (esdata->_esi_bp[mid] < lower_bp) left = mid + 1;
+    else right = mid;
+  }
+  const int begin = left;
+  right = chr_end;
+  while (left < right) {
+    const int mid = left + (right - left) / 2;
+    if (esdata->_esi_bp[mid] <= upper_bp) left = mid + 1;
+    else right = mid;
+  }
+  return {begin, left};
+}
+
 long fill_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP, int lowerbp,
                  int upperbp, bool heidioffFlag) {
   int i = smrwk->cur_prbidx;
   long maxid = -9;
   if (esdata->_rowid.empty()) {
-    for (int j = 0; j < bdata->_include.size();
-         j++)  // bdata._include.size() == esdata._esi_include.size() == gdata._include.size()
+    const auto window = esdata->_epi_chr[i] == smrwk->cur_chr
+                            ? dense_snp_window(esdata, smrwk->cur_chr, lowerbp, upperbp)
+                            : std::pair<int, int>{0, 0};
+    for (int j = window.first; j < window.second;
+         ++j)  // bdata._include.size() == esdata._esi_include.size() == gdata._include.size()
     {
       if (fabs(esdata->_sexz[i][j] + 9) > 1e-6) {
         int snpbp = esdata->_esi_bp[j];
@@ -3117,8 +3160,11 @@ long fill_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, 
   int i = smrwk->cur_prbidx;
   long maxid = -9;
   if (esdata->_rowid.empty()) {
-    for (int j = 0; j < esdata->_esi_include.size();
-         j++)  // bdata._include.size() == esdata._esi_include.size() == gdata._include.size()
+    const auto window = dense_snp_window(esdata, esdata->_epi_chr[i],
+                                         static_cast<std::int64_t>(esdata->_epi_bp[i]) - cis_itvl,
+                                         static_cast<std::int64_t>(esdata->_epi_bp[i]) + cis_itvl);
+    for (int j = window.first; j < window.second;
+         ++j)  // bdata._include.size() == esdata._esi_include.size() == gdata._include.size()
     {
       if (fabs(esdata->_sexz[i][j] + 9) > 1e-6) {
         int snpbp = esdata->_esi_bp[j];
@@ -3254,8 +3300,11 @@ long fill_smr_wk(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk
   int i = smrwk->cur_prbidx;
   long maxid = -9;
   if (esdata->_rowid.empty()) {
-    for (int j = 0; j < esdata->_esi_include.size();
-         j++)  // bdata._include.size() == esdata._esi_include.size() == gdata._include.size()
+    const auto window = dense_snp_window(esdata, esdata->_epi_chr[i],
+                                         static_cast<std::int64_t>(esdata->_epi_bp[i]) - cis_itvl,
+                                         static_cast<std::int64_t>(esdata->_epi_bp[i]) + cis_itvl);
+    for (int j = window.first; j < window.second;
+         ++j)  // bdata._include.size() == esdata._esi_include.size() == gdata._include.size()
     {
       if (fabs(esdata->_sexz[i][j] + 9) > 1e-6) {
         int snpbp = esdata->_esi_bp[j];
@@ -3897,8 +3946,8 @@ int get_num_probes(eqtlInfo* esdata, double p_smr, int cis_itvl) {
       int prbchr = esdata->_epi_chr[i];
       int cisR = prbbp + cis_itvl * 1000;
       int cisL = (prbbp - cis_itvl * 1000) > 0 ? (prbbp - cis_itvl * 1000) : 0;
-      for (int jj = 0; jj < esdata->_esi_include.size(); jj++) {
-        long j = esdata->_esi_include[jj];
+      const auto window = dense_snp_window(esdata, prbchr, cisL, cisR);
+      for (int j = window.first; j < window.second; ++j) {
         int snpbp = esdata->_esi_bp[j];
         int snpchr = esdata->_esi_chr[j];
         if (snpchr == prbchr && snpbp >= cisL && snpbp <= cisR) {
@@ -7105,6 +7154,7 @@ void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
            "to SMR format."
         << std::endl;
   }
+  eqtlinfo->detect_esi_position_order();
 }
 
 }  // namespace SMRDATA

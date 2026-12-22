@@ -96,6 +96,18 @@ struct eqtlInfo {
   std::uint64_t _probNum;
   std::uint64_t _snpNum;
   std::uint64_t _valNum;
+  bool _esi_position_sorted = false;
+
+  void detect_esi_position_order() {
+    _esi_position_sorted = true;
+    for (size_t i = 1; i < _esi_chr.size(); ++i) {
+      if (_esi_chr[i - 1] > _esi_chr[i] ||
+          (_esi_chr[i - 1] == _esi_chr[i] && _esi_bp[i - 1] > _esi_bp[i])) {
+        _esi_position_sorted = false;
+        break;
+      }
+    }
+  }
 
   void reset_esi() {
     _esi_chr.clear();
@@ -107,6 +119,7 @@ struct eqtlInfo {
     _esi_include.clear();
     _snp_name_map.clear();
     _esi_freq.clear();
+    _esi_position_sorted = false;
   }
 
   void reset_epi() {

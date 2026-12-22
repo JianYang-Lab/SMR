@@ -120,6 +120,31 @@ def read_besd(prefix):
     }
 
 
+def make_unsorted_dense(source_prefix, destination_prefix):
+    source_prefix = Path(source_prefix)
+    destination_prefix = Path(destination_prefix)
+    data = source_prefix.with_suffix(".besd").read_bytes()
+    header = struct.unpack_from("=16i", data)
+    if header[0] != DENSE_FILE_TYPE_3:
+        raise AssertionError("Unsorted fixture source must be dense Type3 BESD")
+    snp_count, probe_count = header[2], header[3]
+    values = struct.unpack_from(f"={probe_count * snp_count * 2}f", data, RESERVED_UNITS * 4)
+    permutation = list(reversed(range(snp_count)))
+    reordered = []
+    for probe in range(probe_count):
+        start = probe * snp_count * 2
+        beta = values[start : start + snp_count]
+        se = values[start + snp_count : start + snp_count * 2]
+        reordered.extend(beta[index] for index in permutation)
+        reordered.extend(se[index] for index in permutation)
+    destination_prefix.with_suffix(".besd").write_bytes(
+        data[: RESERVED_UNITS * 4] + struct.pack(f"={len(reordered)}f", *reordered)
+    )
+    esi_lines = source_prefix.with_suffix(".esi").read_bytes().splitlines(keepends=True)
+    destination_prefix.with_suffix(".esi").write_bytes(b"".join(esi_lines[index] for index in permutation))
+    destination_prefix.with_suffix(".epi").write_bytes(source_prefix.with_suffix(".epi").read_bytes())
+
+
 def read_esi(path):
     rows = read_table(path, header=False)[1]
     return [
@@ -392,6 +417,25 @@ def run_suite(binary, input_dir, output_dir):
     smr_outputs["smr_only"] = output.with_suffix(".smr")
     artifacts.add(str(output.relative_to(output_dir)) + ".smr")
 
+    unsorted_prefix = output_dir / "q_dense_unsorted"
+    make_unsorted_dense(q_dense[0], unsorted_prefix)
+    output = output_dir / "smr_only_unsorted"
+    command(
+        "smr_only_unsorted",
+        [
+            "--gwas-summary",
+            input_dir / "gwas.ma",
+            "--beqtl-summary",
+            unsorted_prefix,
+            "--smr",
+            "--heidi-off",
+            "--out",
+            output,
+        ],
+    )
+    smr_outputs["smr_only_unsorted"] = output.with_suffix(".smr")
+    artifacts.add(str(output.relative_to(output_dir)) + ".smr")
+
     return {
         "artifacts": artifacts,
         "q_sparse": q_sparse,
@@ -441,6 +485,14 @@ def validate_suite(input_dir, suite):
                     assert_close(current[key][field], reference[key][field], f"{name} {key} {field}")
             if reference[key]["nsnp_HEIDI"] != current[key]["nsnp_HEIDI"]:
                 raise AssertionError(f"{name} {key}: nsnp_HEIDI differs")
+
+    reference = {(row["ProbeID"], row["SNP"]): row for row in rows["smr_only"]}
+    current = {(row["ProbeID"], row["SNP"]): row for row in rows["smr_only_unsorted"]}
+    if reference.keys() != current.keys():
+        raise AssertionError("Unsorted dense input changed result SNP/probe keys")
+    for key in reference:
+        for field in ("b_SMR", "se_SMR", "p_SMR"):
+            assert_close(current[key][field], reference[key][field], f"unsorted dense {key} {field}")
 
 
 def main():

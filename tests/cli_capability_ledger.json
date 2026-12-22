@@ -639,7 +639,11 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_dense"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_base_dense"},
-        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"}
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_dense_from_mixed_high_density"},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows"},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "missing_list_file"},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "epi_ofstream_open_failure"}
       ]
     },
     {
@@ -695,7 +699,9 @@
       "test_cases": [
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "cis_wind_negative"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "cis_wind_zero"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "cis_wind_zero"},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows"},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_slct_nonuni_selected"}
       ]
     },
     {
@@ -709,7 +715,9 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_trans_below"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "trans_t1"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "trans_t2"},
-        {"ctest": "regression.data_management", "kind": "negative", "scenario": "peqtl_trans_out_of_range"}
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "peqtl_trans_out_of_range"},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows"},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_slct_with_trans_thresholds"}
       ]
     },
     {
@@ -736,7 +744,9 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_other_above"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_other_below"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_other_below"},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows"},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_slct_with_trans_thresholds"}
       ]
     },
     {
@@ -893,7 +903,11 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta"},
-        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "combined"}
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "combined"},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_dense_from_mixed_high_density"},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "uni_dense_all_formats"},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "missing_list_file"},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "empty_list_file"}
       ]
     },
     {
@@ -904,7 +918,9 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_trans_wind_zero_accepted"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "trans_wind_negative"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "trans_wind_negative"},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows"},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_slct_with_trans_thresholds"}
       ]
     },
     {
@@ -1694,7 +1710,11 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_lowsp"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_dense"},
-        {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_esi_freq_na"}
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_esi_freq_na"},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_dense_from_mixed_high_density"},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "uni_dense_all_formats"},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_dbesd_nonuni"},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "ss_conflict_dbesd_uni"}
       ]
     },
     {
@@ -1718,7 +1738,11 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_geno_uni_dense"},
-        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_geno_uni_select_na"}
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_geno_uni_select_na"},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "uni_dense_all_formats"},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "uni_select_addn_override"},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "ss_conflict_dbesd_uni"},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "geno_uni_duplicate_probe_slct"}
       ]
     },
     {
@@ -2001,7 +2025,10 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "addn_sp1"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "addn_sp2_roundtrip"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "addn_override"},
-        {"ctest": "regression.data_management", "kind": "negative", "scenario": "addn_negative_value"}
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "addn_negative_value"},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "uni_select_addn_override"},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_sbesd_addn_override"},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "ss_conflict_not_masked_by_addn"}
       ]
     },
     {

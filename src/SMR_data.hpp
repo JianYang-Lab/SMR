@@ -388,7 +388,6 @@ void ssmr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bda
                      int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP, double p_hetero,
                      double ld_top, int m_hetero, double p_smr, double threshpsmrest, double ld_min, int opt_hetero,
                      int expanWind, bool sampleoverlap, double pmecs, int minCor, double ld_top_multi);
-void meta(char* outFileName, char* eqtlFileName, char* eqtlFileName2);
 int comp_esi(const void* a, const void* b);
 int comp(const void* a, const void* b);
 int comp2(const void* a, const void* b);
@@ -409,7 +408,6 @@ void cor_calc(MatrixXd& LD, ldInfo* ldinfo, FILE* ldfprt, const std::vector<std:
 
 void extract_prob_by_gene(eqtlInfo* eqtlinfo, const std::string& genelistName);
 void update_freq(char* eqtlFileName, char* frqfile);
-void write_besd(std::string outFileName, eqtlInfo* eqtlinfo);
 void extract_region_bp(bInfo* bdata, int chr, int fromkb, int tokb);
 void extract_eqtl_single_snp(eqtlInfo* eqtlinfo, const std::string& snprs);
 void extract_eqtl_snp(eqtlInfo* eqtlinfo, const std::string& fromsnprs, const std::string& tosnprs);

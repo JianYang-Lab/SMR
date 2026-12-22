@@ -690,11 +690,17 @@ def run_audit(ledger_path, repo_root, list_uncovered=False):
         f"{stats['test_case_reference_count']} scenario/negative references checked "
         f"({stats['negative_case_reference_count']} marked negative)."
     )
-    print(
-        f"Partial test_cases coverage: {stats['covered_flag_count']} flags referenced, "
-        f"{stats['uncovered_flag_count']} flags uncovered (nonzero uncovered is allowed; "
-        f"coverage is NOT complete)."
-    )
+    if uncovered_flags:
+        print(
+            f"Partial test_cases coverage: {stats['covered_flag_count']} flags referenced, "
+            f"{stats['uncovered_flag_count']} flags uncovered (nonzero uncovered is allowed; "
+            f"coverage is NOT complete)."
+        )
+    else:
+        print(
+            f"All {stats['covered_flag_count']} canonical flags have scenario references. "
+            "Line and branch coverage are measured separately by tests/run_coverage.sh."
+        )
     if list_uncovered:
         print("Uncovered flags: " + ", ".join(uncovered_flags))
     return 0, stats

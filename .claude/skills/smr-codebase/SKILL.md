@@ -88,7 +88,7 @@ make build
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 
-# Run all 5 CTest tests (Python 3 stdlib required at configure time)
+# Run all registered CTest tests (Python 3 stdlib required at configure time)
 ctest --test-dir build --output-on-failure
 
 # Optional byte-identical comparison against a pinned reference binary
@@ -98,7 +98,7 @@ SMR_REFERENCE_BINARY=/path/to/smr ctest --test-dir build --output-on-failure
 python3 tests/run_benchmark.py --baseline /path/old/smr --candidate build/smr --work-dir /tmp/smr-bench
 ```
 
-CTest registers `regression.synthetic`, `regression.synthetic_n63`, `regression.synthetic_n65`, `regression.mmap_dense`, and `unit.ld_layout` (when Python 3 is found; `unit.ld_layout` is C++). Do not state that SMR lacks automated tests.
+CTest covers synthetic BESD/BLD and SMR workflows, dense mmap, active plot/trans/meta paths, CLI contracts, external formats, data management, filters, dual-xQTL analysis, remaining analysis options, LD layout and the 126-flag capability ledger. See `README.md` for the current registered test names; do not state that SMR lacks automated tests or that CLI scenario coverage implies complete line coverage.
 
 ## Core Data Structures and Conventions
 

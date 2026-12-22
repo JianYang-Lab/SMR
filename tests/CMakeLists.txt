@@ -105,6 +105,22 @@ add_test(
 )
 set_tests_properties(regression.multi_backend PROPERTIES RUN_SERIAL TRUE)
 
+add_test(
+    NAME regression.readers
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_reader_regression.py
+            --smr $<TARGET_FILE:smr>
+            --work-dir ${CMAKE_CURRENT_BINARY_DIR}/output/regression.readers
+)
+set_tests_properties(regression.readers PROPERTIES RUN_SERIAL TRUE)
+
+add_test(
+    NAME regression.imports
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_import_regression.py
+            --smr $<TARGET_FILE:smr>
+            --work-dir ${CMAKE_CURRENT_BINARY_DIR}/output/regression.imports
+)
+set_tests_properties(regression.imports PROPERTIES RUN_SERIAL TRUE)
+
 add_executable(
     ld_layout_test
     ld_layout_test.cpp
@@ -115,6 +131,24 @@ add_executable(
 target_include_directories(ld_layout_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(ld_layout_test PRIVATE Eigen3::Eigen fmt::fmt OpenMP::OpenMP_CXX)
 add_test(NAME unit.ld_layout COMMAND ld_layout_test)
+
+add_executable(
+    smr_numeric_test
+    smr_numeric_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/SMR_data.cpp
+    ${CMAKE_SOURCE_DIR}/src/bfile.cpp
+    ${CMAKE_SOURCE_DIR}/src/CommFunc.cpp
+    ${CMAKE_SOURCE_DIR}/src/StrFunc.cpp
+    ${CMAKE_SOURCE_DIR}/src/StatFunc.cpp
+    ${CMAKE_SOURCE_DIR}/src/mmap_read.cpp
+    ${CMAKE_SOURCE_DIR}/src/perf_timer.cpp
+    ${CMAKE_SOURCE_DIR}/src/analysis/multi_smr.cpp
+    ${CMAKE_SOURCE_DIR}/third_party/dcdflib/dcdflib.c
+    ${CMAKE_SOURCE_DIR}/third_party/dcdflib/ipmpar.c
+)
+target_include_directories(smr_numeric_test PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/third_party/dcdflib)
+target_link_libraries(smr_numeric_test PRIVATE Eigen3::Eigen fmt::fmt spdlog::spdlog OpenMP::OpenMP_CXX)
+add_test(NAME unit.smr_numeric COMMAND smr_numeric_test)
 
 add_test(
     NAME cli.capability_ledger.audit

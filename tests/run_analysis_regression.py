@@ -458,6 +458,66 @@ def check_meta(binary, cohorts, out_prefix, cwd):
         raise AssertionError(f"too few meta cells verified ({verified})")
 
 
+def check_plot_validation(binary, input_dir, manifest, besd_prefix, gene_anno, run_dir):
+    target = next(probe for probe in manifest["probe"] if probe["mode"] == "cis")
+    base = [
+        "--bfile", input_dir / "reference",
+        "--gwas-summary", input_dir / "gwas.ma",
+        "--beqtl-summary", besd_prefix,
+        "--plot",
+        "--probe", target["probe_id"],
+        "--probe-wind", str(PROBE_WIND_KB),
+        "--gene-list", gene_anno,
+        "--out", run_dir / "plot_validation" / "result",
+    ]
+
+    def remove_option(arguments, flag):
+        index = arguments.index(flag)
+        return arguments[:index] + arguments[index + 2 :]
+
+    bad_gene = run_dir / "bad_gene_columns.txt"
+    bad_gene.write_text("only-one-field\n", encoding="utf-8")
+    inconsistent_gene = run_dir / "inconsistent_gene_columns.txt"
+    inconsistent_gene.write_text("1 100 200 GENE1 +\n1 300 400 GENE2\n", encoding="utf-8")
+    blocked_plot = run_dir / "blocked" / "plot"
+    blocked_plot.parent.mkdir(parents=True)
+    blocked_plot.write_text("not a directory\n", encoding="utf-8")
+    cases = [
+        ("missing_probe", remove_option(base, "--probe"), "please input probe to plot"),
+        ("missing_probe_wind", remove_option(base, "--probe-wind"), "please input probe window"),
+        ("missing_gene_list", remove_option(base, "--gene-list"), "please input gene annotation"),
+        ("missing_bfile", remove_option(base, "--bfile"), "please input Plink file"),
+        ("missing_gwas", remove_option(base, "--gwas-summary"), "please input GWAS summary"),
+        ("missing_besd", remove_option(base, "--beqtl-summary"), "please input eQTL summary"),
+        ("ld_min_above_top", [*base, "--ld-lower-limit", "0.9", "--ld-upper-limit", "0.1"], "is larger than"),
+        (
+            "bad_gene_columns",
+            [*remove_option(base, "--gene-list"), "--gene-list", bad_gene],
+            "column number is not correct",
+        ),
+        (
+            "inconsistent_gene_columns",
+            [*remove_option(base, "--gene-list"), "--gene-list", inconsistent_gene],
+            "column number is not correct",
+        ),
+        (
+            "missing_gene_file",
+            [*remove_option(base, "--gene-list"), "--gene-list", run_dir / "absent_gene.txt"],
+            "can not open the file",
+        ),
+        (
+            "blocked_plot_directory",
+            [*remove_option(base, "--out"), "--out", run_dir / "blocked" / "result"],
+            "Open error",
+        ),
+    ]
+    for name, arguments, diagnostic in cases:
+        log_path = run_dir / "logs" / f"plot_validation_{name}.log"
+        run_command([binary, *arguments], log_path, expected_returncode=1)
+        if diagnostic not in log_path.read_text(encoding="utf-8"):
+            raise AssertionError(f"plot validation {name}: missing diagnostic {diagnostic!r}")
+
+
 def run_suite(binary, input_dirs, manifests, run_dir):
     run_dir = Path(run_dir).resolve()
     if run_dir.exists():
@@ -482,6 +542,8 @@ def run_suite(binary, input_dirs, manifests, run_dir):
     )
     if plot_sparse.read_bytes() != plot_dense.read_bytes():
         raise AssertionError("plot_newheidi output differs between sparse and dense BESD inputs")
+
+    check_plot_validation(binary, input_dirs[0], manifest, c1_dense, gene_anno, run_dir)
 
     trans_sparse = check_trans(
         binary, input_dirs[0], manifest, c1_sparse, run_dir / "trans_sparse", run_dir, "trans_sparse"

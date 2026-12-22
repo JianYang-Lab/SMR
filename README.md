@@ -63,11 +63,11 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Tests are registered when CMake finds a Python 3 interpreter (standard library only). The current 16 CTest tests cover:
+Tests are registered when CMake finds a Python 3 interpreter (standard library only). The current 19 CTest tests cover:
 
 - `regression.synthetic`, `regression.synthetic_n63`, `regression.synthetic_n65`: BESD/BLD creation and query, SMR/HEIDI, truncated-input diagnostics, and packed-BED tail boundaries.
 - `regression.mmap_dense`: equivalence of mmap and ordinary dense BESD readers for multi-SNP SMR.
-- `regression.analysis_workflows`: active single-xQTL plot, trans SMR and multi-cohort meta analysis.
+- `regression.analysis_workflows`: active single-xQTL plot, trans SMR, multi-cohort meta analysis and plot validation errors.
 - `regression.cli_contract`: no-op parser side effects, optional values, defaults, numeric validation and format conflicts.
 - `regression.formats`: all ten external summary formats, gzip, sparse/dense conversion and independent BESD decoding.
 - `regression.data_management`: recode, sample sizes, in-place updates, descriptive summaries, sparse filters, technical eQTL and QC.
@@ -77,7 +77,10 @@ Tests are registered when CMake finds a Python 3 interpreter (standard library o
 - `regression.combine`: dense/sparse and legacy BESD combine writers, density branches, alleles, sample sizes and invalid inputs.
 - `regression.mcp`: stdio initialize/list/ping, execution-directory output discovery and plot tool argument spelling.
 - `regression.multi_backend`: bfile/BLD equivalence for default, HEIDI-off, set-list and sample-overlap multi-SNP SMR.
+- `regression.readers`: GWAS/ESI/EPI/BESD/BLD/PLINK readers, legacy formats, mmap and malformed-input diagnostics.
+- `regression.imports`: all external text import formats, gzip streams, malformed inputs and independent BESD decoding.
 - `unit.ld_layout`: direct LD window and `cols` layout unit tests.
+- `unit.smr_numeric`: direct SMR workspace, allele harmonization, LD pruning and numeric-helper tests.
 - `cli.capability_ledger.audit`: all 126 canonical flags, parser arity, dispatch order and ledger-linked scenarios.
 
 Set `SMR_REFERENCE_BINARY=/path/to/reference/smr` to make `run_regression.py` (used by the three `regression.synthetic*` tests) also run a pinned reference binary on the same inputs and require byte-identical output artifacts. The regression CTest tests are marked `RUN_SERIAL` and take a temporary/work directory under the build tree.

@@ -153,10 +153,13 @@ def execute_smr(args: list, timeout: int = DEFAULT_TIMEOUT) -> dict:
             break
 
     if out_prefix:
-        for ext in [".smr", ".plot", ".bld", ".besd", ".esi", ".epi", ".log"]:
+        output_base = DEFAULT_CWD if DEFAULT_CWD is not None else os.curdir
+        for ext in [".smr", ".plot", ".bld", ".besd", ".esi", ".epi", ".log", ".txt"]:
             candidate = out_prefix + ext
-            if os.path.isfile(candidate):
-                result["output_files"].append(candidate)
+            candidate_path = os.path.join(output_base, candidate)
+            if os.path.isfile(candidate_path):
+                # Keep the historical relative spelling in the default-CWD case.
+                result["output_files"].append(candidate if DEFAULT_CWD is None else os.path.abspath(candidate_path))
 
     return result
 
@@ -331,7 +334,7 @@ def tool_plot_smr(
         "--thread-num", str(thread_num),
         "--ld-upper-limit", str(ld_upper_limit),
         "--ld-lower-limit", str(ld_lower_limit),
-        "--max-num-ld", str(max_num_ld),
+        "--max_num_ld", str(max_num_ld),
         "--plot",
     ]
     if heidi_off:

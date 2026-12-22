@@ -244,22 +244,25 @@ void read_bedfile(bInfo* bdata, const std::string& bedfile) {
   if (bdata->_include.size() == 0) throw std::runtime_error("Error: No SNP is retained for analysis.");
   if (bdata->_keep.size() == 0) throw std::runtime_error("Error: No individual is retained for analysis.");
 
-  bdata->_snp_1.resize(bdata->_include.size());
-  bdata->_snp_2.resize(bdata->_include.size());
-  for (i = 0; i < static_cast<int>(bdata->_include.size()); ++i) {
-    bdata->_snp_1[i].resize(bdata->_keep.size());
-    bdata->_snp_2[i].resize(bdata->_keep.size());
-  }
+  const std::size_t num_kept_snps = bdata->_include.size();
+  const std::size_t num_kept_indis = bdata->_keep.size();
+  const std::size_t packed_kept_bytes = (num_kept_indis + 3) / 4;
+  bdata->_snp_1.clear();
+  bdata->_snp_2.clear();
+  bdata->_packed_bytes_per_snp = packed_kept_bytes;
+  bdata->_packed_bed.assign(num_kept_snps * packed_kept_bytes, 0);
 
-  // Read one packed SNP row at a time. Skipped rows are seeked over rather than
-  // decoded one byte at a time, and only retained individuals are expanded.
+  // Read one packed SNP row at a time. When all individuals are kept, copy the
+  // raw PLINK BED row directly without bit-unpacking; otherwise compact only
+  // kept individuals into the 2-bit packed buffer.
   const std::streamsize bytes_per_snp = (bdata->_indi_num + 3) / 4;
   std::vector<unsigned char> packed_row(bytes_per_snp);
   std::vector<int> kept_indices;
-  kept_indices.reserve(bdata->_keep.size());
+  kept_indices.reserve(num_kept_indis);
   for (i = 0; i < bdata->_indi_num; ++i) {
     if (rindi[i]) kept_indices.push_back(i);
   }
+  const bool keep_all_indis = (kept_indices.size() == static_cast<std::size_t>(bdata->_indi_num));
   std::fstream BIT(bedfile.c_str(), std::ios::in | std::ios::binary);
   if (!BIT) throw std::runtime_error("Error: can not open the file [" + bedfile + "] to read.");
   std::cout << "Reading PLINK BED file from [" + bedfile + "] in SNP-major format ..." << std::endl;
@@ -274,16 +277,21 @@ void read_bedfile(bInfo* bdata, const std::string& bedfile) {
       if (!BIT) throw std::runtime_error("Error: problem with the BED file ... has the FAM/BIM file been changed?");
       continue;
     }
-    BIT.read(reinterpret_cast<char*>(packed_row.data()), bytes_per_snp);
-    if (!BIT) throw std::runtime_error("Error: problem with the BED file ... has the FAM/BIM file been changed?");
-    for (int indi_indx = 0; indi_indx < static_cast<int>(kept_indices.size()); ++indi_indx) {
-      const int original_indi = kept_indices[indi_indx];
-      const unsigned int code = (packed_row[original_indi >> 2] >> (2 * (original_indi & 3))) & 0x3;
-      bdata->_snp_2[snp_indx][indi_indx] = (code & 0x1) == 0;
-      bdata->_snp_1[snp_indx][indi_indx] = (code & 0x2) == 0;
+    std::uint8_t* dst_row = bdata->_packed_bed.data() + static_cast<std::size_t>(snp_indx) * packed_kept_bytes;
+    if (keep_all_indis) {
+      BIT.read(reinterpret_cast<char*>(dst_row), bytes_per_snp);
+      if (!BIT) throw std::runtime_error("Error: problem with the BED file ... has the FAM/BIM file been changed?");
+    } else {
+      BIT.read(reinterpret_cast<char*>(packed_row.data()), bytes_per_snp);
+      if (!BIT) throw std::runtime_error("Error: problem with the BED file ... has the FAM/BIM file been changed?");
+      for (std::size_t indi_indx = 0; indi_indx < kept_indices.size(); ++indi_indx) {
+        const int original_indi = kept_indices[indi_indx];
+        const unsigned int code = (packed_row[original_indi >> 2] >> (2 * (original_indi & 3))) & 0x3U;
+        dst_row[indi_indx >> 2] |= static_cast<std::uint8_t>(code << (2 * (indi_indx & 3)));
+      }
     }
     ++snp_indx;
-    if (snp_indx == static_cast<int>(bdata->_include.size())) break;
+    if (snp_indx == static_cast<int>(num_kept_snps)) break;
   }
   BIT.close();
   std::cout << "Genotype data for " << bdata->_keep.size() << " individuals and " << bdata->_include.size()
@@ -402,22 +410,35 @@ int get_ld_layout(bInfo* bdata, int ldWind, std::vector<std::uint64_t>& cols) {
 }
 
 void mu_func(bInfo* bdata, int j, const std::vector<double>& fac) {
-  double fcount = 0.0, f_buf = 0.0, mu_acc = 0.0;
-  int snp_idx = bdata->_include[j];
-  const auto& snp_row1 = bdata->_snp_1[snp_idx];
-  const auto& snp_row2 = bdata->_snp_2[snp_idx];
+  double fcount = 0.0, mu_acc = 0.0;
+  const int snp_idx = bdata->_include[j];
   const bool flip = (bdata->_allele2[snp_idx] == bdata->_ref_A[snp_idx]);
-  // For loop over individuals
-  for (size_t i = 0; i < bdata->_keep.size(); i++) {
-    int indi_idx = bdata->_keep[i];
-    auto snp1 = snp_row1[indi_idx];
-    auto snp2 = snp_row2[indi_idx];
-    // '10' BED missing code
-    if (!snp1 || snp2) {
-      f_buf = snp1 + snp2;
-      if (flip) f_buf = 2.0 - f_buf;
-      mu_acc += fac[i] * f_buf;
-      fcount += fac[i];
+  if (bdata->has_packed_bed()) {
+    const std::uint8_t* packed =
+        bdata->_packed_bed.data() + static_cast<std::size_t>(snp_idx) * bdata->_packed_bytes_per_snp;
+    const double dosage_lut[4] = {flip ? 0.0 : 2.0, -1.0, 1.0, flip ? 2.0 : 0.0};
+    const std::size_t keep_count = bdata->_keep.size();
+    for (std::size_t i = 0; i < keep_count; ++i) {
+      const int indi_idx = bdata->_keep[i];
+      const unsigned int code = (packed[indi_idx >> 2] >> (2 * (indi_idx & 3))) & 0x3U;
+      if (code != 1U) {
+        mu_acc += fac[i] * dosage_lut[code];
+        fcount += fac[i];
+      }
+    }
+  } else {
+    const auto& snp_row1 = bdata->_snp_1[snp_idx];
+    const auto& snp_row2 = bdata->_snp_2[snp_idx];
+    for (size_t i = 0; i < bdata->_keep.size(); i++) {
+      int indi_idx = bdata->_keep[i];
+      auto snp1 = snp_row1[indi_idx];
+      auto snp2 = snp_row2[indi_idx];
+      if (!snp1 || snp2) {
+        double f_buf = snp1 + snp2;
+        if (flip) f_buf = 2.0 - f_buf;
+        mu_acc += fac[i] * f_buf;
+        fcount += fac[i];
+      }
     }
   }
 
@@ -461,24 +482,44 @@ bool make_geno_zscore_matrix(bInfo* bdata, MatrixXf& X, std::vector<int>& snp_in
   std::vector<double> sd_snp(m);  // per-SNP sum of squared z, later converted to the 1/sd scale factor
 
   X.resize(n, m);
+  #pragma omp parallel for schedule(static)
   for (int j = 0; j < m; j++) {
     const int snp_idx = bdata->_include[snp_indx[j]];                        // raw SNP index of the j-th selected SNP
-    const auto& snp_row1 = bdata->_snp_1[snp_idx];                           // packed genotype bitplane 1 for this SNP
-    const auto& snp_row2 = bdata->_snp_2[snp_idx];                           // packed genotype bitplane 2 for this SNP
     const bool flip = (bdata->_allele1[snp_idx] != bdata->_ref_A[snp_idx]);  // count the other allele's dosage
     const double mu = bdata->_mu[snp_idx];                                   // mean dosage of this SNP
     double sd = 0.0;                                                         // sum of squared z for this SNP
-    for (int i = 0; i < n; i++) {
-      const int indi_idx = bdata->_keep[i];  // raw individual index of the i-th kept individual
-      const bool snp1 = snp_row1[indi_idx];
-      const bool snp2 = snp_row2[indi_idx];
-      if (!snp1 || snp2) {          // genotype present: (snp1,snp2) != (1,0)
-        const int g = snp1 + snp2;  // allele count 0/1/2 (of ref_A after flip)
-        X(i, j) = (flip ? 2.0 - g : g) - mu;
-      } else {
-        X(i, j) = 0.0;  // missing genotype -> mean-imputed (z = 0)
+    float* col_out = X.col(j).data();
+    if (bdata->has_packed_bed()) {
+      const std::uint8_t* packed =
+          bdata->_packed_bed.data() + static_cast<std::size_t>(snp_idx) * bdata->_packed_bytes_per_snp;
+      const float centered_lut[4] = {
+          static_cast<float>((flip ? 0.0 : 2.0) - mu),
+          0.0f,
+          static_cast<float>(1.0 - mu),
+          static_cast<float>((flip ? 2.0 : 0.0) - mu),
+      };
+      for (int i = 0; i < n; i++) {
+        const int indi_idx = bdata->_keep[i];
+        const unsigned int code = (packed[indi_idx >> 2] >> (2 * (indi_idx & 3))) & 0x3U;
+        const float val = centered_lut[code];
+        col_out[i] = val;
+        sd += val * val;
       }
-      sd += X(i, j) * X(i, j);
+    } else {
+      const auto& snp_row1 = bdata->_snp_1[snp_idx];
+      const auto& snp_row2 = bdata->_snp_2[snp_idx];
+      for (int i = 0; i < n; i++) {
+        const int indi_idx = bdata->_keep[i];
+        const bool snp1 = snp_row1[indi_idx];
+        const bool snp2 = snp_row2[indi_idx];
+        if (!snp1 || snp2) {
+          const int g = snp1 + snp2;
+          col_out[i] = static_cast<float>((flip ? 2.0 - g : g) - mu);
+        } else {
+          col_out[i] = 0.0f;
+        }
+        sd += static_cast<double>(col_out[i]) * static_cast<double>(col_out[i]);
+      }
     }
     sd_snp[j] = sd;
   }
@@ -498,27 +539,47 @@ bool make_geno_zscore_matrix(bInfo* bdata, MatrixXf& X, std::vector<int>& snp_in
 //   resize: whether to resize x to keep.size() first.
 //   Returns nothing; x is filled with the genotype z-scores of the kept individuals (missing -> 0).
 void make_geno_zscore_vec(bInfo* bdata, int j, VectorXf& x, bool resize) {
-  if (resize) x.resize(bdata->_keep.size());
+  const std::size_t n = bdata->_keep.size();
+  if (resize) x.resize(n);
   const int snp_idx = bdata->_include[j];                                  // raw SNP index of the selected SNP
-  const auto& snp_row1 = bdata->_snp_1[snp_idx];                           // packed genotype bitplane 1 for this SNP
-  const auto& snp_row2 = bdata->_snp_2[snp_idx];                           // packed genotype bitplane 2 for this SNP
   const bool flip = (bdata->_allele1[snp_idx] != bdata->_ref_A[snp_idx]);  // count the other allele's dosage
   const double mu = bdata->_mu[snp_idx];                                   // mean dosage of this SNP
   double sd_snp = 0.0;                                                     // sum of squared z for this SNP
-  for (int i = 0; i < bdata->_keep.size(); i++) {
-    const int indi_idx = bdata->_keep[i];  // raw individual index of the i-th kept individual
-    const bool snp1 = snp_row1[indi_idx];
-    const bool snp2 = snp_row2[indi_idx];
-    if (!snp1 || snp2) {          // genotype present: (snp1,snp2) != (1,0)
-      const int g = snp1 + snp2;  // allele count 0/1/2 (of ref_A after flip)
-      x[i] = (flip ? 2.0 - g : g) - mu;
-    } else {
-      x[i] = 0.0;  // missing genotype -> mean-imputed (z = 0)
+  float* out = x.data();
+  if (bdata->has_packed_bed()) {
+    const std::uint8_t* packed =
+        bdata->_packed_bed.data() + static_cast<std::size_t>(snp_idx) * bdata->_packed_bytes_per_snp;
+    const float centered_lut[4] = {
+        static_cast<float>((flip ? 0.0 : 2.0) - mu),
+        0.0f,
+        static_cast<float>(1.0 - mu),
+        static_cast<float>((flip ? 2.0 : 0.0) - mu),
+    };
+    for (std::size_t i = 0; i < n; ++i) {
+      const int indi_idx = bdata->_keep[i];
+      const unsigned int code = (packed[indi_idx >> 2] >> (2 * (indi_idx & 3))) & 0x3U;
+      const float val = centered_lut[code];
+      out[i] = val;
+      sd_snp += val * val;
     }
-    sd_snp += x[i] * x[i];
+  } else {
+    const auto& snp_row1 = bdata->_snp_1[snp_idx];
+    const auto& snp_row2 = bdata->_snp_2[snp_idx];
+    for (std::size_t i = 0; i < n; ++i) {
+      const int indi_idx = bdata->_keep[i];
+      const bool snp1 = snp_row1[indi_idx];
+      const bool snp2 = snp_row2[indi_idx];
+      if (!snp1 || snp2) {
+        const int g = snp1 + snp2;
+        out[i] = static_cast<float>((flip ? 2.0 - g : g) - mu);
+      } else {
+        out[i] = 0.0f;
+      }
+      sd_snp += static_cast<double>(out[i]) * static_cast<double>(out[i]);
+    }
   }
 
-  sd_snp /= (bdata->_keep.size() - 1.0);
+  sd_snp /= (n - 1.0);
   if (fabs(sd_snp) < 1.0e-50) sd_snp = 0.0;
   else sd_snp = sqrt(1.0 / sd_snp);
   x *= sd_snp;

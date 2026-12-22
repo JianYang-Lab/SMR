@@ -2541,30 +2541,45 @@ void update_gwas(gwasData* gdata) {
 
 void make_XMat(bInfo* bdata, std::vector<std::uint32_t>& snpids, MatrixXd& X, bool minus_2p) {
   // Eigen is column-major by default. here row of X is individual, column of X is SNP.
-  size_t snp_size = snpids.size();
-  X.resize(bdata->_keep.size(), snp_size);
+  const std::size_t snp_size = snpids.size();
+  const std::size_t keep_size = bdata->_keep.size();
+  X.resize(keep_size, snp_size);
+  const bool use_packed = bdata->has_packed_bed();
   #pragma omp parallel for
-  for (size_t i = 0; i < snp_size; i++) {
-    int snp_idx = bdata->_include[snpids[i]];
-    const auto& snp_row1 = bdata->_snp_1[snp_idx];
-    const auto& snp_row2 = bdata->_snp_2[snp_idx];
+  for (std::size_t i = 0; i < snp_size; ++i) {
+    const int snp_idx = bdata->_include[snpids[i]];
     const bool flip = (bdata->_allele1[snp_idx] != bdata->_ref_A[snp_idx]);
     const double mu = bdata->_mu[snp_idx];
-    const size_t keep_size = bdata->_keep.size();
-    for (size_t j = 0; j < keep_size; j++) {
-      int indi_idx = bdata->_keep[j];
-      auto snp1 = snp_row1[indi_idx];
-      auto snp2 = snp_row2[indi_idx];
-      if (!snp1 || snp2) {
-        if (!flip) {
-          X(j, i) = snp1 + snp2;
-        } else {
-          X(j, i) = 2.0 - (snp1 + snp2);
-        }
-      } else {
-        X(j, i) = mu;
+    double* col_out = X.col(static_cast<Eigen::Index>(i)).data();
+    if (use_packed) {
+      const std::uint8_t* packed =
+          bdata->_packed_bed.data() + static_cast<std::size_t>(snp_idx) * bdata->_packed_bytes_per_snp;
+      const double sub = minus_2p ? mu : 0.0;
+      const double lut[4] = {
+          (flip ? 0.0 : 2.0) - sub,
+          mu - sub,
+          1.0 - sub,
+          (flip ? 2.0 : 0.0) - sub,
+      };
+      for (std::size_t j = 0; j < keep_size; ++j) {
+        const int indi_idx = bdata->_keep[j];
+        const unsigned int code = (packed[indi_idx >> 2] >> (2 * (indi_idx & 3))) & 0x3U;
+        col_out[j] = lut[code];
       }
-      if (minus_2p) X(j, i) -= mu;
+    } else {
+      const auto& snp_row1 = bdata->_snp_1[snp_idx];
+      const auto& snp_row2 = bdata->_snp_2[snp_idx];
+      for (std::size_t j = 0; j < keep_size; ++j) {
+        const int indi_idx = bdata->_keep[j];
+        const auto snp1 = snp_row1[indi_idx];
+        const auto snp2 = snp_row2[indi_idx];
+        double val = mu;
+        if (!snp1 || snp2) {
+          val = flip ? (2.0 - (snp1 + snp2)) : static_cast<double>(snp1 + snp2);
+        }
+        if (minus_2p) val -= mu;
+        col_out[j] = val;
+      }
     }
   }
 }

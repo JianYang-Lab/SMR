@@ -72,6 +72,13 @@ struct bInfo {
   std::vector<std::vector<bool>> _snp_1;  // packed genotype bitplane 1: _snp_1[k][i]
   std::vector<std::vector<bool>>
       _snp_2;  // packed genotype bitplane 2: _snp_2[k][i]; (snp1,snp2): 00 = BB, 01 = het, 11 = AA, 10 = missing
+  // Compact 2-bit packed SNP-major genotypes (matching PLINK BED layout, 4 individuals per byte,
+  // stored contiguously for kept individuals in _keep order when populated by read_bedfile).
+  // Byte code per individual (2 bits): 0=homA1(dosage 2), 1=missing, 2=het(dosage 1), 3=homA2(dosage 0).
+  std::vector<std::uint8_t> _packed_bed;
+  std::size_t _packed_bytes_per_snp = 0;
+
+  bool has_packed_bed() const { return _packed_bytes_per_snp > 0 && !_packed_bed.empty(); }
 
   // imputed data
   std::vector<std::vector<float>> _geno_dose;  // imputed dosage matrix [snp][individual] (populated by the imputed-data

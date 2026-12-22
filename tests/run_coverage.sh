@@ -23,6 +23,7 @@ cmake -S "${repo_dir}" -B "${build_dir}" -G Ninja \
     -DCMAKE_CXX_FLAGS="--coverage -O0 -g" \
     -DCMAKE_EXE_LINKER_FLAGS="--coverage"
 cmake --build "${build_dir}" --parallel "${jobs}"
+find "${build_dir}" -type f -name '*.gcda' -delete
 SMR_REFERENCE_BINARY= ctest --test-dir "${build_dir}" --output-on-failure
 
 mkdir -p "${build_dir}/coverage"

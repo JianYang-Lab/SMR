@@ -30,11 +30,15 @@ set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
 
 include(cmake/SMRBlas.cmake)
 smr_configure_blas(smr_blas_ok)
+set(SMR_BLAS_ENABLED "${smr_blas_ok}")
 
 find_package(OpenMP REQUIRED)
 
 CPMAddPackage(NAME eigen GITHUB_REPOSITORY eigen-mirror/eigen GIT_TAG 3.4.0
               EXCLUDE_FROM_ALL YES SYSTEM YES OPTIONS "BUILD_TESTING OFF" "EIGEN_BUILD_DOC OFF")
+include(cmake/SMRLinalg.cmake)
+smr_configure_gcta_linalg(${smr_blas_ok})
+include(cmake/SMRModule.cmake)
 # Fetch zlib as a release tarball (not git): zlib's CMakeLists renames
 # zconf.h inside its own source tree, which permanently dirties CPM's
 # git cache and triggers a 'cache is dirty' warning on every configure.
@@ -53,34 +57,34 @@ if(BUILD_WITH_MIMALLOC)
 endif()
 
 # ---- Target ----
+set(DCDFLIB_SRCS third_party/dcdflib/dcdflib.c third_party/dcdflib/ipmpar.c)
+add_library(smr_dcdflib STATIC ${DCDFLIB_SRCS})
+target_include_directories(smr_dcdflib PUBLIC "${CMAKE_SOURCE_DIR}/third_party/dcdflib")
+
 set(SRCS src/bfile.cpp src/CommFunc.cpp src/mmap_read.cpp src/perf_timer.cpp src/SMR.cpp
 	 src/SMR_data.cpp src/analysis/multi_smr.cpp src/data/besd/import.cpp src/data/besd/meta.cpp
 	 src/data/besd/query.cpp src/data/besd/transform.cpp src/data/besd/update.cpp
 	 src/SMR_plot.cpp src/StatFunc.cpp src/StrFunc.cpp)
-set(DCDFLIB_SRCS third_party/dcdflib/dcdflib.c third_party/dcdflib/ipmpar.c)
 
-add_executable(${PROJECT_NAME} ${SRCS} ${DCDFLIB_SRCS})
+add_executable(${PROJECT_NAME} ${SRCS})
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src third_party/dcdflib)
-target_link_libraries(${PROJECT_NAME} OpenMP::OpenMP_CXX Eigen3::Eigen zlib spdlog::spdlog fmt::fmt)
+target_link_libraries(${PROJECT_NAME}
+    smr_dcdflib
+    gcta::linalg
+    gcta::math_abi
+    OpenMP::OpenMP_CXX
+    Eigen3::Eigen
+    zlib
+    spdlog::spdlog
+    fmt::fmt
+    smr_arch_options)
 
-include(CheckCXXCompilerFlag)
-set(smr_arch_flag "none")
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
-    check_cxx_compiler_flag("-march=x86-64-v3" SMR_HAS_MARCH_X86_64_V3)
-    if(SMR_HAS_MARCH_X86_64_V3)
-        target_compile_options(${PROJECT_NAME} PRIVATE -march=x86-64-v3)
-        set(smr_arch_flag "-march=x86-64-v3")
+if(SMR_BLAS_BACKEND STREQUAL "openblas" AND smr_blas_ok)
+    smr_target_enable_openblas(${PROJECT_NAME})
+elseif(SMR_BLAS_BACKEND STREQUAL "mkl" AND smr_blas_ok)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+        target_compile_options(${PROJECT_NAME} PRIVATE -fpermissive)
     endif()
-elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "arm64|aarch64|ARM64")
-    check_cxx_compiler_flag("-march=armv8.5-a" SMR_HAS_MARCH_ARMV85A)
-    if(SMR_HAS_MARCH_ARMV85A)
-        target_compile_options(${PROJECT_NAME} PRIVATE -march=armv8.5-a)
-        set(smr_arch_flag "-march=armv8.5-a")
-    endif()
-endif()
-
-if(smr_blas_ok)
-    smr_target_enable_blas(${PROJECT_NAME})
 endif()
 if(BUILD_WITH_MIMALLOC)
     target_link_libraries(${PROJECT_NAME} mimalloc-static)  # global malloc override at link time
@@ -113,4 +117,4 @@ install(FILES resources/smr.png DESTINATION share/icons/hicolor/256x256/apps)
 install(FILES resources/smr.svg DESTINATION share/icons/hicolor/scalable/apps)
 
 # ---- Summary ----
-message(STATUS "smr ${PROJECT_VERSION} | ${CMAKE_BUILD_TYPE} | BLAS: ${SMR_BLAS_BACKEND} | mimalloc: ${BUILD_WITH_MIMALLOC} | arch: ${smr_arch_flag}")
+message(STATUS "smr ${PROJECT_VERSION} | ${CMAKE_BUILD_TYPE} | BLAS: ${SMR_BLAS_BACKEND} | linalg: gcta::linalg(${GCTA_LINALG_MATH_BACKEND}) | mimalloc: ${BUILD_WITH_MIMALLOC} | arch: ${SMR_ARCH_FLAG}")

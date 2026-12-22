@@ -193,7 +193,7 @@ add_executable(
     ${CMAKE_SOURCE_DIR}/src/StrFunc.cpp
 )
 target_include_directories(ld_layout_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(ld_layout_test PRIVATE Eigen3::Eigen fmt::fmt OpenMP::OpenMP_CXX)
+target_link_libraries(ld_layout_test PRIVATE gcta::linalg gcta::math_abi Eigen3::Eigen fmt::fmt OpenMP::OpenMP_CXX)
 add_test(NAME unit.ld_layout COMMAND ld_layout_test)
 
 add_executable(
@@ -207,11 +207,9 @@ add_executable(
     ${CMAKE_SOURCE_DIR}/src/mmap_read.cpp
     ${CMAKE_SOURCE_DIR}/src/perf_timer.cpp
     ${CMAKE_SOURCE_DIR}/src/analysis/multi_smr.cpp
-    ${CMAKE_SOURCE_DIR}/third_party/dcdflib/dcdflib.c
-    ${CMAKE_SOURCE_DIR}/third_party/dcdflib/ipmpar.c
 )
 target_include_directories(smr_numeric_test PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/third_party/dcdflib)
-target_link_libraries(smr_numeric_test PRIVATE Eigen3::Eigen fmt::fmt spdlog::spdlog OpenMP::OpenMP_CXX)
+target_link_libraries(smr_numeric_test PRIVATE smr_dcdflib gcta::linalg gcta::math_abi Eigen3::Eigen fmt::fmt spdlog::spdlog OpenMP::OpenMP_CXX)
 add_test(NAME unit.smr_numeric COMMAND smr_numeric_test)
 
 add_executable(
@@ -222,11 +220,9 @@ add_executable(
     ${CMAKE_SOURCE_DIR}/src/StrFunc.cpp
     ${CMAKE_SOURCE_DIR}/src/mmap_read.cpp
     ${CMAKE_SOURCE_DIR}/src/perf_timer.cpp
-    ${CMAKE_SOURCE_DIR}/third_party/dcdflib/dcdflib.c
-    ${CMAKE_SOURCE_DIR}/third_party/dcdflib/ipmpar.c
 )
 target_include_directories(utility_test PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/third_party/dcdflib)
-target_link_libraries(utility_test PRIVATE Eigen3::Eigen fmt::fmt spdlog::spdlog OpenMP::OpenMP_CXX)
+target_link_libraries(utility_test PRIVATE smr_dcdflib gcta::linalg gcta::math_abi Eigen3::Eigen fmt::fmt spdlog::spdlog OpenMP::OpenMP_CXX)
 add_test(NAME unit.utilities COMMAND utility_test)
 
 add_test(

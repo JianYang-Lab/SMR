@@ -290,7 +290,12 @@
       "test_cases": [
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_maf_above"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_maf_below"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_maf_below"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "make_bld_maf_exact_equality_boundary"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "make_bld_remove_exclude_maf"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_maf_filter"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_0_maf"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_1_maf"}
       ]
     },
     {
@@ -309,7 +314,12 @@
       "category": "filter",
       "applicable_routes": ["make_bld", "plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_remove_individuals"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "make_bld_remove_individuals"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "make_bld_remove_exclude_maf"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_remove"}
+      ]
     },
     {
       "flag": "--extract-snp",
@@ -333,7 +343,15 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_extract_snp"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_sparse_extract_snp"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_extract_snp"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_priority_extract_snp_over_snp"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_priority_extract_snp_over_snp_from_kb"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_extract_snp_empty_selection"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_extract_snp"}
+      ]
     },
     {
       "flag": "--exclude-snp",
@@ -356,7 +374,16 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_exclude_snp"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_exclude_snp"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_extract_then_exclude"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "make_bld_remove_exclude_maf"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_exclude_snp_noop_contract"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_sparse_exclude_snp_noop_contract"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_exclude_all_snps_empty"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_exclude_snp"}
+      ]
     },
     {
       "flag": "--extract-probe",
@@ -377,7 +404,14 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_extract_probe"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_sparse_extract_probe"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_extract_probe"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_extract_and_exclude_probe"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_extract_probe_and_genes_intersect"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_extract_probe"}
+      ]
     },
     {
       "flag": "--extract-outcome-probe",
@@ -413,7 +447,13 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_exclude_probe"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_extract_and_exclude_probe"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_exclude_probe_noop_contract"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_sparse_exclude_probe_noop_contract"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_exclude_probe"}
+      ]
     },
     {
       "flag": "--exclude-outcome-probe",
@@ -756,7 +796,13 @@
       "category": "heidi",
       "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_target_snp"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_target_snp_retained_by_extract_snp"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_target_snp_dropped_by_extract_snp"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_target_snp_conflicts_extract_target_snp_probe"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_target_snp"}
+      ]
     },
     {
       "flag": "--extract-trait",
@@ -979,7 +1025,14 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_genes_alias_and_direct"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_sparse_genes_alias_and_direct"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_genes"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_extract_probe_and_genes_intersect"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_genes_over_gene_without_warning"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_genes"}
+      ]
     },
     {
       "flag": "--smr-wind",
@@ -1079,7 +1132,17 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_chr_1"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_chr_X"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_snp_kb_with_chr_also_filters_probes"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_chr_4"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_chr_1"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_chr_with_from_probe_kb_bug"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_chr_with_from_probe_kb_bug"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_chr_1_snp_chr_4_disjoint_no_data"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_chr"}
+      ]
     },
     {
       "flag": "--probe-chr",
@@ -1097,7 +1160,14 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_probe_chr_2"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_sparse_probe_chr_2"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_probe_kb_inclusive"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_probe_and_snp_chr_1"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_kb_missing_to"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_probe_chr"}
+      ]
     },
     {
       "flag": "--snp-chr",
@@ -1116,7 +1186,17 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_snp_chr_2"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_snp_chr_X"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_extract_snp_with_snp_chr"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_probe_and_snp_chr_1"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_snp_chr_context_noop_contract"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_kb_missing_to"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_snp_chr_4_disjoint_from_probe_chr_no_data"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_chr_1_snp_chr_4_disjoint_no_data"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_snp_chr"}
+      ]
     },
     {
       "flag": "--snp",
@@ -1137,7 +1217,16 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_snp_single"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_snp_single"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_snp_single"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_priority_snp_over_from_kb"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_not_found"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_wind_center_not_found"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_snp_not_found"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_snp"}
+      ]
     },
     {
       "flag": "--from-snp",
@@ -1157,7 +1246,17 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_from_to_snp_inclusive"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_from_to_snp_reversed_swaps"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_from_to_snp_inclusive"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_from_to_snp"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_from_snp_missing_to"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_range_cross_chr"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_from_missing_to"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_from_snp_missing_to"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_from_snp"}
+      ]
     },
     {
       "flag": "--to-snp",
@@ -1177,7 +1276,15 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_from_to_snp_inclusive"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_from_to_snp_reversed_swaps"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_from_to_snp_inclusive"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_from_to_snp"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_range_cross_chr"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_cross_chr_from_to"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_to_snp"}
+      ]
     },
     {
       "flag": "--probe",
@@ -1216,7 +1323,15 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_from_to_probe_inclusive"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_from_to_probe_reversed_swaps"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_priority_from_probe_over_kb_gene"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_from_probe_missing_to"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_range_cross_chr"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_from_probe_missing_to"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_from_probe"}
+      ]
     },
     {
       "flag": "--to-probe",
@@ -1234,7 +1349,12 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_from_to_probe_inclusive"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_from_to_probe_reversed_swaps"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_range_cross_chr"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_to_probe"}
+      ]
     },
     {
       "flag": "--snp-wind",
@@ -1258,7 +1378,10 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_snp_wind_bare"},
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_snp_wind_explicit50"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "bare_snp_wind_without_snp"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "snp_wind_negative"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "snp_wind_negative"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_wind_missing_snp"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_wind_center_not_found"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_sparse_neg_snp_wind_missing_snp"}
       ]
     },
     {
@@ -1283,7 +1406,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_probe_wind_bare"},
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_probe_wind_explicit1000"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "bare_probe_wind_without_probe"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "probe_wind_negative"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "probe_wind_negative"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_wind_missing_probe"}
       ]
     },
     {
@@ -1302,7 +1426,14 @@
         "trans"
       ],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_gene_exact"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_gene_exact_semicolon_gene_field"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_gene"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_priority_probe_kb_over_gene"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_gene_alias_not_exact_match"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_gene"}
+      ]
     },
     {
       "flag": "--from-snp-kb",
@@ -1323,7 +1454,17 @@
       ],
       "noop_kind": "none",
       "test_cases": [
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "from_snp_kb_negative"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "from_snp_kb_negative"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_snp_kb_inclusive"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_sparse_snp_kb_inclusive"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_snp_kb_reversed_swaps"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_from_to_snp_kb"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_from_to_snp_kb_with_chr"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_kb_missing_chr"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_kb_missing_to"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_from_kb_missing_to"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_from_snp_kb_missing_chr"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_negative_kb_from_snp_kb"}
       ]
     },
     {
@@ -1345,7 +1486,14 @@
       ],
       "noop_kind": "none",
       "test_cases": [
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "to_snp_kb_negative"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "to_snp_kb_negative"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_snp_kb_inclusive"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_from_to_snp_kb"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_from_to_snp_kb_with_chr"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_to_snp_kb_without_from_is_ignored"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_kb_missing_chr"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_from_kb_snp_chr_ignored_missing_chr"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_negative_kb_to_snp_kb"}
       ]
     },
     {
@@ -1365,7 +1513,15 @@
       ],
       "noop_kind": "none",
       "test_cases": [
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "from_probe_kb_negative"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "from_probe_kb_negative"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_probe_kb_inclusive"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_sparse_probe_kb_inclusive"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_probe_kb_reversed_swaps"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_priority_probe_kb_over_gene"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_kb_missing_chr"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_kb_missing_to"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_chr_with_from_probe_kb_bug"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_negative_kb_from_probe_kb"}
       ]
     },
     {
@@ -1385,7 +1541,13 @@
       ],
       "noop_kind": "none",
       "test_cases": [
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "to_probe_kb_negative"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "to_probe_kb_negative"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_probe_kb_inclusive"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_probe_kb_reversed_swaps"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_to_probe_kb_without_from_is_ignored"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_kb_missing_chr"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_chr_with_from_probe_kb_bug"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_negative_kb_to_probe_kb"}
       ]
     },
     {
@@ -1705,7 +1867,9 @@
       "category": "heidi",
       "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_heidi_max_m_5"}
+      ]
     },
     {
       "flag": "--extract-snp-p",
@@ -1896,7 +2060,10 @@
       "category": "filter",
       "applicable_routes": ["plot_triple", "e2e", "smr"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_target_snp_conflicts_extract_target_snp_probe"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_extract_target_snp_probe_conflicts_extract_snp_probe"}
+      ]
     },
     {
       "flag": "--extract-snp-probe",
@@ -1904,7 +2071,9 @@
       "category": "filter",
       "applicable_routes": ["e2e", "query_besd", "smr"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_extract_target_snp_probe_conflicts_extract_snp_probe"}
+      ]
     },
     {
       "flag": "--disable-freq-ck",
@@ -1912,7 +2081,10 @@
       "category": "filter",
       "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "freq_qc_disable_freq_ck_main_branch"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "freq_qc_disable_freq_ck_heidi_off_branch"}
+      ]
     },
     {
       "flag": "--diff-freq",
@@ -1923,7 +2095,10 @@
       "test_cases": [
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_diff_freq_above"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_diff_freq_below"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_diff_freq_below"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "freq_qc_diff_freq_0_05_catches_small_shift"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_2_diff_freq"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_3_diff_freq"}
       ]
     },
     {
@@ -1935,7 +2110,11 @@
       "test_cases": [
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_diff_freq_prop_above"},
-        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_diff_freq_prop_below"}
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_diff_freq_prop_below"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "freq_qc_diff_freq_prop_exact_equality_boundary"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "freq_qc_explicit_prop_abort_below_exact_boundary"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_4_diff_freq_prop"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_5_diff_freq_prop"}
       ]
     },
     {
@@ -2015,7 +2194,12 @@
       "category": "filter",
       "applicable_routes": ["query_bld"],
       "noop_kind": "none",
-      "test_cases": []
+      "test_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_snp_rm"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_snp_rm_and_exclude_snp_compose"},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_snp_rm_context_noop_contract"},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_snp_rm"}
+      ]
     },
     {
       "flag": "--qtltools-nominal-format",

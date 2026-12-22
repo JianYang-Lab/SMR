@@ -51,7 +51,7 @@ SMR/
 │   ├── SMR.cpp / SMR.hpp          # main(), CLI dispatch; option list (flgs[]) and option() declaration
 │   ├── SMR_data.cpp / .hpp        # Core data I/O, filtering, allele checks, SMR/HEIDI, core structs
 │   ├── SMR_data_p1.cpp / .hpp     # BESD I/O, lookup, eQTL summary handling
-│   ├── SMR_data_p2.cpp / .hpp     # BESD creation (make_besd, make_besd_byQfile, etc.)
+│   ├── data/besd/import.cpp / .h  # External summary import and BESD creation (make_besd, make_besd_byQfile, etc.)
 │   ├── SMR_data_p3.cpp / .hpp     # Additional data processing and file utilities
 │   ├── bfile.cpp / .hpp           # PLINK bed/bim/fam I/O (bInfo), LD (ldInfo, ld_report, get_ld_layout)
 │   ├── SMR_plot.cpp / .hpp        # Plot data output / visualization support
@@ -117,7 +117,7 @@ BESD (Binary Effect Size Data) datasets consist of `.besd` (data) + `.esi` (SNP 
 - File-type constants are defined in `src/CommFunc.hpp`: `SPARSE_FILE_TYPE_3` (`3`), `DENSE_FILE_TYPE_3` (`5`), and `SPARSE_FILE_TYPE_3F` (`0x40400000`). **Never change these constants or the binary layout** — existing user datasets depend on them.
 - Real I/O and analysis entry points (verify signatures in headers before calling):
   - Reading: `read_besdfile`, `read_besdfile_mmap` (`src/SMR_data.hpp`), `read_gwas_data`, `read_bimfile`, `ld_report` / BLD readers (`src/bfile.hpp`).
-  - Creation: `make_besd`, `make_besd_byQfile` (`src/SMR_data_p2.hpp`).
+  - Creation: `make_besd`, `make_besd_byQfile` (`src/data/besd/import.h`).
   - Allele harmonization: `allele_check` overloads (`src/SMR_data.hpp`); A/T and C/G strand-ambiguous SNPs have subtle logic — read the implementation fully before editing.
   - SMR / HEIDI: `smr(...)`, `smr_heidi_func(...)`, `heidi_test`, `heidi_test_new`, `heidi_test_ref_new` (`src/SMR_data.hpp`). `--heidi-off` skips HEIDI.
   - LD helpers: `cor_calc`, `ld_calc_o2m`, `get_square_ldpruning_idxes` (`src/SMR_data.hpp`, `src/bfile.hpp`); LD pruning cap `MAX_NUM_LD` is controlled by `--max_num_ld` (underscore, default 500, allowed 500–10000 in `src/SMR.cpp`).

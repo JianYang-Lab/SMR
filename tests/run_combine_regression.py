@@ -856,7 +856,7 @@ def model_sbesd_uni(esi_rows, probes_sorted, sources, addn):
 def select_sparse_per_prb_model(
     snpinfo, probid, probchr, probbp, cis_itvl, trans_itvl, trans_thres, rest_thres
 ):
-    """Line-by-line port of SMR_data_p2.cpp slct_sparse_per_prb (extract_cis_only=false, techHit=false)."""
+    """Line-by-line port of import.cpp slct_sparse_per_prb (extract_cis_only=false, techHit=false)."""
     rsa_keys = set()
     slct_idx = []
     cis_idx = []

@@ -54,12 +54,12 @@ endif()
 
 # ---- Target ----
 set(SRCS src/bfile.cpp src/CommFunc.cpp src/mmap_read.cpp src/perf_timer.cpp src/SMR.cpp
-         src/SMR_data.cpp src/SMR_data_p1.cpp src/SMR_data_p2.cpp src/SMR_data_p3.cpp
+         src/SMR_data.cpp src/SMR_data_p1.cpp src/data/besd/import.cpp src/SMR_data_p3.cpp
          src/SMR_plot.cpp src/StatFunc.cpp src/StrFunc.cpp)
 set(DCDFLIB_SRCS third_party/dcdflib/dcdflib.c third_party/dcdflib/ipmpar.c)
 
 add_executable(${PROJECT_NAME} ${SRCS} ${DCDFLIB_SRCS})
-target_include_directories(${PROJECT_NAME} PRIVATE third_party/dcdflib)
+target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src third_party/dcdflib)
 target_link_libraries(${PROJECT_NAME} OpenMP::OpenMP_CXX Eigen3::Eigen zlib spdlog::spdlog fmt::fmt)
 
 include(CheckCXXCompilerFlag)

@@ -44,7 +44,7 @@ SPARSE_FILE_TYPE_3 = 3
 RESERVED_UNITS = 16
 NORMAL = NormalDist()
 
-# Input-independent source format constants (src/SMR_data_p2.cpp make_besd_fmat).
+# Input-independent source format constants (src/data/besd/import.cpp make_besd_fmat).
 FMAT_LAYOUT = {
     "mateqtl": {
         "flag": "--matrix-eqtl-format",
@@ -1159,7 +1159,7 @@ def build_repros(binary, repro_root):
         "Merlin --make-besd silently drops all beta/SE values",
         "For --merlin-fastassoc-format combined with plain --make-besd (non-dense), SMR exits 0 and writes "
         "non-empty .esi and .epi files but an empty type-3 .besd with zero stored beta/SE cells.",
-        "src/SMR_data_p2.cpp save_slct_txts_sbesd (switch on fformat has no case 4, lines 1979-1992)",
+        "src/data/besd/import.cpp save_slct_txts_sbesd (switch on fformat has no case 4, lines 1979-1992)",
         "All 6 input probe-SNP beta/SE pairs are present in the BESD (or the unsupported combination is rejected).",
         "0 BESD cells while ESI keeps 3 SNPs and EPI keeps 2 probes; the supported --make-besd-dense run keeps 6 cells.",
         [
@@ -1199,7 +1199,7 @@ def build_repros(binary, repro_root):
         "Merlin ESI allele frequencies overwritten with NA",
         "get_esi_info (fformat == 4) tests `if (frqstr == \"NA\" ...)` and assigns frq = atof(frqstr) only in "
         "that branch, setting frq = -9 (written as NA) for every numeric frequency.",
-        "src/SMR_data_p2.cpp get_esi_info fformat==4 branch (lines 1416-1422)",
+        "src/data/besd/import.cpp get_esi_info fformat==4 branch (lines 1416-1422)",
         f".esi frequency column contains the input frequencies {freqs}.",
         ".esi frequency column is NA for all SNPs although input FREQ values are numeric.",
         [
@@ -1247,7 +1247,7 @@ def build_repros(binary, repro_root):
         "make_besd_fmat uses rschrpos/prbchrpos/prbbppos = -9 for Matrix eQTL and fastQTL nominal/permu formats, "
         "writing NA chromosome and BP into .esi and .epi. read_esifile/read_epifile reject NA chromosomes, so "
         "SMR --beqtl-summary <prefix> --query 1 exits non-zero on the freshly generated BESD.",
-        "src/SMR_data_p2.cpp make_besd_fmat (lines 2197-2241, 2465-2466) vs read_esifile/read_epifile in src/SMR_data.cpp",
+        "src/data/besd/import.cpp make_besd_fmat (lines 2197-2241, 2465-2466) vs read_esifile/read_epifile in src/SMR_data.cpp",
         "Native --query 1 reads the generated BESD successfully (if numeric coordinates are supplied).",
         "Native --query 1 exits non-zero with 'ERROR: chromosome is \"NA\" in row 1.'",
         run_lines,

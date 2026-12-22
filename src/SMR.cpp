@@ -16,7 +16,7 @@
 
 #include "CommFunc.hpp"
 #include "SMR_data_p1.hpp"
-#include "SMR_data_p2.hpp"
+#include "data/besd/import.h"
 #include "SMR_data_p3.hpp"
 #include "SMR_plot.hpp"
 #include "bfile.hpp"

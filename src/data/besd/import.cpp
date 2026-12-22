@@ -1,11 +1,11 @@
-//  SMR_data_p2.cpp
+//  import.cpp
 //  SMR_CPP
 //
 //  Created by Futao Zhang on 10/06/2016.
 //  Copyright (c) 2016 Futao Zhang. All rights reserved.
 //  Modified by fanghl 20210412
 
-#include "SMR_data_p2.hpp"
+#include "import.h"
 
 #include <algorithm>
 #include <cmath>

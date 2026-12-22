@@ -823,43 +823,22 @@ void read_besdfile(eqtlInfo* eqtlinfo, const std::string& besdfile, bool prtscr)
       update_epi(eqtlinfo);
       update_esi(eqtlinfo);
     } else {
-      // without --extract-probe, read with less I/O. and need not to update epi.
-      // read with static buffer. If dynamic buffer, 2GB per I/O can be more efficient.
-
-      char* buff;
-      std::uint64_t buffszie = 0x40000000;
-      buff = static_cast<char*>(malloc(sizeof(char) * buffszie));
-      if (buff == nullptr) {
-        fputs("Memory error when reading dense BESD file.", stderr);
-        exit(1);
-      }
-      memset(buff, 0, sizeof(char) * buffszie);
-
-      std::uint64_t perbeta = (eqtlinfo->_snpNum << 2);
-      std::uint64_t probonce = sizeof(char) * buffszie / perbeta;  // should be even number
-      probonce >>= 1;
-      probonce <<= 1;
-      std::uint64_t readsize = perbeta * probonce;
-      std::uint64_t probcount = 0;
+      // Read beta and SE directly into their destination rows. This avoids a
+      // fixed 1 GiB staging allocation and handles payloads larger than a chunk.
+      const std::streamsize perbeta = static_cast<std::streamsize>(eqtlinfo->_snpNum * sizeof(float));
       double disp = 0;
-      while (!besd.eof()) {
-        besd.read(buff, readsize);
-        std::uint64_t Bread = besd.gcount();
-        char* rptr = buff;
-        while (Bread) {
-          memcpy(&eqtlinfo->_bxz[probcount][0], rptr, perbeta);
-          rptr += perbeta;
-          memcpy(&eqtlinfo->_sexz[probcount++][0], rptr, perbeta);
-          rptr += perbeta;
-          Bread -= (perbeta << 1);
+      for (std::uint64_t probcount = 0; probcount < eqtlinfo->_probNum; ++probcount) {
+        besd.read(reinterpret_cast<char*>(eqtlinfo->_bxz[probcount].data()), perbeta);
+        besd.read(reinterpret_cast<char*>(eqtlinfo->_sexz[probcount].data()), perbeta);
+        if (!besd) {
+          fprintf(stderr, "ERROR: failed to read complete dense BESD data from %s.\n", besdfile.c_str());
+          exit(EXIT_FAILURE);
         }
-        int tmpint = static_cast<int>(probcount);
-        progress(tmpint, disp, static_cast<int>(eqtlinfo->_probNum));
+        progress(static_cast<int>(probcount + 1), disp, static_cast<int>(eqtlinfo->_probNum));
       }
       if (prtscr)
         std::cout << "\neQTL summary data of " << eqtlinfo->_probNum << " Probes and " << eqtlinfo->_snpNum
                   << " SNPs to be included from [" + besdfile + "]." << std::endl;
-      free(buff);
     }
     free(buffer);
   }

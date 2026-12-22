@@ -17,7 +17,7 @@ DENSE_FILE_TYPE_3 = 5
 SPARSE_FILE_TYPE_3 = 3
 
 
-def run_command(command, log_path, timeout=120):
+def run_command(command, log_path, timeout=120, expected_returncode=0):
     environment = os.environ.copy()
     environment.update(
         {
@@ -42,9 +42,12 @@ def run_command(command, log_path, timeout=120):
         "$ " + " ".join(str(item) for item in command) + "\n" + result.stdout + result.stderr,
         encoding="utf-8",
     )
-    if result.returncode != 0:
+    if result.returncode != expected_returncode:
         tail = (result.stdout + result.stderr)[-4000:]
-        raise AssertionError(f"Command exited {result.returncode}: {command}\n{tail}")
+        raise AssertionError(
+            f"Command exited {result.returncode}, expected {expected_returncode}: {command}\n{tail}"
+        )
+    return result
 
 
 def read_table(path, header=True):
@@ -495,6 +498,25 @@ def validate_suite(input_dir, suite):
             assert_close(current[key][field], reference[key][field], f"unsorted dense {key} {field}")
 
 
+def validate_truncated_dense(binary, dense_prefix, work_dir):
+    negative_dir = work_dir / "negative"
+    negative_dir.mkdir(parents=True, exist_ok=True)
+    truncated_prefix = negative_dir / "truncated_dense"
+    dense_prefix = Path(dense_prefix)
+    for suffix in (".esi", ".epi"):
+        truncated_prefix.with_suffix(suffix).write_bytes(dense_prefix.with_suffix(suffix).read_bytes())
+    data = dense_prefix.with_suffix(".besd").read_bytes()
+    truncated_prefix.with_suffix(".besd").write_bytes(data[:-1])
+    result = run_command(
+        [binary, "--beqtl-summary", truncated_prefix, "--query", "1", "--out", negative_dir / "truncated_query"],
+        negative_dir / "truncated.log",
+        timeout=10,
+        expected_returncode=1,
+    )
+    if "failed to read complete dense BESD data" not in result.stdout + result.stderr:
+        raise AssertionError("Truncated dense BESD did not produce the expected diagnostic")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--smr", required=True, type=Path)
@@ -523,6 +545,7 @@ def main():
             if candidate_path.read_bytes() != reference_path.read_bytes():
                 raise AssertionError(f"Candidate differs from pinned reference: {name}")
 
+    validate_truncated_dense(args.smr.resolve(), suite["q_dense"][0], args.work_dir)
     print(f"SMR synthetic regression passed ({len(suite['artifacts'])} artifacts checked)")
 
 

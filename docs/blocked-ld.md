@@ -68,9 +68,13 @@ Example: 5 SNPs, partner counts `ldnum = [2, 1, 2, 0, 0]` →
 `[r01, r02, r12, r23, r24]`. SNP 2's segment is `values[3..5)` = `[r23, r24]`;
 SNPs 3 and 4 have empty segments.
 
-`get_ld_layout()` precomputes `cols` and returns `m`, the smallest power of two
-greater than the maximum per-SNP partner count. `m` determines the width of the
-genotype buffer.
+`get_ld_layout()` precomputes `cols` (computing the base-pair window in `int64`)
+and returns `m`: `1` when no SNP pairs exist (`max(ldnum_i) == 0`), otherwise the
+smallest power of two greater than `max(ldnum_i)` (i.e. rounding `max(ldnum_i) + 1`
+up to a power of two without doubling an exact power of two). In `ld_report()`,
+`m == 1` is treated as "no SNP pairs in window" and exits; otherwise `m` is capped
+at the included SNP count (disabling bitmask wrapping when capped) and determines
+the width of the genotype buffer.
 
 ## 2. The original algorithm
 
@@ -207,12 +211,29 @@ rolling updates happen, `ld_tail` is empty, all partners come from `ld_blk`.
 
 * The rolling `zwin` is now read **once per block of 512 SNPs** instead of once per
   SNP: traffic drops from ~400 TB to ~0.5-1 TB (full panel, `m = 16384`).
-* The kernel is BLAS-3 `sgemm` (MKL, multithreaded) instead of memory-bound
-  BLAS-2 `sgemv`: the same ~200 TF of math executes at hundreds of GFLOP/s.
+* The kernel is BLAS-3 `sgemm` via the configured BLAS backend
+  (`SMR_BLAS_BACKEND`, e.g. multithreaded Intel oneMKL or OpenBLAS) instead of
+  memory-bound BLAS-2 `sgemv`: the same ~200 TF of math executes at hundreds of
+  GFLOP/s.
 * Genotype decode order and count are unchanged (still once per SNP), and
   `get_ld_layout()`/header/cols generation are untouched.
 
 ## 4. Output compatibility
+
+The figures in Sections 4 and 5 are **historical benchmark results** recorded when
+the blocked implementation was introduced (measured with Intel oneMKL on the
+UK Biobank panel, before later layout-boundary cleanups); they are not re-measured
+in CI, and absolute timings depend on the configured BLAS backend and hardware.
+
+Current automated coverage (see `README.md` for CTest invocation):
+
+* `unit.ld_layout` (`tests/ld_layout_test.cpp`) directly tests `get_ld_layout()`:
+  no-partner (`m = 1`, zero `cols` growth), one/three/four/seven-partner window
+  rounding (exact power-of-two boundaries), cross-chromosome boundaries, and
+  large `--ld-wind` values (`INT_MAX` Kb) without `int` overflow.
+* `regression.synthetic` (and its `n63`/`n65` variants, plus optional
+  `SMR_REFERENCE_BINARY` byte-identical comparison) exercises `--make-bld`
+  with `--r` and `--r2`, `--bld --query`, and downstream SMR runs using BLD LD.
 
 | Item                    | Result                                                                                                        |
 |-------------------------|---------------------------------------------------------------------------------------------------------------|
@@ -250,7 +271,8 @@ Notes:
 
 * **OpenMP over blocks**: blocks are dependent through the rolling update, but
   the gemm itself can be parallelized per block; the decode phase could also be
-  parallelized (independent columns). MKL already multithreads the gemm.
+  parallelized (independent columns). Multithreaded BLAS backends (such as oneMKL
+  or OpenBLAS) already parallelize the gemm internally.
 * **`--chr` full-genome runs**: the same algorithm applies per chromosome;
   runtime scales with panel size and window density, not chromosome count.
 * **Float → double accumulation** in the gemm would reduce the ~1e-5 absolute

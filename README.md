@@ -2,88 +2,96 @@
 
 The SMR software tool was originally developed to implement the SMR & HEIDI methods to test for pleiotropic association between the expression level of a gene and a complex trait of interest using summary-level data from GWAS and expression quantitative trait loci (eQTL) studies ([Zhu et al. 2016 Nature Genetics](https://www.nature.com/articles/ng.3538/)). The SMR & HEIDI methodology can be interpreted as an analysis to test if the effect size of a SNP on the phenotype is mediated by gene expression. This tool can therefore be used to prioritize genes underlying GWAS hits for follow-up functional studies. The methods are applicable to all kinds of molecular QTL (xQTL) data, including DNA methylation QTL (mQTL) and protein abundance QTL (pQTL).
 
+## Requirements
 
-## Requirement
-
-* Eigen
-
-* libz
+A C++17 compiler, CMake ≥ 3.16, OpenMP, and Python 3 (for running tests; Python standard library only). Dependencies (Eigen, zlib, fmt, spdlog, and optionally mimalloc) are fetched automatically by CMake via CPM — no manual library installation is needed.
 
 ## Installation
 
-### Install requirments
-Dependencies (Eigen, zlib, spdlog, fmt, mimalloc) are fetched automatically by CMake — no manual installation needed. A C++17 compiler, CMake ≥ 3.16, and OpenMP are required.
-
 ### Build
 
-#### using make
+#### Using the Makefile wrapper (local Linux/macOS)
 
-Simply, in smr directory (delegates to `scripts/local/build.sh`):
-
-```
-make
-```
-
-#### using cmake
-
-In SMR directory,
+In the SMR source directory, run:
 
 ```shell
-mkdir build
-cd build
-cmake ..
-make
+make build
 ```
 
-The default build type is Release. To build with debug information,
+Plain `make` only prints help; `make build` runs `./scripts/local/build.sh -g` (CMake + Ninja). It builds into `build/RelWithDebInfo` by default (`BUILD_TYPE=RelWithDebInfo`), producing `build/RelWithDebInfo/smr`. Other Makefile targets: `make fmt`, `make fmt-check`, `make clean`, `make distclean`.
+
+#### Using CMake directly
 
 ```shell
-cmake -DCMAKE_BUILD_TYPE=Debug ..
+cmake -S . -B build
+cmake --build build
+```
+
+Direct CMake configuration defaults to `CMAKE_BUILD_TYPE=Release` (`build/smr` on single-config generators), whereas the wrapper `scripts/local/build.sh` defaults to `RelWithDebInfo` and writes to `build/<BUILD_TYPE>`. To use a different build type directly with CMake:
+
+```shell
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
 ```
 
 Useful CMake options:
 
-- `-DSMR_BLAS_BACKEND=mkl|openblas|none` (default `mkl`): BLAS backend for Eigen. `mkl` uses Intel oneMKL (`-DMKL_DIR=...`/`-DMKL_ROOT=...`); `openblas` uses OpenBLAS for non-Intel systems (AMD etc.) — a system install is used when found (hint with `-DOPENBLAS_ROOT=...`), otherwise OpenBLAS v0.3.30 is fetched and built from source (statically linked, `DYNAMIC_ARCH=ON` for runtime CPU dispatch); `none` uses Eigen's native backend.
-- `-DBUILD_WITH_MKL=ON/OFF` (default ON): accelerate Eigen with Intel oneMKL; falls back to Eigen's native backend if MKL is not found. Use `-DMKL_DIR=...` or `-DMKL_ROOT=...` to point at your oneMKL installation.
-- `-DBUILD_WITH_MIMALLOC=ON/OFF` (default ON): link mimalloc for faster memory allocation.
-- `-DSMR_VERBOSE_CONFIGURE=ON`: print extended CMake configuration diagnostics.
+- `-DSMR_BLAS_BACKEND=mkl|openblas|none` (default `mkl`): BLAS backend for Eigen.
+  - `mkl`: Intel oneMKL. Searched via `MKL_DIR` (`.../lib/cmake/mkl`), `MKL_ROOT`, the `MKLROOT` environment variable, or `/opt/intel/oneapi/mkl/latest`. Falls back to Eigen's native backend with a warning if MKL is not found, and is always disabled on macOS (native fallback).
+  - `openblas`: uses a system OpenBLAS when found (hint with `-DOPENBLAS_ROOT=...` or the `OPENBLAS_ROOT` environment variable); otherwise fetches and builds OpenBLAS v0.3.30 from source (static, `DYNAMIC_ARCH=ON` for runtime CPU dispatch).
+  - `none`: Eigen's native backend (no external BLAS).
+- `-DBUILD_WITH_MKL=ON/OFF` (default `ON`): legacy switch; `OFF` maps `SMR_BLAS_BACKEND` to `none` only when `SMR_BLAS_BACKEND` was not explicitly set.
+- `-DBUILD_WITH_MIMALLOC=ON/OFF` (default `ON`): link mimalloc for faster memory allocation.
+- `-DSMR_VERBOSE_CONFIGURE=ON`: print extended BLAS configuration diagnostics.
 
-Helper build scripts: `scripts/local/build.sh [-f|--fresh] [-g|--generate]` (Linux/macOS) and `scripts/hpc/build.sh` (HPC clusters). The scripts accept the `SMR_BLAS_BACKEND` environment variable (default `mkl`), e.g. `SMR_BLAS_BACKEND=openblas ./scripts/local/build.sh -f -g`.
+**CPU architecture flags:** CMake automatically adds `-march=x86-64-v3` on `x86_64`/`AMD64` or `-march=armv8.5-a` on `arm64`/`aarch64` when the compiler supports the flag. Binaries built this way require a CPU supporting that ISA level (for example AVX2 on x86-64) and are not portable to older CPUs.
 
+#### Helper build scripts
+
+All helper scripts accept `-f`/`--fresh` (fresh CMake configure) and `-g`/`--generate` (force CMake configure), plus environment variable overrides:
+
+- `scripts/local/build.sh` (Linux/macOS): defaults to `BUILD_TYPE=RelWithDebInfo`, `SMR_BLAS_BACKEND=mkl`, Ninja generator, build dir `build/<BUILD_TYPE>`; on macOS sets `OpenMP_ROOT=/opt/homebrew/opt/libomp`. Example: `SMR_BLAS_BACKEND=openblas ./scripts/local/build.sh -f -g`.
+- `scripts/macos/build.sh` (macOS): defaults to `BUILD_TYPE=Release`, `SMR_BLAS_BACKEND=none` (`none|openblas` recommended on macOS), `OpenMP_ROOT=/opt/homebrew/opt/libomp`, build dir `build/<BUILD_TYPE>`. Pass `-p`/`--package` to bundle non-system dylibs with `dylibbundler` and create `smr-<version>-macOS-<arch>.zip` (requires `dylibbundler` and `zip`).
+- `scripts/hpc/build.sh` (HPC clusters): loads `gcc/11.2.0 cmake intelmkl` modules, defaults to `BUILD_TYPE=Release` and `SMR_BLAS_BACKEND=mkl` with `cmake/hpc-toolchain.cmake`; pass `-i`/`--install` to install and build an AppImage (requires `LINUX_DEPLOY_BIN`, `APP_IMAGE_TOOL_BIN`, and `APP_IMAGE_RUNTIME_FILE`).
+
+## Testing
+
+Configure with CMake (`BUILD_TESTING` is ON by default via CTest) and run:
+
+```shell
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Tests are only registered when CMake finds a Python 3 interpreter (standard library only). There are 5 CTest tests:
+
+- `regression.synthetic`, `regression.synthetic_n63`, `regression.synthetic_n65`: synthetic end-to-end regression suites (`tests/run_regression.py`, 64, 63, and 65 individuals) covering BESD creation/conversion/query, BLD creation/query, SMR runs, truncated dense BESD diagnostics, and expected numerical invariants.
+- `regression.mmap_dense`: dense BESD mmap regression test (`tests/run_mmap_regression.py`) comparing multi-SNP results from mmap and ordinary BESD readers.
+- `unit.ld_layout`: C++ unit test (`tests/ld_layout_test.cpp`) for LD window/`cols` layout boundaries (`get_ld_layout`).
+
+Set `SMR_REFERENCE_BINARY=/path/to/reference/smr` to make `run_regression.py` (used by the three `regression.synthetic*` tests) also run a pinned reference binary on the same inputs and require byte-identical output artifacts. The regression CTest tests are marked `RUN_SERIAL` and take a temporary/work directory under the build tree.
+
+## Benchmarking
+
+`tests/run_benchmark.py` (Python standard library only) runs interleaved A/B benchmarks between two SMR binaries across seven scenarios (`make-besd`, `query-besd`, `combine-besd`, `make-bld`, `smr-bfile`, `smr-bld`, `smr-only`):
+
+```shell
+python3 tests/run_benchmark.py \
+  --baseline /path/to/baseline/smr \
+  --candidate /path/to/candidate/smr \
+  --work-dir /path/to/bench-work
+```
+
+- **POSIX requirement:** uses `os.fork` and `os.wait4` to measure per-process wall/CPU time and max RSS, so it requires a POSIX platform and exits with an error where those calls are unavailable.
+- **Strict output hashing:** computes SHA-256 hashes of every scenario's output artifacts on each timed run. Outputs must be identical across all repeats for each binary and identical between baseline and candidate; any mismatch is recorded in `<work-dir>/report.json` and causes a non-zero exit after the report is written.
+- Useful flags: `--threads 1 4` (default), `--warmups` (default 1), `--repeats` (default 5), `--scenarios ...`, `--individuals`, `--snps`, `--probes`, `--ld-wind`.
 
 ## Usage
-visit https://yanglab.westlake.edu.cn/software/smr/ for software's document.
 
-## Using SMR with AI Tools
+Visit https://yanglab.westlake.edu.cn/software/smr/ for the software's documentation.
 
-The SMR release package includes a built-in MCP (Model Context Protocol) server, enabling you to run SMR analyses through AI tools such as **Claude**, **Codex**, and **OpenCode** via natural language conversation.
+## Using SMR with AI Tools (MCP)
 
-### Quick Start
+This repository contains an experimental MCP (Model Context Protocol) server at `.claude/mcp/smr_mcp_server.py` (Python standard library only) that lets MCP-compatible clients (such as Claude Code, Claude Desktop, OpenCode, and Codex) invoke SMR commands via 17 predefined tools plus a raw-command escape hatch. It is a source-tree component and is not claimed to be part of binary release packages; point `SMR_BIN` at your built `smr` binary when configuring a client.
 
-1. Download and extract the SMR release package.
-2. Configure the MCP server for your AI tool (see `CLAUDE_CODE_USAGE.md` in the release package for details).
-3. Start chatting with the AI — for example: *"Run an SMR analysis with bfile data/1kg_eur, gwas-summary data/bmi.ma, beqtl-summary data/eqtl.besd, output to results/smr_out"*.
-
-### Available MCP Tools
-
-| Tool | Function |
-|------|----------|
-| `run_smr_analysis` | Run the main SMR test (Wald ratio + HEIDI) |
-| `smr_multi` | Run set-based (multi-SNP) SMR analysis |
-| `make_besd` | Create a sparse BESD file from a text eQTL summary |
-| `make_besd_dense` | Create a dense BESD file from a text eQTL summary |
-| `query_besd` | Query a BESD file for significant SNP-probe associations |
-| `show_sample_size` | Display the sample size stored in a BESD file |
-| `recode_besd` | Convert a BESD file to COJO/SMR text format |
-| `plot_smr` | Generate SMR locus plots |
-| `make_bld` | Create a BLD (binary LD) file from a PLINK bfile |
-| `update_freq` | Update allele frequencies in a BESD file |
-| `meta_analysis` | Run meta-analysis of multiple eQTL studies (MeCS) |
-| `combine_besd` | Combine multiple BESD files into one |
-| `count_cis` | Count cis-eQTL in a BESD file |
-| `count_trans` | Count trans-eQTL in a BESD file |
-| `update_epi_esi` | Update EPI/ESI annotation files in a BESD file |
-| `get_version` | Get SMR version information |
-| `run_raw_command` | Pass arbitrary SMR command-line arguments (escape hatch) |
-
-For full configuration instructions for Claude Desktop, Claude Code, OpenCode, and Codex, see **`CLAUDE_CODE_USAGE.md`** in the release package.
+For configuration instructions and tool details, see [`.claude/mcp/CLAUDE_CODE_USAGE.md`](.claude/mcp/CLAUDE_CODE_USAGE.md).

@@ -19,260 +19,141 @@ triggers:
 
 ## Project Overview
 
-**SMR** (Summary-data-based Mendelian Randomization) is a C++17 command-line tool that tests for pleiotropic associations between molecular traits (gene expression, DNA methylation, protein abundance) and complex disease traits using GWAS and xQTL summary-level data.
+**SMR** (Summary-data-based Mendelian Randomization) is a C++17 command-line tool testing pleiotropic associations between molecular traits (gene expression, DNA methylation, protein abundance) and complex traits from GWAS and xQTL summary data, via the SMR test and the HEIDI (Heterogeneity in Dependent Instruments) test.
 
-The core scientific question: *Is a SNP's effect on a phenotype mediated through gene expression?*
-
-- **Methods**: SMR test + HEIDI (Heterogeneity in Dependent Instruments) test
-- **Version**: 1.4.3
 - **Lab**: Yang Lab, Westlake University
-- **License**: MIT
+- **License**: GNU General Public License v2.0 (GPLv2) — see root `LICENSE`.
+  Source file headers still carry historical copyright/license banners (e.g., "All rights reserved"). Treat the root `LICENSE` as the project license statement, and **do not rewrite or "harmonize" source-file banners or legal headers** without explicit maintainer approval.
+- **Version**: single source of truth is `#define SMR_VERSION` in `src/config.h` (CMake reads it from there; do not hardcode versions elsewhere).
 - **Reference**: Zhu et al. (2016), Nature Genetics
+- **Scope note**: a broader modular architecture rewrite has **not** been implemented. Work within the current layout below rather than assuming planned modules exist.
 
----
-
-## Tech Stack and Key Dependencies
+## Tech Stack and Dependencies
 
 | Component | Detail |
 |-----------|--------|
-| Language | C++17 (required) |
-| Linear algebra | Eigen 3.4.0 (auto-fetched via CMake FetchContent) |
-| Compression | zlib 1.3.1 (auto-fetched via CMake FetchContent) |
-| Parallelism | OpenMP (required; controls `--thread-num`) |
-| Build (primary) | CMake ≥ 3.16 |
-| Build (legacy) | GNU Make + GCC 13.2.0 (Homebrew on macOS) |
+| Language | C++17 (plus C for `third_party/dcdflib/`) |
+| Build | CMake ≥ 3.16 (primary); root `Makefile` is a thin wrapper around CMake scripts |
+| Linear algebra / BLAS | Eigen 3.4.0 (CPM); BLAS backend selected by `SMR_BLAS_BACKEND` (`mkl` default, `openblas`, `none`) |
+| Compression / logging / alloc | zlib 1.3.1, spdlog 1.15.3 + fmt 12.1.0, mimalloc 2.2.7 (optional, default ON) |
+| Parallelism | OpenMP (required; `--thread-num` sets `thread_num`) |
+| Numerical CDFs | `third_party/dcdflib/` (`dcdflib.c`, `ipmpar.c` — C sources, not in `src/`) |
 
----
+CMake fetches C++ dependencies automatically through CPM (`cmake/CPM.cmake`); network access is needed on a cold configure.
 
 ## Directory Structure
 
+Headers and sources **live together in `src/`** — there is **no separate top-level header directory**.
+
 ```
 SMR/
-├── src/                    # All .cpp implementation files
-│   ├── SMR.cpp             # CLI entry point, option parsing, dispatch (~1,328 lines)
-│   ├── SMR_data.cpp        # Core data I/O, filtering, allele checks (~7,530 lines)
-│   ├── SMR_data_p1.cpp     # BESD file creation, lookup, effect-size estimation (~4,528 lines)
-│   ├── SMR_data_p2.cpp     # Dense BESD creation, data manipulation (~4,180 lines)
-│   ├── SMR_data_p3.cpp     # Additional data processing (~3,961 lines)
-│   ├── SMR_plot.cpp        # Plotting / visualization (~2,481 lines)
-│   ├── CommFunc.cpp        # Common utilities: file I/O, vector ops (~487 lines)
-│   ├── StatFunc.cpp        # P-value calculations (~797 lines)
-│   ├── StrFunc.cpp         # String parsing (~311 lines)
-│   ├── bfile.cpp           # PLINK bed/bim/fam binary format support (~1,580 lines)
-│   └── dcdflib.cpp         # CDF library: beta/gamma/chi2/normal/F/t (~9,205 lines)
-│
-├── include/                # All .hpp/.h header files (mirrors src/)
-│   ├── SMR.hpp             # CLI option flags and global state
-│   ├── SMR_data.hpp        # Core data structures (gwasData, eqtlInfo, bInfo, SMRWK, SMRRLT)
-│   ├── config.h            # Version string: SMR_VERSION "1.4.0"
-│   └── ...                 # One header per src file
-│
-├── cmake/
-│   └── hpc-toolchain.cmake # HPC cluster toolchain settings
-├── scripts/hpc/build.sh    # HPC build script
-├── CMakeLists.txt          # Primary build definition (155 lines)
-├── Makefile                # Legacy build (46 lines)
-└── docs/changlog.txt       # Changelog
+├── src/
+│   ├── SMR.cpp / SMR.hpp          # main(), CLI dispatch; option list (flgs[]) and option() declaration
+│   ├── SMR_data.cpp / .hpp        # Core data I/O, filtering, allele checks, SMR/HEIDI, core structs
+│   ├── SMR_data_p1.cpp / .hpp     # BESD I/O, lookup, eQTL summary handling
+│   ├── SMR_data_p2.cpp / .hpp     # BESD creation (make_besd, make_besd_byQfile, etc.)
+│   ├── SMR_data_p3.cpp / .hpp     # Additional data processing and file utilities
+│   ├── bfile.cpp / .hpp           # PLINK bed/bim/fam I/O (bInfo), LD (ldInfo, ld_report, get_ld_layout)
+│   ├── SMR_plot.cpp / .hpp        # Plot data output / visualization support
+│   ├── mmap_read.cpp / .hpp       # Memory-mapped file wrapper (MappedFile)
+│   ├── perf_timer.cpp / .hpp      # Timing helpers
+│   ├── CommFunc.cpp / .hpp        # Utilities and BESD file-type constants (namespace CommFunc)
+│   ├── StatFunc.cpp / .hpp        # Statistical wrappers and p-value functions (namespace StatFunc)
+│   ├── StrFunc.cpp / .hpp         # String parsing (namespace StrFunc)
+│   ├── config.h                   # SMR_VERSION
+│   └── error_codes.hpp            # Exit error codes
+├── third_party/dcdflib/           # Third-party C CDF library (do not modify)
+├── cmake/                         # CPM.cmake, SMRBlas.cmake, SMRMKL.cmake, hpc-toolchain.cmake
+├── scripts/local/build.sh         # Local build wrapper (RelWithDebInfo default, Ninja)
+├── scripts/macos/build.sh         # macOS build/packaging wrapper (Release, BLAS none default)
+├── scripts/hpc/build.sh           # HPC build / AppImage packaging script
+├── tests/                         # Python regression/benchmark scripts and ld_layout_test.cpp
+├── CMakeLists.txt                 # Build definition (version from src/config.h)
+├── Makefile                       # Wrapper: make build, fmt, fmt-check, clean, distclean
+├── ChangeLog                      # Changelog (root file)
+└── LICENSE                        # GPLv2
 ```
 
----
+There is **no legacy GNU Make source build**: `make` alone prints help, and `make build` runs `./scripts/local/build.sh -g`. Do not use old direct-Makefile build targets or obsolete static-binary cache flags; drive the build through CMake or `scripts/local/build.sh`.
 
-## Build Commands
+## Build and Tests (README.md is Authoritative)
 
-### CMake (preferred)
+See root `README.md` for the authoritative, current build options, BLAS backends, CPU `-march` flags, and test/benchmark instructions. Quick reference:
+
 ```bash
-mkdir build && cd build
-cmake ..                          # Release build
-cmake -DCMAKE_BUILD_TYPE=DEBUG .. # Debug build
-cmake -DBUILD_STATIC=ON ..        # Static binary
-make -j$(nproc)
-```
-CMake auto-downloads Eigen and zlib — no manual dependency install needed.
+# Makefile wrapper -> scripts/local/build.sh (RelWithDebInfo, build/RelWithDebInfo/smr)
+make build
 
-### Make (legacy, macOS/Linux)
-```bash
-make smr                          # Shared binary
-make smr_static                   # Static binary
-make clean
-make install                      # Copies to /usr/local/bin
-```
-Override dependency paths:
-```bash
-make EIGEN_PATH=/custom/eigen ZLIB_INCLUDE=/custom/zlib/include ZLIB_LIB=/custom/zlib/lib
+# Direct CMake (defaults to Release, build/smr)
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+
+# Run all 5 CTest tests (Python 3 stdlib required at configure time)
+ctest --test-dir build --output-on-failure
+
+# Optional byte-identical comparison against a pinned reference binary
+SMR_REFERENCE_BINARY=/path/to/smr ctest --test-dir build --output-on-failure
+
+# A/B benchmark (POSIX fork/wait4 only; strict SHA-256 output checks; stdlib only)
+python3 tests/run_benchmark.py --baseline /path/old/smr --candidate build/smr --work-dir /tmp/smr-bench
 ```
 
-### HPC Cluster
-```bash
-bash scripts/hpc/build.sh
-```
+CTest registers `regression.synthetic`, `regression.synthetic_n63`, `regression.synthetic_n65`, `regression.mmap_dense`, and `unit.ld_layout` (when Python 3 is found; `unit.ld_layout` is C++). Do not state that SMR lacks automated tests.
 
----
+## Core Data Structures and Conventions
 
-## Core Data Structures (in `include/SMR_data.hpp`)
+Main structs are declared in `src/SMR_data.hpp` (`gwasData`, `eqtlInfo`, `SMRWK`, `SMRRLT`) and `src/bfile.hpp` (`bInfo`, `ldInfo`).
 
-All major structs use **Struct-of-Arrays (SoA)** layout — separate vectors per field. Do not convert to Array-of-Structs; this pattern exists for cache performance and SIMD.
+- **SoA layout**: structs store parallel `std::vector` fields per attribute rather than vectors of per-SNP structs (for cache locality and Eigen/SIMD loops). Adding a field means adding a parallel vector and keeping every filter, resize, swap, and `reset()` path in sync.
+- **Indexing**: `_include` vectors map compact indices to raw indices (e.g., in `bInfo`/`gwasData`); do not confuse compact and raw SNP indices.
+- **Namespaces**: `SMRDATA` (core data and SMR/LD functions), `StatFunc` (statistics/p-values), `CommFunc` (utilities), `StrFunc` (strings).
+- **Naming is mixed — match surrounding code**: core functions are mostly `snake_case` (`read_gwas_data`, `allele_check`, `heidi_test_new`), `bInfo` members use a leading underscore (`_chr`, `_bp`), and `gwasData` mixes plain (`snpName`, `byz`) and underscored (`_include`) names.
+- **Platform guards**: respect existing `#if defined _WIN32 || _WIN64` / `_WIN64`, `__APPLE__`, `__linux__` branches. Do not remove `_ftelli64` for large-file offsets on Windows (`src/SMR_data_p3.cpp`).
 
-| Struct | Purpose |
-|--------|---------|
-| `gwasData` | GWAS summary stats: SNP names, bp positions, alleles, freq, beta, SE, p-values |
-| `eqtlInfo` | eQTL data: probes, SNPs, effect sizes; supports sparse and dense BESD formats |
-| `bInfo` | Binary genotype data from PLINK bed/bim/fam; members prefixed with `_` (e.g., `_chr`, `_snp_name`) |
-| `ldInfo` | Linkage disequilibrium information |
-| `SMRWK` | Working buffer for one SMR analysis unit: effect sizes, freqs, Z-scores |
-| `SMRRLT` | Result record: probe, top SNP, effect sizes, SMR p-value, HEIDI p-value |
+## BESD Format and Statistical Constraints (Critical)
 
----
+BESD (Binary Effect Size Data) datasets consist of `.besd` (data) + `.esi` (SNP index) + `.epi` (probe index).
 
-## Key Namespaces and Coding Conventions
+- File-type constants are defined in `src/CommFunc.hpp`: `SPARSE_FILE_TYPE_3` (`3`), `DENSE_FILE_TYPE_3` (`5`), and `SPARSE_FILE_TYPE_3F` (`0x40400000`). **Never change these constants or the binary layout** — existing user datasets depend on them.
+- Real I/O and analysis entry points (verify signatures in headers before calling):
+  - Reading: `read_besdfile`, `read_besdfile_mmap` (`src/SMR_data.hpp`), `read_gwas_data`, `read_bimfile`, `ld_report` / BLD readers (`src/bfile.hpp`).
+  - Creation: `make_besd`, `make_besd_byQfile` (`src/SMR_data_p2.hpp`).
+  - Allele harmonization: `allele_check` overloads (`src/SMR_data.hpp`); A/T and C/G strand-ambiguous SNPs have subtle logic — read the implementation fully before editing.
+  - SMR / HEIDI: `smr(...)`, `smr_heidi_func(...)`, `heidi_test`, `heidi_test_new`, `heidi_test_ref_new` (`src/SMR_data.hpp`). `--heidi-off` skips HEIDI.
+  - LD helpers: `cor_calc`, `ld_calc_o2m`, `get_square_ldpruning_idxes` (`src/SMR_data.hpp`, `src/bfile.hpp`); LD pruning cap `MAX_NUM_LD` is controlled by `--max_num_ld` (underscore, default 500, allowed 500–10000 in `src/SMR.cpp`).
+- **P-value / CDF functions**: route through `StatFunc` wrappers; do not modify `third_party/dcdflib/`.
+- **OpenMP**: globals `thread_num` and `mute` (defined in `src/SMR.cpp`) influence parallel regions and output. Avoid mutating shared state inside OpenMP loops.
 
-- `SMRDATA` — primary namespace for data structures and analysis functions
-- `StatFunc` — statistical test functions
-- `CommFunc` — common utilities (file ops, vector math)
-- `StrFunc` — string parsing
-
-**Naming rules**:
-- Struct/class member variables: underscore prefix (`_chr`, `_bp`, `_freq`)
-- Functions: camelCase (`read_bimfile()`, `allele_check()`, `heidi_test_new()`)
-- Global variables: lowercase with underscores (`thread_num`, `mute`, `MAX_NUM_LD`)
-
-**Platform guards** appear throughout — always respect them:
-```cpp
-#ifdef _WIN64   // Windows 64-bit
-#ifdef __APPLE__ // macOS
-#ifdef __linux__
-```
-
----
-
-## BESD File Format (Critical — Read Before Touching I/O)
-
-BESD (Binary Effect Size Data) is SMR's native eQTL binary format. Two variants:
-
-| Format | Constant | Description |
-|--------|----------|-------------|
-| Sparse | `SPARSE_FILE_TYPE_3` | Stores only significant SNP–probe pairs; memory-efficient |
-| Dense | `DENSE_FILE_TYPE_3` | Full matrix; faster random access |
-
-**Files per dataset**: `.besd` (binary data) + `.esi` (SNP info) + `.epi` (probe info)
-
-Key functions:
-- `read_besd()` / `read_besd_sparse()` — data loading
-- `make_besd()` — BESD creation from text eQTL summary
-- `query_besd()` — region-based lookup
-
-**Do not change the binary layout constants** (`SPARSE_FILE_TYPE_3`, `DENSE_FILE_TYPE_3`). Existing user data files depend on them.
-
----
-
-## Statistical Methods
-
-### SMR Test
-Tests if GWAS-top SNP effect is consistent with being mediated through expression:
-- Combines GWAS β and eQTL β via Wald ratio
-- Produces SMR chi-square test statistic and p-value
-
-### HEIDI Test
-Distinguishes pleiotropy from linkage by testing heterogeneity across multiple SNPs:
-- `heidi_test()` — standard HEIDI
-- `heidi_test_new()` — updated method
-- `heidi_test_ref_new()` — reference-panel-based
-- Controlled by `--heidi-off` (skip entirely)
-
-### LD Calculation
-- `cor_calc()` — pairwise LD calculation
-- `ld_calc_o2m()` — one-to-many LD
-- `get_square_ldpruning_idxes()` — LD pruning
-- `MAX_NUM_LD` — maximum number of LD SNPs (tunable via `--max-num-ld`)
-
-### CDF / P-value Functions (`dcdflib.cpp`, `StatFunc.cpp`)
-Do not reimplement or replace these — the 9,205-line `dcdflib.cpp` is a proven numerical library. All p-value calculations must go through `StatFunc` wrappers.
-
----
-
-## Data Flow: GWAS + eQTL → SMR Result
+## Data Flow: SMR Analysis
 
 ```
-CLI (SMR.cpp)
-  └─ parse options & dispatch
-        ├─ read_gwas_summary()      → gwasData
-        ├─ read_beqtl_summary()     → eqtlInfo
-        ├─ read_bimfile() / bInfo   → reference LD panel (optional)
-        │
-        ├─ allele_check()           → harmonize alleles between datasets
-        ├─ filter_by_maf/chr/snp    → prune SNPs
-        │
-        ├─ smr_test()               → fills SMRWK working buffer
-        │     └─ heidi_test_*()     → heterogeneity p-value
-        │
-        └─ output_smr_result()      → .smr text file (SMRRLT records)
+src/SMR.cpp main()
+  ├─ FLAGS_VALID_CK() / option()       (declared in src/SMR.hpp; option() defined in src/SMR.cpp)
+  └─ SMRDATA::smr(...) / smr_trans_region(...) / etc. in src/SMR_data.cpp
+        ├─ read_gwas_data()            -> gwasData
+        ├─ read_besdfile() / mmap      -> eqtlInfo
+        ├─ read_bimfile() / bfile.cpp  -> bInfo (PLINK reference LD panel, when --bfile is used)
+        ├─ allele_check()              -> harmonize alleles/frequencies across datasets
+        ├─ filtering + update_snidx()  -> prune SNPs (MAF, LD r² limits, MAX_NUM_LD)
+        └─ smr_heidi_func()            -> Wald ratio + heidi_test_*() -> writes <out>.smr
 ```
 
----
+## CLI Options and Adding Features
 
-## Common Pitfalls
+- The valid flag whitelist is `flgs[]` in `src/SMR.hpp` (`FLAGS_VALID_CK`); flags are parsed via `strcmp` branches in `option()` in `src/SMR.cpp` and dispatched in `main()` in `src/SMR.cpp`.
+- Common flags: `--bfile`, `--bld`, `--gwas-summary`, `--beqtl-summary`, `--eqtl-summary`, `--smr`, `--smr-multi`, `--heidi-off`, `--trans`, `--plot`, `--make-besd`, `--make-besd-dense`, `--query`, `--ld-upper-limit`, `--ld-lower-limit`, `--max_num_ld`, `--maf`, `--out`, `--thread-num`.
 
-1. **SoA layout assumption** — All vector accesses across `gwasData` / `bInfo` / `eqtlInfo` are indexed in sync. Adding a new field means adding a parallel vector *and* keeping all resize/filter operations in sync.
+Checklist for a new CLI flag or output column:
 
-2. **BESD format constants** — Never change `SPARSE_FILE_TYPE_3` / `DENSE_FILE_TYPE_3`. Changing these breaks backward compatibility with user data.
-
-3. **Platform-specific `ftell` overflow** — Windows 64-bit has a known `ftell` overflow for large BESD files; the fix uses `_ftelli64`. Don't simplify this away.
-
-4. **Thread safety with OpenMP** — Global variables like `thread_num` and `mute` affect OpenMP loops. Be cautious modifying shared state in parallel regions.
-
-5. **Allele strand ambiguity** — A/T and C/G SNPs require special handling in `allele_check()`. This logic is subtle — read it fully before touching.
-
-6. **`dcdflib.cpp` is not to be modified** — It is a third-party numerical library. Route new statistics through `StatFunc` wrappers.
-
-7. **No test suite exists** — Changes must be validated manually with known input/output datasets. Be conservative with refactors.
-
----
-
-## Major CLI Options Reference
-
-```
-Input:
-  --bfile            PLINK binary genotype (LD reference)
-  --gwas-summary     GWAS summary statistics file
-  --beqtl-summary    Binary eQTL summary (BESD format)
-  --eqtl-summary     Text eQTL summary file
-
-Analysis:
-  --smr              Run SMR analysis
-  --heidi-off        Skip HEIDI test
-  --trans            Trans-eQTL mode
-  --plot             Generate SMR locus plots
-  --make-besd        Create BESD from text eQTL file
-
-Filtering:
-  --maf              Minor allele frequency cutoff
-  --ld-upper-limit   LD r² upper threshold (HEIDI)
-  --ld-lower-limit   LD r² lower threshold (HEIDI)
-  --max-num-ld       Max LD SNPs for HEIDI (MAX_NUM_LD)
-  --extract-snp / --exclude-snp
-  --extract-probe / --exclude-probe
-  --chr / --snp-chr / --probe-chr
-
-Output:
-  --out              Output file prefix
-  --thread-num       OpenMP thread count
-```
-
----
-
-## Adding New Features — Checklist
-
-- [ ] Add CLI flag in `include/SMR.hpp` (option struct)
-- [ ] Parse flag in `src/SMR.cpp` (option parsing block)
-- [ ] Implement logic in the appropriate `SMR_data*.cpp` module
-- [ ] Declare in matching header under `include/`
-- [ ] If new data field: add parallel vector to the relevant struct AND update all filter/resize call sites
-- [ ] If new output column: update both the writer and the result struct `SMRRLT`
-- [ ] Test with real GWAS + BESD data; no automated tests exist
-
----
+- [ ] Add the flag string to `flgs[]` in `src/SMR.hpp` and a `strcmp` parse branch in `option()` (`src/SMR.cpp`), including argument-count validation and error handling consistent with neighboring flags.
+- [ ] Pass parameters through the relevant `SMRDATA` function signature (update matching `src/*.hpp` declarations and all call sites).
+- [ ] For new struct fields: add the parallel vector and update all filter/resize/`reset()` paths.
+- [ ] For new output columns: update both the result struct (`SMRRLT` or relevant struct) and the output writer (check header column count and row format).
+- [ ] Build with `cmake --build` and run `ctest --test-dir <build-dir> --output-on-failure`. Extend `tests/run_regression.py` or add focused tests if behavior or output format changes. If changing binary formats or `.smr` output, note that `SMR_REFERENCE_BINARY` byte-identical comparisons will fail unless intended.
 
 ## Resources
 
 - Official documentation: https://yanglab.westlake.edu.cn/software/smr/
-- BESD format spec: documented in SMR website tutorials
-- Changelog: `docs/changlog.txt`
+- Build/test/benchmark details: root `README.md`
+- Changelog: root `ChangeLog`
+- Blocked LD design, `.bld` layout, and historical benchmarks: `docs/blocked-ld.md`

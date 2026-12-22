@@ -1457,7 +1457,7 @@ def handle_tools_call(req_id, params):
                 "id": req_id,
                 "result": {
                     "content": [{"type": "text", "text": result_text}],
-                    "isError": "FAILED" in result_text,
+                    "isError": any(line == "Status: FAILED" for line in result_text.splitlines()),
                 },
             }
         )
@@ -1493,9 +1493,40 @@ def handle_tools_call(req_id, params):
 
 def handle_request(msg: dict) -> None:
     """Route an incoming JSON-RPC message to the appropriate handler."""
-    method = msg.get("method")
+    if not isinstance(msg, dict):
+        send_message(
+            {
+                "jsonrpc": "2.0",
+                "id": None,
+                "error": {"code": -32600, "message": "Invalid Request: expected a JSON object"},
+            }
+        )
+        return
+
     req_id = msg.get("id")
+    if "id" not in msg:
+        return  # JSON-RPC notifications never receive a response, including unknown methods.
+
+    method = msg.get("method")
     params = msg.get("params", {})
+    if params is None or not isinstance(params, dict):
+        send_message(
+            {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32602, "message": "Invalid params: expected an object"},
+            }
+        )
+        return
+    if not isinstance(method, str) or not method:
+        send_message(
+            {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "error": {"code": -32600, "message": "Invalid Request: method must be a non-empty string"},
+            }
+        )
+        return
 
     if method == "initialize":
         handle_initialize(req_id, params)
@@ -1551,9 +1582,19 @@ def main() -> None:
                 }
             )
         except Exception as e:
-            # Catch-all to prevent the server from crashing
-            print(f"[{SERVER_NAME}] Unexpected error: {e}", file=sys.stderr)
-            traceback.print_exc(file=sys.stderr)
+            # Catch-all to prevent the server from crashing. Requests receive a JSON-RPC
+            # internal error instead of silently losing their response.
+            if isinstance(msg, dict) and "id" in msg:
+                send_message(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": msg.get("id"),
+                        "error": {"code": -32603, "message": f"Internal error: {e}"},
+                    }
+                )
+            else:
+                print(f"[{SERVER_NAME}] Unexpected error: {e}", file=sys.stderr)
+                traceback.print_exc(file=sys.stderr)
 
     print(f"[{SERVER_NAME}] shutting down.", file=sys.stderr)
 

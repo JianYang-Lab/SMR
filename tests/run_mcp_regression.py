@@ -28,7 +28,7 @@ def call_tool(req_id, name, arguments):
     return request(req_id, "tools/call", {"name": name, "arguments": arguments})
 
 
-def run_server(binary, server_cwd, execution_cwd, requests):
+def run_server_messages(binary, server_cwd, execution_cwd, requests):
     environment = dict(os.environ)
     environment.update(
         {
@@ -52,7 +52,11 @@ def run_server(binary, server_cwd, execution_cwd, requests):
     stdout, stderr = process.communicate(payload, timeout=45)
     if process.returncode != 0:
         raise AssertionError(f"MCP server exited {process.returncode}: {stderr}")
-    responses = [json.loads(line) for line in stdout.splitlines() if line.strip()]
+    return [json.loads(line) for line in stdout.splitlines() if line.strip()]
+
+
+def run_server(binary, server_cwd, execution_cwd, requests):
+    responses = run_server_messages(binary, server_cwd, execution_cwd, requests)
     by_id = {response.get("id"): response for response in responses}
     if set(by_id) != {item["id"] for item in requests}:
         raise AssertionError(f"MCP response IDs {set(by_id)} != requested {set(by_id)}")
@@ -148,6 +152,53 @@ def test_plot_flag_spelling(binary, work_dir):
         raise AssertionError(f"plot_smr emitted an invalid LD-limit flag: {text}")
 
 
+def test_protocol_validation(binary, work_dir):
+    work_dir.mkdir(parents=True, exist_ok=True)
+    responses = run_server_messages(
+        binary,
+        work_dir,
+        work_dir,
+        [
+            {"jsonrpc": "2.0", "method": "ping"},
+            [],
+            None,
+            "not an object",
+            {"jsonrpc": "2.0", "id": 20, "method": "ping", "params": None},
+            {"jsonrpc": "2.0", "id": 21},
+        ],
+    )
+    if len(responses) != 5:
+        raise AssertionError(f"Expected five protocol error responses and no notification reply: {responses}")
+    for response in responses[:3]:
+        if response.get("id") is not None or response.get("error", {}).get("code") != -32600:
+            raise AssertionError(f"Invalid non-object request response: {response}")
+    if responses[3].get("id") != 20 or responses[3].get("error", {}).get("code") != -32602:
+        raise AssertionError(f"Invalid params response: {responses[3]}")
+    if responses[4].get("id") != 21 or responses[4].get("error", {}).get("code") != -32600:
+        raise AssertionError(f"Invalid missing-method response: {responses[4]}")
+
+
+def test_status_uses_exact_line(binary, work_dir):
+    work_dir.mkdir(parents=True, exist_ok=True)
+    prefix = make_query_dataset(work_dir)
+    output_path = work_dir / "FAILED_out.txt"
+    responses = run_server(
+        binary,
+        work_dir,
+        work_dir,
+        [
+            call_tool(
+                30,
+                "run_raw_command",
+                {"args": ["--beqtl-summary", str(prefix), "--query", "1", "--out", "FAILED_out"]},
+            )
+        ],
+    )
+    response = responses[30]
+    if response["result"].get("isError") or not output_path.is_file():
+        raise AssertionError(f"Successful FAILED-named output was marked as error: {result_text(response)}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smr", required=True, type=Path)
@@ -160,7 +211,9 @@ def main():
     work_dir.mkdir(parents=True, exist_ok=False)
     test_protocol_and_output(binary, work_dir / "protocol")
     test_plot_flag_spelling(binary, work_dir / "plot")
-    print("MCP regression passed: protocol, CWD output discovery and plot flag spelling.")
+    test_protocol_validation(binary, work_dir / "validation")
+    test_status_uses_exact_line(binary, work_dir / "status")
+    print("MCP regression passed: protocol, CWD output discovery, plot spelling and error status.")
 
 
 if __name__ == "__main__":

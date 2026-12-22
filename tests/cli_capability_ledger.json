@@ -1,0 +1,1696 @@
+{
+  "schema_version": 1,
+  "canonical_flag_count": 126,
+  "top_level_route_count": 23,
+  "notes": "Options follow src/SMR.hpp flgs order. routes has 24 leaf actions across 23 top-level C++ branches: lookup_flag (dispatch_order 13) splits into query_bld and query_besd. test_cases coverage is partial and intentionally not required to be complete.",
+  "routes": [
+    {
+      "id": "shown",
+      "dispatch_order": 1,
+      "branch_order": 1,
+      "condition": "shownflag",
+      "actions": ["shown"],
+      "outputs": ["stdout sample-size report"]
+    },
+    {
+      "id": "make_bld",
+      "dispatch_order": 2,
+      "branch_order": 1,
+      "condition": "make_bld_flag",
+      "actions": ["ld_report"],
+      "outputs": ["<out>.bld", "<out>.esi"]
+    },
+    {
+      "id": "fmat",
+      "dispatch_order": 3,
+      "branch_order": 1,
+      "condition": "make_besd_flag && (mateqtlflag || fastqtlnflag || fastqtlpflag || qtltoolsnflag || qtltoolspflag)",
+      "actions": ["make_besd_fmat"],
+      "outputs": ["<out>.besd", "<out>.esi", "<out>.epi"]
+    },
+    {
+      "id": "text",
+      "dispatch_order": 4,
+      "branch_order": 1,
+      "condition": "make_besd_flag && (gctaflag || plinkflag || gemmaflag || boltflag || merlinflag)",
+      "actions": ["make_besd"],
+      "outputs": ["<out>.besd", "<out>.esi", "<out>.epi"]
+    },
+    {
+      "id": "qfile",
+      "dispatch_order": 5,
+      "branch_order": 1,
+      "condition": "make_besd_flag && queryfileflg",
+      "actions": ["make_besd_byQfile"],
+      "outputs": ["<out>.besd", "<out>.esi", "<out>.epi"]
+    },
+    {
+      "id": "meta",
+      "dispatch_order": 6,
+      "branch_order": 1,
+      "condition": "metaflg",
+      "actions": ["meta"],
+      "outputs": ["<out>.besd", "<out>.esi", "<out>.epi", "<cwd>/failed.snp.list"]
+    },
+    {
+      "id": "combine",
+      "dispatch_order": 7,
+      "branch_order": 1,
+      "condition": "combineFlg && !metaflg",
+      "actions": ["combineBesd"],
+      "outputs": ["<out>.besd", "<out>.esi", "<out>.epi", "<out>.summary"]
+    },
+    {
+      "id": "full_besd",
+      "dispatch_order": 8,
+      "branch_order": 1,
+      "condition": "save_dense_flag",
+      "actions": ["make_full_besd"],
+      "outputs": ["<out>.besd", "<out>.esi", "<out>.epi"]
+    },
+    {
+      "id": "sparse_besd",
+      "dispatch_order": 9,
+      "branch_order": 1,
+      "condition": "make_besd_flag",
+      "actions": ["make_sparse_besd"],
+      "outputs": ["<out>.besd", "<out>.esi", "<out>.epi"]
+    },
+    {
+      "id": "plot_triple",
+      "dispatch_order": 10,
+      "branch_order": 1,
+      "condition": "plotflg && eqtlFileName2 != nullptr",
+      "actions": ["plot_triple"],
+      "outputs": ["<cwd>/plot/<out>.<probe>.txt"]
+    },
+    {
+      "id": "plot_single",
+      "dispatch_order": 11,
+      "branch_order": 1,
+      "condition": "plotflg",
+      "actions": ["plot_newheidi"],
+      "outputs": ["<cwd>/plot/<out>.<probe>.txt"]
+    },
+    {
+      "id": "e2e",
+      "dispatch_order": 12,
+      "branch_order": 1,
+      "condition": "eqtlFileName2 != nullptr",
+      "actions": ["smr_e2e"],
+      "outputs": ["<out>.smr (or <out>.msmr in multi-SNP mode)"]
+    },
+    {
+      "id": "query_bld",
+      "dispatch_order": 13,
+      "branch_order": 1,
+      "condition": "lookup_flag && bldFileName",
+      "actions": ["lookup"],
+      "outputs": ["<out> (LD pair table written to exact path)"]
+    },
+    {
+      "id": "query_besd",
+      "dispatch_order": 13,
+      "branch_order": 2,
+      "condition": "lookup_flag && !(bldFileName)",
+      "actions": ["lookup"],
+      "outputs": ["<out>.txt"]
+    },
+    {
+      "id": "count_cis",
+      "dispatch_order": 14,
+      "branch_order": 1,
+      "condition": "count_cis_flag",
+      "actions": ["count_cis"],
+      "outputs": ["<out>.cis.summary.txt"]
+    },
+    {
+      "id": "count_trans",
+      "dispatch_order": 15,
+      "branch_order": 1,
+      "condition": "count_trans_flag",
+      "actions": ["count_trans"],
+      "outputs": ["<out>.trans.summary.txt"]
+    },
+    {
+      "id": "update_freq",
+      "dispatch_order": 16,
+      "branch_order": 1,
+      "condition": "freqName",
+      "actions": ["update_freq"],
+      "outputs": ["<besd>.esi frequency update", "<freqfile>.unmatched.snp.list"]
+    },
+    {
+      "id": "update_epi_esi",
+      "dispatch_order": 17,
+      "branch_order": 1,
+      "condition": "refepiName || refesiName",
+      "actions": ["update_epifile", "update_esifile"],
+      "outputs": ["in-place <besd>.epi and/or <besd>.esi rewrite with .bak backup"]
+    },
+    {
+      "id": "recode",
+      "dispatch_order": 18,
+      "branch_order": 1,
+      "condition": "recodeflg",
+      "actions": ["make_cojo"],
+      "outputs": ["<out>.raw"]
+    },
+    {
+      "id": "multi_v1",
+      "dispatch_order": 19,
+      "branch_order": 1,
+      "condition": "ssmrflg && eqtlFileName",
+      "actions": ["smr_multipleSNP"],
+      "outputs": ["<out>.msmr", "<out>.snps4msmr.list"]
+    },
+    {
+      "id": "multi_v2",
+      "dispatch_order": 20,
+      "branch_order": 1,
+      "condition": "ssmrflg && eqtllistFileName",
+      "actions": ["smr_multipleSNP_v2"],
+      "outputs": ["<out>_chr<N>.msmr", "<out>_chr<N>.snps4msmr.list"]
+    },
+    {
+      "id": "smr",
+      "dispatch_order": 21,
+      "branch_order": 1,
+      "condition": "smr_flag && !smr_trans_flag",
+      "actions": ["smr"],
+      "outputs": ["<out>.smr"]
+    },
+    {
+      "id": "est_n",
+      "dispatch_order": 22,
+      "branch_order": 1,
+      "condition": "est_effe_spl_size_flg",
+      "actions": ["est_effect_splsize"],
+      "outputs": ["<cwd>/tst.top.bse.txt", "stdout effective sample-size estimate"]
+    },
+    {
+      "id": "trans",
+      "dispatch_order": 23,
+      "branch_order": 1,
+      "condition": "smr_flag && smr_trans_flag",
+      "actions": ["smr_trans_region"],
+      "outputs": ["<out>.smr"]
+    }
+  ],
+  "options": [
+    {
+      "flag": "--bfile",
+      "arity": 1,
+      "category": "input",
+      "applicable_routes": ["make_bld", "plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse"},
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "mmap"},
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"}
+      ]
+    },
+    {
+      "flag": "--gwas-summary",
+      "arity": 1,
+      "category": "input",
+      "applicable_routes": ["plot_triple", "plot_single", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse"},
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "mmap"},
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"}
+      ]
+    },
+    {
+      "flag": "--beqtl-summary",
+      "arity": 1,
+      "category": "input",
+      "applicable_routes": [
+        "shown",
+        "fmat",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "e2e",
+        "query_besd",
+        "count_cis",
+        "count_trans",
+        "update_freq",
+        "update_epi_esi",
+        "recode",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "est_n",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta_query"},
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse"},
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"}
+      ]
+    },
+    {
+      "flag": "--beqtl-list",
+      "arity": 1,
+      "category": "input",
+      "applicable_routes": ["multi_v2"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "mmap"}
+      ]
+    },
+    {
+      "flag": "--beqtl-list-index",
+      "arity": 1,
+      "category": "input",
+      "applicable_routes": ["multi_v2"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "mmap"}
+      ]
+    },
+    {
+      "flag": "--maf",
+      "arity": 1,
+      "category": "threshold",
+      "applicable_routes": ["make_bld", "plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--keep",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["make_bld", "plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bfile_keep"}
+      ]
+    },
+    {
+      "flag": "--remove",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["make_bld", "plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--extract-snp",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "make_bld",
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "e2e",
+        "query_bld",
+        "query_besd",
+        "recode",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "est_n",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--exclude-snp",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "make_bld",
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "e2e",
+        "query_bld",
+        "recode",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "est_n",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--extract-probe",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_single",
+        "e2e",
+        "query_besd",
+        "recode",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "est_n",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--extract-outcome-probe",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["e2e"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--extract-exposure-probe",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["e2e"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--exclude-probe",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_single",
+        "e2e",
+        "recode",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "est_n",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--exclude-outcome-probe",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["e2e"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--exclude-exposure-probe",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["e2e"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--eqtl-summary",
+      "arity": 1,
+      "category": "input",
+      "applicable_routes": [
+        "shown",
+        "fmat",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "e2e",
+        "query_besd",
+        "count_cis",
+        "count_trans",
+        "update_freq",
+        "update_epi_esi",
+        "recode",
+        "multi_v1",
+        "smr",
+        "est_n",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--ld-upper-limit",
+      "arity": 1,
+      "category": "ld",
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--peqtl-heidi",
+      "arity": 1,
+      "category": "heidi",
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--heidi-min-m",
+      "arity": 1,
+      "category": "heidi",
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--make-besd",
+      "arity": 0,
+      "category": "action",
+      "applicable_routes": ["fmat", "text", "qfile", "full_besd", "sparse_besd"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "esd_sparse"},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "q_sparse"}
+      ]
+    },
+    {
+      "flag": "--out",
+      "arity": "0..1",
+      "category": "output",
+      "applicable_routes": [
+        "make_bld",
+        "fmat",
+        "text",
+        "qfile",
+        "meta",
+        "combine",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "e2e",
+        "query_bld",
+        "query_besd",
+        "count_cis",
+        "count_trans",
+        "recode",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta"},
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta_query"},
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse"}
+      ]
+    },
+    {
+      "flag": "--peqtl-smr",
+      "arity": 1,
+      "category": "threshold",
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "est_n", "trans"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.synthetic", "kind": "negative", "scenario": "smr_dense_bfile_p0"}
+      ]
+    },
+    {
+      "flag": "--smr",
+      "arity": 0,
+      "category": "action",
+      "applicable_routes": ["smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse"},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bfile_keep"},
+        {"ctest": "regression.synthetic", "kind": "negative", "scenario": "smr_dense_bfile_p0"},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bld_r2"}
+      ]
+    },
+    {
+      "flag": "--cis-wind",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "text",
+        "qfile",
+        "meta",
+        "combine",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "e2e",
+        "query_besd",
+        "count_cis",
+        "count_trans",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta"}
+      ]
+    },
+    {
+      "flag": "--peqtl-trans",
+      "arity": 1,
+      "category": "threshold",
+      "applicable_routes": ["text", "qfile", "combine", "sparse_besd", "count_trans", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--peqtl-cis",
+      "arity": 1,
+      "category": "threshold",
+      "applicable_routes": ["count_cis"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--peqtl-other",
+      "arity": 1,
+      "category": "threshold",
+      "applicable_routes": ["text", "qfile", "combine", "sparse_besd"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--efile",
+      "arity": 1,
+      "category": "noop",
+      "applicable_routes": [],
+      "noop_kind": "global_noop",
+      "must_preserve": {
+        "argv_slots": 1,
+        "assign_targets": ["eremlFlag", "eFileName"],
+        "require_flag_valid_ck": true,
+        "require_file_exist": false,
+        "echo_flag": true
+      },
+      "test_cases": []
+    },
+    {
+      "flag": "--query",
+      "arity": "0..1",
+      "category": "action",
+      "applicable_routes": ["query_bld", "query_besd"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta_query"},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r"},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2"},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "combined"}
+      ]
+    },
+    {
+      "flag": "--heidi-off",
+      "arity": 0,
+      "category": "heidi",
+      "applicable_routes": ["plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_only"}
+      ]
+    },
+    {
+      "flag": "--heidi-skip-thresh",
+      "arity": 1,
+      "category": "heidi",
+      "applicable_routes": ["plot_triple", "e2e", "multi_v1", "multi_v2", "smr"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--target-snp",
+      "arity": 1,
+      "category": "heidi",
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--extract-trait",
+      "arity": 1,
+      "category": "noop",
+      "applicable_routes": [],
+      "noop_kind": "global_noop",
+      "must_preserve": {
+        "argv_slots": 1,
+        "assign_targets": ["traitlstName"],
+        "require_flag_valid_ck": true,
+        "require_file_exist": true,
+        "echo_flag": true
+      },
+      "test_cases": []
+    },
+    {
+      "flag": "--thread-num",
+      "arity": 1,
+      "category": "runtime",
+      "applicable_routes": [
+        "shown",
+        "make_bld",
+        "fmat",
+        "text",
+        "qfile",
+        "meta",
+        "combine",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "e2e",
+        "query_bld",
+        "query_besd",
+        "count_cis",
+        "count_trans",
+        "update_freq",
+        "update_epi_esi",
+        "recode",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "est_n",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bld_r2"},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_sparse_bfile"}
+      ]
+    },
+    {
+      "flag": "--besd-flist",
+      "arity": 1,
+      "category": "input",
+      "applicable_routes": ["meta", "combine", "est_n"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta"},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "combined"}
+      ]
+    },
+    {
+      "flag": "--trans-wind",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["text", "qfile", "combine", "sparse_besd", "count_trans", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--plot",
+      "arity": 0,
+      "category": "action",
+      "applicable_routes": ["plot_triple", "plot_single"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"}
+      ]
+    },
+    {
+      "flag": "--eqtl-flist",
+      "arity": "0..1",
+      "category": "input",
+      "applicable_routes": ["text"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "esd_sparse"}
+      ]
+    },
+    {
+      "flag": "--smr-format",
+      "arity": 0,
+      "category": "format",
+      "applicable_routes": ["text"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--merlin-fastassoc-format",
+      "arity": 0,
+      "category": "format",
+      "applicable_routes": ["text"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--plink-qassoc-format",
+      "arity": 0,
+      "category": "format",
+      "applicable_routes": ["text"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--gemma-format",
+      "arity": 0,
+      "category": "format",
+      "applicable_routes": ["text"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--update-freq",
+      "arity": 1,
+      "category": "action",
+      "applicable_routes": ["update_freq"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--genes",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_single",
+        "query_besd",
+        "recode",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--smr-wind",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "text",
+        "qfile",
+        "meta",
+        "combine",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "e2e",
+        "query_besd",
+        "count_cis",
+        "count_trans",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--smr-file",
+      "arity": 1,
+      "category": "noop",
+      "applicable_routes": [],
+      "noop_kind": "global_noop",
+      "must_preserve": {
+        "argv_slots": 1,
+        "assign_targets": ["smrRltFileName"],
+        "require_flag_valid_ck": true,
+        "require_file_exist": true,
+        "echo_flag": true
+      },
+      "test_cases": []
+    },
+    {
+      "flag": "--recode",
+      "arity": 0,
+      "category": "action",
+      "applicable_routes": ["recode"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--probe-var",
+      "arity": 1,
+      "category": "noop",
+      "applicable_routes": [],
+      "noop_kind": "global_noop",
+      "must_preserve": {
+        "argv_slots": 1,
+        "assign_targets": ["vpFileName"],
+        "require_flag_valid_ck": true,
+        "require_file_exist": true,
+        "echo_flag": true
+      },
+      "test_cases": []
+    },
+    {
+      "flag": "--chr",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "make_bld",
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_single",
+        "query_bld",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--probe-chr",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_single",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--snp-chr",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--snp",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "make_bld",
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "query_bld",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--from-snp",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "query_bld",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--to-snp",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "query_bld",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--probe",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"}
+      ]
+    },
+    {
+      "flag": "--from-probe",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_single",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--to-probe",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_single",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--snp-wind",
+      "arity": "0..1",
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "query_bld",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--probe-wind",
+      "arity": "0..1",
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"}
+      ]
+    },
+    {
+      "flag": "--gene",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_single",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--from-snp-kb",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "query_bld",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--to-snp-kb",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_triple",
+        "plot_single",
+        "query_bld",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--from-probe-kb",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_single",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--to-probe-kb",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": [
+        "meta",
+        "full_besd",
+        "sparse_besd",
+        "plot_single",
+        "query_besd",
+        "multi_v1",
+        "multi_v2",
+        "smr",
+        "trans"
+      ],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--extract-single-exposure-probe",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["e2e"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--extract-single-outcome-probe",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["e2e"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--exclude-single-exposure-probe",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["e2e"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--exclude-single-outcome-probe",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["e2e"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--gene-list",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["plot_triple", "plot_single", "multi_v1", "multi_v2"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"}
+      ]
+    },
+    {
+      "flag": "--set-list",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["multi_v1", "multi_v2"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--set-wind",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["e2e", "multi_v1", "multi_v2"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--smr-multi",
+      "arity": 0,
+      "category": "action",
+      "applicable_routes": ["e2e", "multi_v1", "multi_v2"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "mmap"},
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"}
+      ]
+    },
+    {
+      "flag": "--qfile",
+      "arity": 1,
+      "category": "input",
+      "applicable_routes": ["qfile"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "eqtl_dense"},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "q_dense"},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "q_sparse"}
+      ]
+    },
+    {
+      "flag": "--make-besd-dense",
+      "arity": 0,
+      "category": "action",
+      "applicable_routes": ["fmat", "text", "qfile", "combine", "full_besd"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "eqtl_dense"},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "q_dense"}
+      ]
+    },
+    {
+      "flag": "--bolt-assoc-format",
+      "arity": 0,
+      "category": "format",
+      "applicable_routes": ["text"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--geno-uni",
+      "arity": 0,
+      "category": "format",
+      "applicable_routes": ["text", "combine"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--psmr",
+      "arity": 1,
+      "category": "threshold",
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--beqtl-qc",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["sparse_besd"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--z-thresh",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["sparse_besd"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--heidi-mtd",
+      "arity": 1,
+      "category": "heidi",
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--phet",
+      "arity": 1,
+      "category": "heidi",
+      "applicable_routes": ["plot_triple", "plot_single"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--descriptive-trans",
+      "arity": 0,
+      "category": "action",
+      "applicable_routes": ["count_trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--descriptive-cis",
+      "arity": 0,
+      "category": "action",
+      "applicable_routes": ["count_cis"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--meta",
+      "arity": 0,
+      "category": "action",
+      "applicable_routes": ["meta"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta"}
+      ]
+    },
+    {
+      "flag": "--trans",
+      "arity": 0,
+      "category": "action",
+      "applicable_routes": ["trans"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse"}
+      ]
+    },
+    {
+      "flag": "--extract-cis",
+      "arity": 0,
+      "category": "filter",
+      "applicable_routes": ["sparse_besd"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--rm-technical",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["sparse_besd", "smr"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--p-technical",
+      "arity": 1,
+      "category": "threshold",
+      "applicable_routes": ["sparse_besd"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--ld-lower-limit",
+      "arity": 1,
+      "category": "ld",
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--max_num_ld",
+      "arity": 1,
+      "category": "ld",
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--heidi-max-m",
+      "arity": 1,
+      "category": "heidi",
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--extract-snp-p",
+      "arity": 1,
+      "category": "threshold",
+      "applicable_routes": ["sparse_besd"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--exclude-snp-p",
+      "arity": 1,
+      "category": "threshold",
+      "applicable_routes": ["sparse_besd"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--matrix-eqtl-format",
+      "arity": 0,
+      "category": "format",
+      "applicable_routes": ["fmat"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--fastqtl-nominal-format",
+      "arity": 0,
+      "category": "format",
+      "applicable_routes": ["fmat"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--fastqtl-permu-format",
+      "arity": 0,
+      "category": "format",
+      "applicable_routes": ["fmat"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--add-n",
+      "arity": 1,
+      "category": "runtime",
+      "applicable_routes": ["fmat", "text", "qfile", "combine", "full_besd", "sparse_besd"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--show-n",
+      "arity": 0,
+      "category": "action",
+      "applicable_routes": ["shown"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--update-epi",
+      "arity": 1,
+      "category": "action",
+      "applicable_routes": ["update_epi_esi"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--update-esi",
+      "arity": 1,
+      "category": "action",
+      "applicable_routes": ["update_epi_esi"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--cis-to-all",
+      "arity": 0,
+      "category": "filter",
+      "applicable_routes": ["e2e"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--mecs",
+      "arity": 0,
+      "category": "action",
+      "applicable_routes": ["meta"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--pmecs",
+      "arity": 1,
+      "category": "meta",
+      "applicable_routes": ["meta", "plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--mmecs",
+      "arity": 1,
+      "category": "meta",
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--sample-overlap",
+      "arity": 0,
+      "category": "filter",
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--ld-multi-snp",
+      "arity": 1,
+      "category": "ld",
+      "applicable_routes": ["e2e", "multi_v1", "multi_v2"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--extract-target-snp-probe",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["plot_triple", "e2e", "smr"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--extract-snp-probe",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["e2e", "query_besd", "smr"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--disable-freq-ck",
+      "arity": 0,
+      "category": "filter",
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--diff-freq",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--diff-freq-prop",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--r",
+      "arity": 0,
+      "category": "ld",
+      "applicable_routes": ["make_bld"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r"}
+      ]
+    },
+    {
+      "flag": "--r2",
+      "arity": 0,
+      "category": "ld",
+      "applicable_routes": ["make_bld"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2"}
+      ]
+    },
+    {
+      "flag": "--ld-wind",
+      "arity": 1,
+      "category": "ld",
+      "applicable_routes": ["make_bld", "query_bld"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r"},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2"}
+      ]
+    },
+    {
+      "flag": "--bld",
+      "arity": 1,
+      "category": "input",
+      "applicable_routes": ["query_bld", "multi_v1", "multi_v2", "smr"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r"},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2"},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bld_r2"}
+      ]
+    },
+    {
+      "flag": "--make-bld",
+      "arity": 0,
+      "category": "action",
+      "applicable_routes": ["make_bld"],
+      "noop_kind": "none",
+      "test_cases": [
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r"},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2"}
+      ]
+    },
+    {
+      "flag": "--snp-rm",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["query_bld"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--qtltools-nominal-format",
+      "arity": 0,
+      "category": "format",
+      "applicable_routes": ["fmat"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--qtltools-permu-format",
+      "arity": 0,
+      "category": "format",
+      "applicable_routes": ["fmat"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--nmecs",
+      "arity": 1,
+      "category": "meta",
+      "applicable_routes": ["meta"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--outcome-wind",
+      "arity": 1,
+      "category": "filter",
+      "applicable_routes": ["e2e"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--enable-gwas-comments",
+      "arity": 0,
+      "category": "runtime",
+      "applicable_routes": ["multi_v1", "multi_v2"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--esd-std",
+      "arity": 0,
+      "category": "noop",
+      "applicable_routes": [],
+      "noop_kind": "global_noop",
+      "must_preserve": {
+        "argv_slots": 0,
+        "assign_targets": ["esdstd"],
+        "require_flag_valid_ck": false,
+        "require_file_exist": false,
+        "echo_flag": true
+      },
+      "test_cases": []
+    },
+    {
+      "flag": "--est-n",
+      "arity": 0,
+      "category": "action",
+      "applicable_routes": ["est_n"],
+      "noop_kind": "none",
+      "test_cases": []
+    },
+    {
+      "flag": "--opt-selection",
+      "arity": 0,
+      "category": "heidi",
+      "applicable_routes": ["plot_triple", "e2e", "smr", "trans"],
+      "noop_kind": "none",
+      "test_cases": []
+    }
+  ]
+}

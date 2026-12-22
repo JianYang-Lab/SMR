@@ -43,3 +43,8 @@ add_executable(
 target_include_directories(ld_layout_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(ld_layout_test PRIVATE Eigen3::Eigen fmt::fmt OpenMP::OpenMP_CXX)
 add_test(NAME unit.ld_layout COMMAND ld_layout_test)
+
+add_test(
+    NAME cli.capability_ledger.audit
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/audit_cli_ledger.py
+)

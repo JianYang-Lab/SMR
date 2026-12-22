@@ -5656,7 +5656,8 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
   bInfo bdata;
   bool heidiFlag = false;
 
-  if (!heidioffFlag && bFileName == nullptr)
+  const bool need_ld = !heidioffFlag || ssmrflag;
+  if (need_ld && bFileName == nullptr)
     throw std::runtime_error("Error: please input Plink file for SMR analysis by the flag --bfile.");
   if (eqtlFileName == nullptr)
     throw std::runtime_error("Error: please input eQTL summary data for SMR analysis by the flag --eqtl-summary.");
@@ -5681,7 +5682,7 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
     exit(EXIT_FAILURE);
   }
   read_esifile(&esdata, std::string(eqtlFileName2) + ".esi");
-  if (!heidioffFlag) {
+  if (need_ld) {
     read_famfile(&bdata, std::string(bFileName) + ".fam");
     if (indilstName != nullptr) keep_indi(&bdata, indilstName);
     if (indilst2remove != nullptr) remove_indi(&bdata, indilst2remove);

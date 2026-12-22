@@ -783,42 +783,6 @@ class Suite:
             )
         self.negative_count += 1
 
-    def known_bug_or_fixed(self, name, args, fixed_check, crash_markers=()):
-        cwd = self.fresh_case("known_bug", name)
-        result = run_tool(
-            self.binary,
-            args,
-            cwd,
-            self.logs_dir / f"known_bug_{name}.log",
-            expected_rc=None,
-        )
-        text = result.stdout + result.stderr
-        if result.returncode == 0:
-            fixed_check(cwd, result)
-            self.positive_count += 1
-            return
-        crash_like = (
-            "AddressSanitizer" in text
-            or "Segmentation" in text
-            or "SEGV" in text
-            or "Assertion" in text
-            or result.returncode in (-11, 139, -6, 134)
-        )
-        markers_hit = not crash_markers or any(marker in text for marker in crash_markers)
-        if crash_like and markers_hit:
-            self.known_bug_count += 1
-            self.notes.append(
-                f"{name}: known crash bug (exit {result.returncode}); see log known_bug_{name}.log"
-            )
-            print(
-                f"KNOWN BUG: {name} exited {result.returncode} "
-                f"(see logs/known_bug_{name}.log)"
-            )
-            return
-        raise AssertionError(
-            f"{name}: unexpected failure exit {result.returncode}\n{text[-3000:]}"
-        )
-
 
 def check_msmr_outputs(cwd, prefix="out", *, expect_prbregion=True, expected_probes=None, require_top_in_block=True):
     rows = read_msmr(Path(cwd) / f"{prefix}.msmr")
@@ -1060,11 +1024,28 @@ def run_suite(binary, reference, work_dir):
             if row["p_HEIDI"] != "NA" or row["nsnp_HEIDI"] != "NA":
                 raise AssertionError("e2e heidi-off: expected NA HEIDI columns")
 
-    suite.known_bug_or_fixed(
-        "e2e_multi_heidi_off_known_bug",
+    suite.positive(
+        "e2e_multi_heidi_off",
         e2e_args(["--heidi-off"]),
         check_e2e_heidi_off_fixed,
-        crash_markers=("Performing multi-SNP based SMR analysis",),
+        stdout_has=("skip HEIDI test for probe",),
+        compare_reference=False,
+    )
+    suite.negative(
+        "e2e_multi_heidi_off_missing_bfile",
+        [
+            "--smr-multi",
+            "--gwas-summary",
+            gwas,
+            "--beqtl-summary",
+            exp_dense,
+            "--beqtl-summary",
+            out_dense,
+            "--heidi-off",
+            "--out",
+            "out",
+        ],
+        "Error: please input Plink file for SMR analysis by the flag --bfile.",
     )
 
     # Output open/write failure paths in multi-SNP core and e2e.
@@ -1671,7 +1652,6 @@ def run_suite(binary, reference, work_dir):
     suite.notes.extend(
         [
             "ssmr_heidi_func output-file branch (multi_smr.cpp 607-637, 793-823, 849-862, 891-898) has no non-null caller; only smr_e2e(context null) calls it.",
-            "ssmr_heidi_func --heidi-off crashes earlier (uninitialized bdata in smr_setbased_test), so the line 847 skip-HEIDI diagnostic is not reached; see known_bug_e2e_multi_heidi_off_known_bug.log.",
             "multi_smr.cpp 114-118 subset branch in rm_unmatched_snp(eqtlInfo*,eqtlInfo*) is not reached because plot_triple re-reads update_esi so both datasets have include size == snpNum.",
             "multi_smr.cpp 706-707 zxz mismatch is not reached in ssmr_heidi_func because bInfo fill_smr_wk casts both operands to double; 1201-1202 (BLD cols fread short-read) is defensive after the exact file-size check.",
             "multi_smr.cpp 1283 is a gcov line-table artifact for the split string literal; 1286-1287 header write failure cannot surface on first buffered fputs to /dev/full.",
@@ -1679,7 +1659,6 @@ def run_suite(binary, reference, work_dir):
             "SMR_data.cpp 4192-4193 and 5041-5042 header write-failure blocks cannot fail on first buffered fputs to /dev/full; buffering only surfaces the error on later rows.",
             "SMR_data.cpp 4228-4229 ('Can't happen') is unreachable because extract_targets restricts probes to keys present in prb_snp.",
             "SMR_data.cpp 5182-5183 zero-SNP trans window is unreachable for valid transcript data (regions always contain the significant SNP).",
-            "SMR_data.cpp technical-region predicate at 3074/3141/3223/3290 is inverted for start<=end, so matched probes lose all cis SNPs; sparse branches then crash indexing empty _bxz/_sexz at 3160/3308 (lines 3160-3171 and 3308-3319 remain unexecuted).",
             "SMR_data.cpp --target-snp/--extract-target-snp-probe paths call fill_trans_smr_wk and therefore bypass the fill_smr_wk technical filter entirely.",
             "smr_heidi_func(ldInfo*) ignores --heidi-mtd 0 and always calls heidi_test_ref_new; the legacy flag has no observable effect on the --bld --smr route.",
         ]

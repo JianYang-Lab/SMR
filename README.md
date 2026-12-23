@@ -45,7 +45,7 @@ Useful CMake options:
 - `-DGCTA_LINALG_DIR=<path>` (or the `GCTA_LINALG_DIR` environment variable; required): the extracted `gcta_linalg-<os>-<arch>` directory of the GCTA package, one of its install trees, or the directory of `gcta_linalgConfig.cmake`. `SMR_BLAS_BACKEND=mkl` links the `mkl` tree when oneMKL is found; every other configuration links the `eigen` tree.
 - `-DSMR_VERBOSE_CONFIGURE=ON`: print extended BLAS configuration diagnostics.
 
-**CPU architecture flags:** CMake automatically adds `-march=x86-64-v3` on `x86_64`/`AMD64` or `-march=armv8.5-a` on `arm64`/`aarch64` when the compiler supports the flag. Binaries built this way require a CPU supporting that ISA level (for example AVX2 on x86-64) and are not portable to older CPUs.
+**CPU architecture flags:** The `-march` flag compiled into the `gcta_linalg` package (`-march=x86-64-v3` on x86-64 unless the package was built with another `GCTA_LINALG_ARCH`) applies to every SMR translation unit through the package: Eigen types cross the library boundary, so SMR does not set a flag of its own. Binaries built this way require a CPU supporting that ISA level (for example AVX2 on x86-64) and are not portable to older CPUs.
 
 #### Helper build scripts
 

@@ -116,8 +116,7 @@ target_link_libraries(${PROJECT_NAME}
     Eigen3::Eigen
     zlib
     spdlog::spdlog
-    fmt::fmt
-    smr_arch_options)
+    fmt::fmt)
 
 if(SMR_BLAS_BACKEND STREQUAL "openblas" AND smr_blas_ok)
     smr_target_enable_openblas(${PROJECT_NAME})

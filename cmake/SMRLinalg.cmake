@@ -4,8 +4,8 @@
 # GCTA's scripts/linux/package_linalg.sh produces instead of building it from
 # a GCTA source checkout. The package carries the Eigen definitions, the
 # target architecture flag and the math library through gcta::math_abi, so
-# every SMR translation unit that links gcta::linalg compiles against the
-# same interface as the library.
+# every SMR translation unit compiles against the same interface as the
+# library and SMR sets none of them itself.
 #
 # GCTA_LINALG_DIR names the package: the extracted gcta_linalg-<os>-<arch>
 # directory with its mkl/ and eigen/ install trees, one of those trees, or
@@ -64,18 +64,12 @@ function(smr_configure_gcta_linalg blas_ok)
             "GCTA_LINALG_DIR holds the ${gcta_linalg_MATH_BACKEND} install tree of gcta_linalg, but this build "
             "(SMR_BLAS_BACKEND=${SMR_BLAS_BACKEND}) links the ${_smr_linalg_variant} tree.")
     endif()
-    # Eigen types cross the library boundary, so SMR and the package have to
-    # be compiled for the same architecture. The package interface carries its
-    # flag, and a different one would silently replace SMR's own.
-    if(SMR_ARCH_FLAG STREQUAL "none")
-        set(_smr_arch_flag "")
+    # The -march flag of the package reaches every SMR target through
+    # gcta::math_abi; the configure summary reports it.
+    if(gcta_linalg_ARCH)
+        set(SMR_ARCH_FLAG "${gcta_linalg_ARCH}" PARENT_SCOPE)
     else()
-        set(_smr_arch_flag "${SMR_ARCH_FLAG}")
-    endif()
-    if(NOT gcta_linalg_ARCH STREQUAL _smr_arch_flag)
-        message(FATAL_ERROR
-            "The gcta_linalg package was built with '${gcta_linalg_ARCH}' and SMR with '${SMR_ARCH_FLAG}'; "
-            "rebuild the package with GCTA_LINALG_ARCH set accordingly.")
+        set(SMR_ARCH_FLAG "none" PARENT_SCOPE)
     endif()
 
     set(_smr_linalg_description "gcta_linalg ${gcta_linalg_VERSION}, ${_smr_linalg_variant} package")

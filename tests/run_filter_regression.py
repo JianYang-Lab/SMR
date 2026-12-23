@@ -68,6 +68,8 @@ from run_regression import (  # noqa: E402
 
 REQUIRED_FLAGS = {
     "--remove",
+    "--keep",
+    "--smr-wind",
     "--extract-snp",
     "--exclude-snp",
     "--extract-probe",
@@ -103,6 +105,14 @@ LEDGER_CASES_BY_FLAG = {
         ('make_bld_remove_individuals', 'positive'),
         ('make_bld_remove_exclude_maf', 'positive'),
         ('parser_missing_value_remove', 'negative'),
+    ],
+    '--keep': [
+        ('smr_keep_individuals', 'positive'),
+        ('parser_missing_value_keep', 'negative'),
+        ('smr_neg_keep_missing_file', 'negative'),
+    ],
+    '--smr-wind': [
+        ('smr_wind_12kb', 'positive'),
     ],
     '--extract-snp': [
         ('query_dense_extract_snp', 'positive'),
@@ -533,7 +543,7 @@ class SmrOracle:
         _, gwas_rows = read_table(gwas_path)
         self.gwas = {row["SNP"]: row for row in gwas_rows}
 
-    def expected_rows(self, allowed_snp_ids=None, probe_ids=None, removed_snp_ids=frozenset(), p_smr=5.0e-8):
+    def expected_rows(self, allowed_snp_ids=None, probe_ids=None, removed_snp_ids=frozenset(), p_smr=5.0e-8, window_bp=2_000_000):
         expected = {}
         for probe_index, probe in enumerate(self.epi):
             if probe_ids is not None and probe["id"] not in probe_ids:
@@ -544,7 +554,7 @@ class SmrOracle:
                     continue
                 if snp["id"] in removed_snp_ids:
                     continue
-                if snp["chr"] != probe["chr"] or abs(snp["bp"] - probe["bp"]) > 2_000_000:
+                if snp["chr"] != probe["chr"] or abs(snp["bp"] - probe["bp"]) > window_bp:
                     continue
                 pair = self.besd["cells"].get((probe_index, snp_index))
                 if pair is None:
@@ -1303,6 +1313,56 @@ class FilterSuite:
                 expected_freq = sum(obs) / len(obs) / 2.0
                 assert_close(row["Freq"], expected_freq, f"smr --remove Freq {row['topSNP']}", rel_tol=2e-4, abs_tol=2e-5)
 
+        # --keep retains only the first 32 FAM individuals (positive complement of --remove).
+        keep_fam_rows = [line.split() for line in fam_lines[:32] if line.strip()]
+        keep_only_indices = list(range(len(keep_fam_rows)))
+        keep_individuals_list = self.make_list(
+            "smr_keep_individuals", [f"{row[0]}\t{row[1]}" for row in keep_fam_rows]
+        )
+
+        def check_keep_smr(cwd):
+            self.check_smr_general(oracle, oracle.expected_rows(), "smr_keep_individuals", cwd)
+            _, rows = read_table(Path(cwd) / "result.smr")
+            for row in rows:
+                dosages = dosage_by_id[row["topSNP"]]
+                obs = [dosages[index] for index in keep_only_indices if dosages[index] is not None]
+                expected_freq = sum(obs) / len(obs) / 2.0
+                assert_close(row["Freq"], expected_freq, f"smr --keep Freq {row['topSNP']}", rel_tol=2e-4, abs_tol=2e-5)
+
+        self.negative(
+            "smr_neg_keep_missing_file",
+            smr_args(["--keep", str(self.input_dir / "absent_keep_individuals.list")]),
+            "Error: can not open the file",
+        )
+
+        # --smr-wind 12 (kb) restricts each chr-1 probe to SNPs within +/-12,000 bp on chr 1.
+        # allowed_snp_ids alone is a union across probes, so pass window_bp per probe as well.
+        wind_bp = 12_000
+        chr1_probe_ids = {probe["id"] for probe in oracle.epi if probe["chr"] == 1}
+        wind_allowed_snp_ids = {
+            snp["id"]
+            for snp in oracle.esi
+            if snp["chr"] == 1
+            and any(probe["chr"] == 1 and abs(snp["bp"] - probe["bp"]) <= wind_bp for probe in oracle.epi)
+        }
+        wind_expected = oracle.expected_rows(
+            allowed_snp_ids=wind_allowed_snp_ids,
+            probe_ids=chr1_probe_ids,
+            window_bp=wind_bp,
+        )
+        if not wind_expected or wind_expected == base_expected:
+            raise AssertionError("smr --smr-wind 12 expectation must be non-empty and differ from default window")
+
+        def check_wind_smr(cwd):
+            self.check_smr_general(oracle, wind_expected, "smr_wind_12kb", cwd)
+            _, rows = read_table(Path(cwd) / "result.smr")
+            for row in rows:
+                tag = f"smr_wind_12kb {row['probeID']}/{row['topSNP']}"
+                if int(row["ProbeChr"]) != 1 or int(row["topSNP_chr"]) != 1:
+                    raise AssertionError(f"{tag}: expected chromosome 1 rows")
+                if abs(int(row["topSNP_bp"]) - int(row["Probe_bp"])) > wind_bp:
+                    raise AssertionError(f"{tag}: topSNP outside +/-{wind_bp} bp of probe")
+
         extract_probe_smr = self.make_list("smr_extract_probes", ["PROBE1", "PROBE3", "UNKNOWN_PROBE"])
         exclude_probe_smr = self.make_list("smr_exclude_probes", ["PROBE2"])
         extract_exclude_probe = self.make_list("smr_extract_123", ["PROBE1", "PROBE2", "PROBE3"])
@@ -1356,6 +1416,7 @@ class FilterSuite:
 
         smr_cases = [
             ("remove_individuals", ["--remove", remove_list], check_remove_smr, (), ()),
+            ("keep_individuals", ["--keep", keep_individuals_list], check_keep_smr, (), ()),
             (
                 "extract_probe",
                 ["--extract-probe", extract_probe_smr],
@@ -1392,6 +1453,7 @@ class FilterSuite:
                 (),
             ),
             ("chr_1", ["--chr", "1"], lambda cwd: self.check_smr_general(oracle, base_expected, "smr chr1", cwd), (), ()),
+            ("wind_12kb", ["--chr", "1", "--smr-wind", "12"], check_wind_smr, (), ()),
             ("probe_and_snp_chr_1", ["--probe-chr", "1", "--snp-chr", "1"], lambda cwd: self.check_smr_general(oracle, base_expected, "smr chr1 pair", cwd), (), ()),
             (
                 "snp_single",
@@ -1726,6 +1788,7 @@ class FilterSuite:
         # --maf (atof) and --heidi-max-m (atoi) do not call FLAG_VALID_CK.
         flag_valid_ck_flags = [
             "--remove",
+            "--keep",
             "--extract-snp",
             "--exclude-snp",
             "--extract-probe",

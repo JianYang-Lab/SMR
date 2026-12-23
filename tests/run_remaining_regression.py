@@ -103,6 +103,9 @@ LEDGER_CASES_BY_FLAG = {
         ("set_list_explicit_snp_sets", "positive"),
         ("set_list_priority_over_gene_list_and_default_ld", "positive"),
     ],
+    "--set-wind": [
+        ("set_wind_10kb", "positive"),
+    ],
     "--mecs": [
         ("mecs_default_nmecs_diagnostics", "positive"),
         ("mecs_nmecs5_exact_correlated_meta", "positive"),
@@ -1255,6 +1258,135 @@ def run_suite(binary, reference, work_dir):
             "main_result",
         ],
         check_set_list_priority,
+    )
+
+    # ------------------------------------------------------------------
+    # 2b) --set-wind positive path on --smr-multi (top/ref-SNP window).
+    # ------------------------------------------------------------------
+    target_snp = "rs1006"
+    snp_bp_by_id = {row["id"]: row["bp"] for row in gen_esi}
+    target_bp = snp_bp_by_id[target_snp]
+    set_wind_kb = 10
+
+    def check_set_wind_10kb(cwd, binary):
+        base_multi = [
+            "--bfile",
+            bfile,
+            "--gwas-summary",
+            gen_gwas,
+            "--beqtl-summary",
+            gen_besd,
+            "--smr-multi",
+            "--ld-multi-snp",
+            "1",
+        ]
+        # Control run without --set-wind (default setWind=-9 keeps full cis-region).
+        suite.step(
+            binary,
+            [*base_multi, "--target-snp", target_snp, "--out", "cis_control"],
+            cwd,
+            "set_wind_cis_control",
+        )
+        _, win_rows = read_strict_table(cwd / "result.msmr", MSM_R_HEADER)
+        _, cis_rows = read_strict_table(cwd / "cis_control.msmr", MSM_R_HEADER)
+        win_probe_ids = {r["probeID"] for r in win_rows}
+        if not win_rows or win_probe_ids != {r["probeID"] for r in cis_rows}:
+            raise AssertionError(f"set-wind and control probe sets differ: {win_probe_ids}")
+        for r in win_rows:
+            if r["topSNP"] != target_snp or int(r["topSNP_bp"]) != target_bp:
+                raise AssertionError(
+                    f"{r['probeID']}: expected target SNP {target_snp} at {target_bp}, "
+                    f"got {r['topSNP']} at {r['topSNP_bp']}"
+                )
+
+        win_blocks = parse_snps4msmr(cwd / "result.snps4msmr.list")
+        cis_blocks = dict(parse_snps4msmr(cwd / "cis_control.snps4msmr.list"))
+        if len(dict(win_blocks)) != len(win_blocks) or set(dict(win_blocks)) != win_probe_ids:
+            raise AssertionError("set-wind .snps4msmr.list blocks do not match .msmr probes")
+
+        window_bp = set_wind_kb * 1000
+        lower_bp = max(0, target_bp - window_bp)
+        upper_bp = target_bp + window_bp
+        if lower_bp != target_bp - 10000 or upper_bp != target_bp + 10000:
+            raise AssertionError(f"Unexpected window bounds [{lower_bp}, {upper_bp}]")
+
+        win_map = dict(win_blocks)
+        if len(win_map) != len(win_blocks):
+            raise AssertionError("Duplicate probe blocks in set-wind output")
+        for pid, snps_win in win_blocks:
+            snps_cis = cis_blocks.get(pid, [])
+            if not snps_cis or not snps_win:
+                raise AssertionError(f"{pid}: empty window or cis SNP block")
+            outside = [
+                s
+                for s in snps_win
+                if not (lower_bp <= snp_bp_by_id[s] <= upper_bp)
+            ]
+            if outside:
+                raise AssertionError(f"{pid}: window SNPs outside [{lower_bp}, {upper_bp}]: {outside}")
+            if not set(snps_win).issubset(snps_cis):
+                raise AssertionError(f"{pid}: window SNPs {snps_win} not subset of cis SNPs {snps_cis}")
+            if len(snps_win) >= len(snps_cis):
+                raise AssertionError(
+                    f"{pid}: window block size {len(snps_win)} not strictly smaller "
+                    f"than full-cis baseline {len(snps_cis)}"
+                )
+
+        # The two 'Extracting SNPs...' diagnostics live in ssmr_heidi_func (lines 432-433),
+        # which is reached on the dual-BESD e2e --smr-multi route and passes a null outFileName
+        # (so no .snps4msmr.list there); plain --smr-multi (smr_multipleSNP_core) applies the
+        # same window filter into .snps4msmr.list without printing either message.
+        e2e_base = [
+            "--bfile",
+            bfile,
+            "--beqtl-summary",
+            gen_besd,
+            "--beqtl-summary",
+            gen_besd,
+            "--smr-multi",
+            "--ld-multi-snp",
+            "1",
+            "--outcome-wind",
+            "1000",
+            "--target-snp",
+            target_snp,
+        ]
+        win_msg = "Extracting SNPs in a specified window around top-SNP/ref-SNP...."
+        cis_msg = "Extracting SNPs in the cis-region...."
+        e2e_win = suite.step(
+            binary, [*e2e_base, "--set-wind", str(set_wind_kb), "--out", "e2e_win"], cwd, "set_wind_e2e_win"
+        )
+        e2e_win_text = e2e_win.stdout + "\n" + e2e_win.stderr
+        if win_msg not in e2e_win_text or cis_msg in e2e_win_text:
+            raise AssertionError("e2e --set-wind run missing specified-window message or printed cis message")
+        e2e_ctrl = suite.step(
+            binary, [*e2e_base, "--out", "e2e_ctrl"], cwd, "set_wind_e2e_ctrl"
+        )
+        e2e_ctrl_text = e2e_ctrl.stdout + "\n" + e2e_ctrl.stderr
+        if cis_msg not in e2e_ctrl_text or win_msg in e2e_ctrl_text:
+            raise AssertionError("e2e control run missing cis-region message or printed window message")
+
+    suite.positive(
+        "set_wind_10kb",
+        [
+            "--bfile",
+            bfile,
+            "--gwas-summary",
+            gen_gwas,
+            "--beqtl-summary",
+            gen_besd,
+            "--smr-multi",
+            "--ld-multi-snp",
+            "1",
+            "--set-wind",
+            "10",
+            "--target-snp",
+            target_snp,
+            "--out",
+            "result",
+        ],
+        check_set_wind_10kb,
+        stdout_has=("--set-wind 10 kb", f"--target-snp {target_snp}"),
     )
 
     # ------------------------------------------------------------------

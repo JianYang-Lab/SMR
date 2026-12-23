@@ -3,7 +3,7 @@
   "canonical_flag_count": 126,
   "top_level_route_count": 23,
   "notes": "Options follow src/SMR.hpp flgs order. routes has 24 leaf actions across 23 top-level C++ branches: lookup_flag (dispatch_order 13) splits into query_bld and query_besd. test_cases records scenarios where a flag appears and is intentionally not required to be complete. behavioral_cases records scenarios that assert the flag effect, each with an asserts description; behavioral_required lists the categories (or all) for which an empty behavioral_cases list fails the audit.",
-  "behavioral_required": [],
+  "behavioral_required": ["filter"],
   "routes": [
     {
       "id": "shown",
@@ -321,7 +321,11 @@
       "test_cases": [
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bfile_keep"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_keep_individuals", "asserts": "Every SMR topSNP/b/se row matches the oracle and Freq equals the allele frequency recomputed over only the first 32 kept FAM individuals."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_keep", "asserts": "--keep followed by another flag exits 1 with 'Please verify the flag --keep!'."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_keep_missing_file", "asserts": "A nonexistent --keep list file exits 1 with 'Error: can not open the file'."}
+      ]
     },
     {
       "flag": "--remove",
@@ -335,7 +339,11 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "make_bld_remove_exclude_maf"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_remove"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "make_bld_remove_individuals", "asserts": "BLD header sample count equals the retained 57 of 64 individuals, exact .esi IDs, Freq and LD R recomputed over the kept individuals."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_remove_individuals", "asserts": "Every SMR Freq equals the frequency recomputed over the non-removed individuals instead of all 64 samples."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_remove", "asserts": "--remove without a value exits 1 with 'Please verify the flag --remove!'."}
+      ]
     },
     {
       "flag": "--extract-snp",
@@ -368,7 +376,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_extract_snp_empty_selection"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_extract_snp"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_extract_snp", "asserts": "Exact (Probe, SNP) pairs for the four listed SNPs across all probes with exact values; removing the flag restores all 17 SNPs."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_priority_extract_snp_over_snp", "asserts": "--extract-snp overrides --snp and --from/--to-snp with the mutual-exclusion warning and top SNPs restricted to the list."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_extract_snp_empty_selection", "asserts": "A list with only unknown SNPs exits 1 with 'Error: No SNP is retained for analysis.'."}
+      ]
     },
     {
       "flag": "--exclude-snp",
@@ -401,7 +413,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_exclude_all_snps_empty"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_exclude_snp"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_extract_then_exclude", "asserts": "BLD query anchors drop the excluded SNP with exact LD pair IDs and R values."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_exclude_snp", "asserts": "Excluded baseline top SNPs are replaced by oracle-recomputed top SNPs and b/se values."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_exclude_all_snps_empty", "asserts": "Excluding every SNP exits 1 with 'Error: no SNP included.'."}
+      ]
     },
     {
       "flag": "--extract-probe",
@@ -430,7 +446,11 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_extract_probe_and_genes_intersect"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_extract_probe"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_extract_probe", "asserts": "Exact pairs restricted to the listed probes across all SNPs with exact values."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_extract_probe", "asserts": "SMR output probe set is exactly the listed probes with baseline-identical rows."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_extract_probe", "asserts": "--extract-probe without a value exits 1 with 'Please verify the flag --extract-probe!'."}
+      ]
     },
     {
       "flag": "--extract-outcome-probe",
@@ -441,7 +461,9 @@
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_outcome_probe"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_outcome_probe", "asserts": "Outcome IDs are exactly the listed probes and pair set/statistics match the oracle restricted to them."}
+      ]
     },
     {
       "flag": "--extract-exposure-probe",
@@ -452,7 +474,9 @@
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_exposure_probe"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_exposure_probe", "asserts": "Exposure IDs are exactly the listed probes and pair set/statistics match the oracle restricted to them."}
+      ]
     },
     {
       "flag": "--exclude-probe",
@@ -479,7 +503,11 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_sparse_exclude_probe_noop_contract"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_exclude_probe"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_exclude_probe", "asserts": "Excluded probe is absent from the exact SMR probe set and retained rows are baseline-identical."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_extract_and_exclude_probe", "asserts": "Extract and exclude compose to the exact remaining probe set."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_exclude_probe", "asserts": "--exclude-probe without a value exits 1 with 'Please verify the flag --exclude-probe!'."}
+      ]
     },
     {
       "flag": "--exclude-outcome-probe",
@@ -490,7 +518,9 @@
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_outcome_probe"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_outcome_probe", "asserts": "Excluded outcomes are absent and pair set/statistics match the oracle without them."}
+      ]
     },
     {
       "flag": "--exclude-exposure-probe",
@@ -501,7 +531,9 @@
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_exposure_probe"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_exposure_probe", "asserts": "Excluded exposures are absent and pair set/statistics match the oracle without them."}
+      ]
     },
     {
       "flag": "--eqtl-summary",
@@ -728,7 +760,11 @@
         {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_slct_nonuni_selected"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows", "asserts": "--cis-wind 100 selects model-exact BESD cells and payload, echoes cis-window 100Kb, and places the boundary SNPs accordingly."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_cis_wind_changes_null_pool", "asserts": "--cis-wind 15 changes the MeCS null pool and .nmecs5.probe.list and echoes '--cis-wind 15 Kb'."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "cis_wind_zero", "asserts": "--cis-wind 0 exits 1 with 'Error: --cis-wind should be over 0.' and no output files."}
+      ]
     },
     {
       "flag": "--peqtl-trans",
@@ -959,7 +995,11 @@
         {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_slct_with_trans_thresholds"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows", "asserts": "--trans-wind 20 selects model-exact trans cells with the trans-region SNP inclusions and exclusions."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_trans_wind_zero_accepted", "asserts": "--trans-wind 0 is accepted, echoes '--trans-wind 0 Kb' and leaves cis SMR artifacts byte-identical."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "trans_wind_negative", "asserts": "--trans-wind -1 exits 1 with 'Error: --trans-wind should be over 0.' and no files."}
+      ]
     },
     {
       "flag": "--plot",
@@ -1117,7 +1157,11 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_genes_over_gene_without_warning"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_genes"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_genes_alias_and_direct", "asserts": "Gene list including a semicolon alias selects the exact probes across all SNPs with exact values."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_genes", "asserts": "SMR output is restricted to the exact probe IDs of the listed genes with baseline-identical rows."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_genes", "asserts": "--genes without a value exits 1 with 'Please verify the flag --genes!'."}
+      ]
     },
     {
       "flag": "--smr-wind",
@@ -1146,7 +1190,11 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_wind_negative"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_wind_negative_trans"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_wind_12kb", "asserts": "--chr 1 --smr-wind 12 restricts probes/top SNPs to the oracle's chr-1 SNPs within +/-12kb of each probe, unlike the default window."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_wind_negative", "asserts": "--smr-wind -1 on the cis branch exits 1 with 'Error: --smr-wind should be over 0.'."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_wind_negative_trans", "asserts": "With --trans, --smr-wind -1 selects the trans branch and fails with the same diagnostic."}
+      ]
     },
     {
       "flag": "--smr-file",
@@ -1232,7 +1280,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_chr_1_snp_chr_4_disjoint_no_data"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_chr"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_chr_1", "asserts": "--chr 1 filters both probes and SNPs to chromosome 1 with exact pairs and values."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_chr_X", "asserts": "--chr X maps to chromosome 23 and selects its exact probes and SNPs."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_chr_4", "asserts": "BLD query --chr 4 restricts anchors to chromosome 4 with exact LD pairs and R values."}
+      ]
     },
     {
       "flag": "--probe-chr",
@@ -1258,7 +1310,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_kb_missing_to"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_probe_chr"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_probe_chr_2", "asserts": "--probe-chr 2 filters only probes to chromosome 2 with exact pairs and values."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_probe_kb_inclusive", "asserts": "--probe-chr supplies the chromosome for inclusive probe-kb bounds."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_kb_missing_to", "asserts": "Missing --to-probe-kb after --probe-chr exits 1 with the probe BP diagnostic."}
+      ]
     },
     {
       "flag": "--snp-chr",
@@ -1288,7 +1344,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_chr_1_snp_chr_4_disjoint_no_data"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_snp_chr"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_snp_chr_2", "asserts": "--snp-chr 2 filters only SNPs to chromosome 2 with exact pairs and values."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_extract_snp_with_snp_chr", "asserts": "--snp-chr intersects the extract list down to the exact chromosome-1 SNPs."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_snp_chr_4_disjoint_from_probe_chr_no_data", "asserts": "A disjoint SNP chromosome leaves no candidates and exits 99 with the no-data diagnostic."}
+      ]
     },
     {
       "flag": "--snp",
@@ -1319,7 +1379,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_snp_not_found"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_snp"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_snp_single", "asserts": "--snp restricts query output to the exact single SNP across all probes."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_snp_single", "asserts": "SMR candidates are restricted to the named SNP and every row's topSNP is that SNP."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_not_found", "asserts": "An unknown SNP name exits 1 with the 'Can't find the SNP' diagnostic."}
+      ]
     },
     {
       "flag": "--from-snp",
@@ -1350,7 +1414,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_from_snp_missing_to"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_from_snp"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_from_to_snp_inclusive", "asserts": "Inclusive SNP range endpoints select the exact SNP set across all probes."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_from_to_snp_inclusive", "asserts": "BLD query anchors are the exact inclusive range with exact LD pairs and R values."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_from_snp_missing_to", "asserts": "--from-snp without --to-snp exits 1 asking for --to-snp."}
+      ]
     },
     {
       "flag": "--to-snp",
@@ -1379,7 +1447,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_cross_chr_from_to"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_to_snp"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_from_to_snp_inclusive", "asserts": "--to-snp bounds the inclusive range; omitting it triggers the missing-partner error."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_cross_chr_from_to", "asserts": "Cross-chromosome BLD range exits 1 with the same-chromosome diagnostic."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_range_cross_chr", "asserts": "Cross-chromosome query range exits 1 with the same-chromosome diagnostic."}
+      ]
     },
     {
       "flag": "--probe",
@@ -1403,7 +1475,11 @@
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_swapped"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse", "asserts": "Plot file name, $probe header target and plotted probe window follow the --probe value."},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base", "asserts": "plot_triple writes the target-named plot with $eprobe header equal to the --probe value."},
+        {"ctest": "regression.analysis_workflows", "kind": "negative", "scenario": "missing_probe", "asserts": "Removing --probe from a plot run exits 1 with the 'please input probe to plot' diagnostic."}
+      ]
     },
     {
       "flag": "--from-probe",
@@ -1430,7 +1506,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_from_probe_missing_to"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_from_probe"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_from_to_probe_inclusive", "asserts": "Inclusive probe range selects the exact probe set across all SNPs."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_priority_from_probe_over_kb_gene", "asserts": "Probe-name range overrides kb and gene selectors with the mutual-exclusion warning."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_from_probe_missing_to", "asserts": "--from-probe without --to-probe exits 1 asking for --to-probe."}
+      ]
     },
     {
       "flag": "--to-probe",
@@ -1454,7 +1534,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_range_cross_chr"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_to_probe"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_from_to_probe_inclusive", "asserts": "--to-probe sets the inclusive upper bound; omitting it triggers the missing-partner error."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_from_to_probe_reversed_swaps", "asserts": "Reversed bounds swap and select the same exact probe set."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_range_cross_chr", "asserts": "Cross-chromosome probe range exits 1 with the same-chromosome diagnostic."}
+      ]
     },
     {
       "flag": "--snp-wind",
@@ -1483,7 +1567,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_wind_center_not_found"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_sparse_neg_snp_wind_missing_snp"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_snp_wind_bare", "asserts": "Bare --snp-wind echoes '--snp-wind 50 Kb' and matches the explicit 50Kb artifacts byte for byte."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_wind_center_not_found", "asserts": "A missing window centre SNP exits 1 with the window-branch diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "bare_snp_wind_without_snp", "asserts": "Bare --snp-wind without --snp exits 1 asking for --snp and writes no files."}
+      ]
     },
     {
       "flag": "--probe-wind",
@@ -1512,7 +1600,11 @@
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_sample_overlap"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse", "asserts": "Plotted probe and gene sets are exactly those inside the --probe-wind window."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_probe_wind_bare", "asserts": "Bare --probe-wind echoes '--probe-wind 1000 Kb' and matches the explicit 1000Kb artifacts."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "bare_probe_wind_without_probe", "asserts": "Bare --probe-wind without --probe exits 1 asking for --probe and writes no files."}
+      ]
     },
     {
       "flag": "--gene",
@@ -1538,7 +1630,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_gene_alias_not_exact_match"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_gene"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_gene_exact_semicolon_gene_field", "asserts": "--gene matches the whole semicolon gene field exactly, selecting the exact probe."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_gene", "asserts": "SMR output is restricted to the exact probe of the named gene."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_gene_alias_not_exact_match", "asserts": "An alias alone retains no probe and exits 1 with 'Error: No probe is retained for analysis.'."}
+      ]
     },
     {
       "flag": "--from-snp-kb",
@@ -1571,7 +1667,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_from_snp_kb_missing_chr"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_negative_kb_from_snp_kb"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_snp_kb_inclusive", "asserts": "Inclusive kb bounds select the exact SNP set with the out-of-range SNPs excluded."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_from_to_snp_kb", "asserts": "BLD query anchors are the exact inclusive kb range."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_kb_missing_chr", "asserts": "kb bounds without a chromosome exit 1 asking for --snp-chr or --chr."}
+      ]
     },
     {
       "flag": "--to-snp-kb",
@@ -1601,7 +1701,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_from_kb_snp_chr_ignored_missing_chr"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_negative_kb_to_snp_kb"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_snp_kb_inclusive", "asserts": "--to-snp-kb bounds the SNP set; omitting it fails with the SNP BP negative diagnostic."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_from_to_snp_kb", "asserts": "BLD query upper kb bound selects the exact anchors; omitting it fails validation."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "to_snp_kb_negative", "asserts": "--to-snp-kb -1 exits 1 with 'Error: --to-snp-kb should be over 0.' and no files."}
+      ]
     },
     {
       "flag": "--from-probe-kb",
@@ -1630,7 +1734,11 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_chr_with_probe_kb"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_negative_kb_from_probe_kb"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_probe_kb_inclusive", "asserts": "Inclusive probe kb bounds select the exact probe set."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_priority_probe_kb_over_gene", "asserts": "kb bounds override --gene with the mutual-exclusion warning and exact probe set."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_kb_missing_chr", "asserts": "kb bounds without a chromosome exit 1 asking for --probe-chr or --chr."}
+      ]
     },
     {
       "flag": "--to-probe-kb",
@@ -1657,7 +1765,11 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_chr_with_probe_kb"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_negative_kb_to_probe_kb"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_probe_kb_inclusive", "asserts": "--to-probe-kb bounds the probe set; omitting it fails with the probe BP negative diagnostic."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_chr_with_probe_kb", "asserts": "With --chr the kb bounds select exact probes and chromosome-1 SNPs."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "to_probe_kb_negative", "asserts": "--to-probe-kb -1 exits 1 with 'Error: --to-probe-kb should be over 0.' and no files."}
+      ]
     },
     {
       "flag": "--extract-single-exposure-probe",
@@ -1668,7 +1780,9 @@
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_single_exposure_probe"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_single_exposure_probe", "asserts": "Exposure set is exactly the single named probe with oracle pair set and statistics."}
+      ]
     },
     {
       "flag": "--extract-single-outcome-probe",
@@ -1679,7 +1793,9 @@
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_single_outcome_probe"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_single_outcome_probe", "asserts": "Outcome set is exactly the single named probe with oracle pair set and statistics."}
+      ]
     },
     {
       "flag": "--exclude-single-exposure-probe",
@@ -1690,7 +1806,9 @@
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_single_exposure_probe"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_single_exposure_probe", "asserts": "The single named exposure is absent from the oracle pair set and statistics."}
+      ]
     },
     {
       "flag": "--exclude-single-outcome-probe",
@@ -1701,7 +1819,9 @@
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_single_outcome_probe"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_single_outcome_probe", "asserts": "The single named outcome is absent from the oracle pair set and statistics."}
+      ]
     },
     {
       "flag": "--gene-list",
@@ -1713,7 +1833,11 @@
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse", "asserts": "$Gene rows equal the annotation intervals inside the plot window and probe rows carry annotation coordinates."},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base", "asserts": "$Gene section equals the annotations inside the plot window."},
+        {"ctest": "regression.analysis_workflows", "kind": "negative", "scenario": "missing_gene_list", "asserts": "Removing --gene-list exits 1 with the 'please input gene annotation' diagnostic."}
+      ]
     },
     {
       "flag": "--set-list",
@@ -1725,7 +1849,10 @@
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "set_list_explicit_snp_sets"},
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "set_list_priority_over_gene_list_and_default_ld"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "set_list_explicit_snp_sets", "asserts": "Exact probe order, .snps4msmr.list blocks in set order, set-specific top SNPs and b/SMR values."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "set_list_priority_over_gene_list_and_default_ld", "asserts": "--set-list wins over --gene-list and default LD with byte-identical outputs in the sub-runs."}
+      ]
     },
     {
       "flag": "--set-wind",
@@ -1737,7 +1864,11 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "set_wind_negative"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "set_wind_zero"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "set_wind_10kb", "asserts": "--set-wind 10 restricts .snps4msmr.list blocks to SNPs within +/-10kb of the target SNP (strict subsets of the full-cis control) and switches the e2e multi route to the specified-window message."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "set_wind_zero", "asserts": "--set-wind 0 exits 1 with 'Error: --set-wind should be over 0.' and no files."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "set_wind_negative", "asserts": "--set-wind -1 exits 1 with the same diagnostic."}
+      ]
     },
     {
       "flag": "--smr-multi",
@@ -1853,7 +1984,11 @@
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "qc_mad_unimplemented"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "qc_bad_method"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "qc_z4_dense", "asserts": "QC method 1 writes exact surviving cells, .qc.summary rmnum values and .outlier rows."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "qc_method0", "asserts": "QC method 0 cuts the lowest-estn SNPs with a different exact outlier set."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "qc_mad_unimplemented", "asserts": "--beqtl-qc 2 exits 1 with 'MAD method is comming soon.'."}
+      ]
     },
     {
       "flag": "--z-thresh",
@@ -1868,7 +2003,11 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "qc_z3_explicit"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "z_thresh_negative"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "qc_z50", "asserts": "z-thresh 50 removes exactly two fewer outliers than z-thresh 4 and retains them in the BESD."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "qc_z4_dense", "asserts": "z-thresh 4 drives the |z| cutoff with exact surviving cells and outlier rows."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "z_thresh_negative", "asserts": "--z-thresh -1 exits 1 with 'Error: --z-thresh should be positive.'."}
+      ]
     },
     {
       "flag": "--heidi-mtd",
@@ -1958,7 +2097,10 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "extract_cis"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "tech_plus_cis"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "extract_cis", "asserts": "Only cis cells remain with exact keys and values and empty trans/other summary fields."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "tech_plus_cis", "asserts": "Combined with --rm-technical the cell set is still the cis-only model."}
+      ]
     },
     {
       "flag": "--rm-technical",
@@ -1972,7 +2114,11 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "tech_plus_cis"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "rm_technical_missing_region_file"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "tech_on", "asserts": "Technical cis cells move from the BESD to .technical_eQTL.txt with exact rows and values."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "tech_plus_cis", "asserts": "With --extract-cis no technical probe pairs remain in the BESD."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "rm_technical_missing_region_file", "asserts": "A missing region file exits 1 with 'open failed.'."}
+      ]
     },
     {
       "flag": "--p-technical",
@@ -2179,7 +2325,9 @@
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_cis_to_all"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_cis_to_all", "asserts": "Every outcome pairs with all exposures, a strict superset of the baseline pairs, matching the cis2all oracle."}
+      ]
     },
     {
       "flag": "--mecs",
@@ -2233,7 +2381,9 @@
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_sample_overlap"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap", "asserts": "Estimated overlap theta adjusts se_SMR/p_SMR against the theta oracle while b_SMR and the pair set are unchanged."}
+      ]
     },
     {
       "flag": "--ld-multi-snp",
@@ -2260,7 +2410,11 @@
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_target_snp_probe"},
         {"ctest": "regression.e2e", "kind": "negative", "scenario": "plot_triple_extract_target_snp_probe_rejected"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_target_snp_probe", "asserts": "Every row's topSNP is the forced target SNP for the listed probes with oracle pair set and values."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_target_snp_conflicts_extract_target_snp_probe", "asserts": "Combining with --target-snp exits 1 with the conflict diagnostic."},
+        {"ctest": "regression.e2e", "kind": "negative", "scenario": "plot_triple_extract_target_snp_probe_rejected", "asserts": "On plot_triple the flag exits 1 with the not-applicable diagnostic and no files."}
+      ]
     },
     {
       "flag": "--extract-snp-probe",
@@ -2272,7 +2426,10 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_extract_target_snp_probe_conflicts_extract_snp_probe"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_snp_probe"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_snp_probe", "asserts": "Exposures are restricted to the listed probes and top SNPs follow the snp_map oracle instead of being forced."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_extract_target_snp_probe_conflicts_extract_snp_probe", "asserts": "Combining with --extract-target-snp-probe exits 1 with the conflict diagnostic."}
+      ]
     },
     {
       "flag": "--disable-freq-ck",
@@ -2284,7 +2441,10 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "freq_qc_disable_freq_ck_main_branch"},
         {"ctest": "regression.filters", "kind": "positive", "scenario": "freq_qc_disable_freq_ck_heidi_off_branch"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "freq_qc_disable_freq_ck_main_branch", "asserts": "Frequency QC is skipped so the run exits 0 with baseline rows and no .snp_failed_freq_ck.list."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "freq_qc_disable_freq_ck_heidi_off_branch", "asserts": "With --heidi-off the run still exits 0 and covers every probe without the failed list."}
+      ]
     },
     {
       "flag": "--diff-freq",
@@ -2300,7 +2460,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_2_diff_freq"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_3_diff_freq"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "freq_qc_diff_freq_0_05_catches_small_shift", "asserts": "Threshold 0.05 catches exactly the two shifted SNPs in the failed list and oracle SMR rows."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_diff_freq_below", "asserts": "--diff-freq -0.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_diff_freq_above", "asserts": "--diff-freq 1.01 exits 1 with the same range diagnostic."}
+      ]
     },
     {
       "flag": "--diff-freq-prop",
@@ -2317,7 +2481,11 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_4_diff_freq_prop"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_5_diff_freq_prop"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "freq_qc_diff_freq_prop_exact_equality_boundary", "asserts": "At the exact proportion boundary the run exits 0 and excludes exactly the failing SNPs."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "freq_qc_explicit_prop_abort_below_exact_boundary", "asserts": "Below the boundary the run aborts with the configured percentage in the diagnostic and writes the failed list."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_diff_freq_prop_below", "asserts": "--diff-freq-prop -0.01 exits 1 with the 0..1 range diagnostic."}
+      ]
     },
     {
       "flag": "--r",
@@ -2407,7 +2575,11 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_snp_rm_context_noop_contract"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_snp_rm"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_snp_rm", "asserts": "BLD query drops the named SNP anchor with exact LD pairs and R values."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_snp_rm_and_exclude_snp_compose", "asserts": "Composed with extract/exclude the anchor set is exactly the remaining SNP."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_snp_rm", "asserts": "--snp-rm without a value exits 1 with 'Please verify the flag --snp-rm!'."}
+      ]
     },
     {
       "flag": "--qtltools-nominal-format",
@@ -2468,7 +2640,11 @@
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_outcome_wind_1"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_outcome_wind_40"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "outcome_wind_negative", "asserts": "--outcome-wind -1 exits 1 with 'Error: --outcome-wind should be over 0.'."},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_outcome_wind_1", "asserts": "1kb window pairs only diagonal outcome-exposure pairs with oracle statistics."},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_outcome_wind_40", "asserts": "40kb window gives an intermediate exact pair set and statistics."}
+      ]
     },
     {
       "flag": "--enable-gwas-comments",

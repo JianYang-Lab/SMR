@@ -312,6 +312,13 @@ void lookup(char* outFileName, char* eqtlFileName, char* snplstName, char* probl
   std::vector<float> out_beta;
   std::vector<float> out_se;
   std::vector<double> out_pval;
+  // pchisq(z^2, 1) is the upper-tail survival function and decreases monotonically with z^2,
+  // so pxz <= plookup requires z^2 >= chi_val(1, plookup). chi_val is a numerical inverse whose
+  // stepping stops at walk < 1e-8 (so it can slightly undershoot or overshoot the exact critical
+  // value). Scaling it by 0.999 for plookup < 1.0 puts the cutoff safely below the true threshold:
+  // cells below the cutoff have pxz > plookup, while borderline cells at or above it still take
+  // the original pchisq path. For plookup >= 1.0 nothing can be filtered out (cutoff = 0.0).
+  const double zsq_cutoff = (plookup < 1.0) ? chi_val(1.0, plookup) * 0.999 : 0.0;
   if (eqtlinfo._valNum == 0) {
     for (std::uint32_t i = 0; i < eqtlinfo._probNum; i++) {
       std::string rstarget = "";
@@ -334,6 +341,8 @@ void lookup(char* outFileName, char* eqtlFileName, char* snplstName, char* probl
             pxz = 1.0;
           } else {
             zsxz = beta / se;
+            // NaN zsxz*zsxz makes this comparison false, preserving the original NaN path.
+            if (zsxz * zsxz < zsq_cutoff) continue;
             pxz = pchisq(zsxz * zsxz, 1);
             if (pxz == 0.0) {
               printf("WARNING: p-value of 0 found in the query format and changed to min double value %e.\n",
@@ -380,6 +389,8 @@ void lookup(char* outFileName, char* eqtlFileName, char* snplstName, char* probl
             pxz = 1.0;
           } else {
             zsxz = beta / se;
+            // NaN zsxz*zsxz makes this comparison false, preserving the original NaN path.
+            if (zsxz * zsxz < zsq_cutoff) continue;
             pxz = pchisq(zsxz * zsxz, 1);
             if (pxz == 0.0) {
               printf("WARNING: p-value of 0 found in the query format and changed to min double value %e.\n",

@@ -77,6 +77,15 @@ function(smr_configure_mkl out_var)
                 message(STATUS "MKL search hints: ${smr_mkl_hints}")
             endif()
 
+            # MKLConfig.cmake treats a defined MKL_ROOT as the installation
+            # root and fails on an empty one. SMR declares MKL_ROOT as an
+            # optional cache entry, so remove it when it was left empty and
+            # let MKLConfig.cmake derive it from MKLROOT or from its own
+            # location.
+            if(DEFINED MKL_ROOT AND "${MKL_ROOT}" STREQUAL "")
+                unset(MKL_ROOT CACHE)
+            endif()
+
             find_package(MKL CONFIG QUIET HINTS ${smr_mkl_hints})
             if(TARGET MKL::MKL)
                 set(smr_use_mkl TRUE)

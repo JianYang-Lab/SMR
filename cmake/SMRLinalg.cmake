@@ -1,7 +1,7 @@
 # Resolve the gcta::linalg package for SMR.
 #
 # SMR links GCTA's linear algebra operator library from the package that
-# GCTA's scripts/linux/package_linalg.sh produces instead of building it from
+# GCTA's scripts/package_linalg.sh produces instead of building it from
 # a GCTA source checkout. The package carries the Eigen definitions, the
 # target architecture flag and the math library through gcta::math_abi, so
 # every SMR translation unit compiles against the same interface as the
@@ -25,7 +25,7 @@ function(smr_configure_gcta_linalg blas_ok)
     endif()
     if(NOT _smr_linalg_dir)
         message(FATAL_ERROR
-            "GCTA_LINALG_DIR is not set. Build the gcta::linalg package with scripts/linux/package_linalg.sh in "
+            "GCTA_LINALG_DIR is not set. Build the gcta::linalg package with scripts/package_linalg.sh in "
             "the GCTA checkout, extract gcta_linalg-<os>-<arch>.tar.gz and configure with "
             "-DGCTA_LINALG_DIR=<the extracted directory>.")
     endif()

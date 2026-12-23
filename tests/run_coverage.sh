@@ -16,7 +16,7 @@ if ! command -v gcovr >/dev/null 2>&1; then
 fi
 
 if [[ -z "${GCTA_LINALG_DIR:-}" ]]; then
-    echo "GCTA_LINALG_DIR must name the extracted gcta_linalg package (GCTA's scripts/linux/package_linalg.sh)" >&2
+    echo "GCTA_LINALG_DIR must name the extracted gcta_linalg package (GCTA's scripts/package_linalg.sh)" >&2
     exit 1
 fi
 

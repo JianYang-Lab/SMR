@@ -4,7 +4,7 @@ The SMR software tool was originally developed to implement the SMR & HEIDI meth
 
 ## Requirements
 
-A C++17 compiler, CMake ≥ 3.18, OpenMP, and Python 3 (for running tests; Python standard library only). SMR links the linear algebra library of [GCTA](https://github.com/jianyangqt/gcta) from its `gcta_linalg` CMake package: in a GCTA checkout run `scripts/linux/package_linalg.sh`, extract `gcta_linalg-linux-<arch>.tar.gz` and point `GCTA_LINALG_DIR` at the extracted directory. The package is built for Linux only. Dependencies (Eigen, zlib, fmt, spdlog, and optionally mimalloc) are fetched automatically by CMake via CPM — no manual library installation is needed.
+A C++17 compiler, CMake ≥ 3.18, OpenMP, and Python 3 (for running tests; Python standard library only). SMR links the linear algebra library of [GCTA](https://github.com/jianyangqt/gcta) from its `gcta_linalg` CMake package: in a GCTA checkout run `scripts/package_linalg.sh`, extract `gcta_linalg-<os>-<arch>.tar.gz` and point `GCTA_LINALG_DIR` at the extracted directory. A Linux package carries the `mkl` and `eigen` trees, a macOS package the `eigen` tree. Dependencies (Eigen, zlib, fmt, spdlog, and optionally mimalloc) are fetched automatically by CMake via CPM — no manual library installation is needed.
 
 ## Installation
 
@@ -52,7 +52,7 @@ Useful CMake options:
 All helper scripts accept `-f`/`--fresh` (fresh CMake configure) and `-g`/`--generate` (force CMake configure), plus environment variable overrides:
 
 - `scripts/local/build.sh` (Linux/macOS): defaults to `BUILD_TYPE=RelWithDebInfo`, `SMR_BLAS_BACKEND=mkl`, Ninja generator, build dir `build/<BUILD_TYPE>`; on macOS sets `OpenMP_ROOT=/opt/homebrew/opt/libomp`. `MKL_DIR` and `GCTA_LINALG_DIR` come from the environment. Example: `SMR_BLAS_BACKEND=openblas ./scripts/local/build.sh -f -g`.
-- `scripts/macos/build.sh` (macOS): defaults to `BUILD_TYPE=Release`, `SMR_BLAS_BACKEND=none` (`none|openblas` recommended on macOS), `OpenMP_ROOT=/opt/homebrew/opt/libomp`, build dir `build/<BUILD_TYPE>`. Pass `-p`/`--package` to bundle non-system dylibs with `dylibbundler` and create `smr-<version>-macOS-<arch>.zip` (requires `dylibbundler` and `zip`).
+- `scripts/macos/build.sh` (macOS): defaults to `BUILD_TYPE=Release`, `SMR_BLAS_BACKEND=none` (`none|openblas` recommended on macOS), `OpenMP_ROOT=/opt/homebrew/opt/libomp`, build dir `build/<BUILD_TYPE>`; `GCTA_LINALG_DIR` comes from the environment and selects the `eigen` tree of the macOS package. Pass `-p`/`--package` to bundle non-system dylibs with `dylibbundler` and create `smr-<version>-macOS-<arch>.zip` (requires `dylibbundler` and `zip`).
 - `scripts/hpc/build.sh` (HPC clusters): loads `gcc/11.2.0 cmake intelmkl` modules, defaults to `BUILD_TYPE=Release` and `SMR_BLAS_BACKEND=mkl` with `cmake/hpc-toolchain.cmake`; pass `-i`/`--install` to install and build an AppImage (requires `LINUX_DEPLOY_BIN`, `APP_IMAGE_TOOL_BIN`, and `APP_IMAGE_RUNTIME_FILE`).
 
 ## Testing

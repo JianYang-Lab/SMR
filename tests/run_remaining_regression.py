@@ -136,6 +136,24 @@ LEDGER_CASES_BY_FLAG = {
         ("opt_selection_without_heidi_off", "positive"),
         ("opt_selection_peqtl_candidate_filter", "positive"),
     ],
+    "--ld-upper-limit": [
+        ("ld_upper_limit_r2_pruning", "positive"),
+    ],
+    "--ld-lower-limit": [
+        ("ld_lower_limit_r2_pruning", "positive"),
+    ],
+    "--peqtl-heidi": [
+        ("peqtl_heidi_loose_increases_nsnp", "positive"),
+    ],
+    "--max_num_ld": [
+        ("max_num_ld_cap_500_vs_1000", "positive"),
+    ],
+    "--heidi-skip-thresh": [
+        ("heidi_skip_thresh_plain_smr", "positive"),
+    ],
+    "--heidi-mtd": [
+        ("heidi_mtd0_smr_skip_message", "positive"),
+    ],
 }
 
 REQUIRED_FLAGS = set(LEDGER_CASES_BY_FLAG)
@@ -229,6 +247,165 @@ def parse_snps4msmr(path):
             raise AssertionError(f"{path}: empty SNP block for {probe}")
         blocks.append((probe, snps))
     return blocks
+
+
+def clean_smr_outputs(prefix):
+    for suffix in (".smr", ".snp_failed_freq_ck.list"):
+        path = Path(str(prefix) + suffix)
+        if path.exists():
+            path.unlink()
+
+
+def read_gwas_se_valid_snps(gwas_path):
+    snps = set()
+    with open(gwas_path, "r", encoding="utf-8") as handle:
+        header = handle.readline().split()
+        snp_col = header.index("SNP")
+        se_col = header.index("se")
+        for line in handle:
+            if not line.strip():
+                continue
+            fields = line.split()
+            if float(fields[se_col]) + 9.0 > 1e-6:
+                snps.add(fields[snp_col])
+    return snps
+
+
+def make_dosage_pair_r(dosages):
+    """Cached Pearson correlation of mean-imputed A1 dosage columns."""
+    n_ind = len(dosages[0])
+    columns = []
+    for row in dosages:
+        called = [float(g) for g in row if g is not None]
+        mean = sum(called) / len(called)
+        columns.append([(float(g) if g is not None else mean) for g in row])
+    cache = {}
+
+    def pair_r(i, j):
+        if i == j:
+            return 1.0
+        key = (i, j) if i < j else (j, i)
+        if key not in cache:
+            ci, cj = columns[key[0]], columns[key[1]]
+            mi = sum(ci) / n_ind
+            mj = sum(cj) / n_ind
+            num = 0.0
+            vi = 0.0
+            vj = 0.0
+            for a, b in zip(ci, cj):
+                da, db = a - mi, b - mj
+                num += da * db
+                vi += da * da
+                vj += db * db
+            cache[key] = num / math.sqrt(vi * vj)
+        return cache[key]
+
+    return pair_r
+
+
+def rm_cor_sbat_remove_set(r_mat, cutoff):
+    """Port of SMR's rm_cor_sbat greedy most-connected-node removal."""
+    m = len(r_mat)
+    edges = []
+    degree = {}
+    for i in range(1, m):
+        for j in range(i):
+            if abs(r_mat[i][j]) > cutoff:
+                edges.append((j, i))
+    for a, b in edges:
+        degree[a] = degree.get(a, 0) + 1
+        degree[b] = degree.get(b, 0) + 1
+    removed = set()
+    for a, b in edges:
+        removed.add(a if degree[a] >= degree[b] else b)
+    return removed
+
+
+def heidi_new_survivor_counts(
+    besd_data,
+    esi,
+    epi,
+    gwas_snps,
+    snp_row_by_id,
+    pair_r,
+    p_hetero,
+    ld_top,
+    ld_min,
+    cis_wind_kb=2000,
+    m_hetero=3,
+    max_num_ld=500,
+    opt_hetero=20,
+):
+    """Independent heidi_test_new (--bfile) survivor count per probe.
+
+    Returns nsnp_HEIDI-equivalent survivor counts (None when HEIDI returns NA).
+    Also includes the pre-LD z-passing count per probe for cap checks.
+    """
+    thresh = qchisq_upper_tail_1df(p_hetero)
+    counts = {}
+    z_pass_counts = {}
+    for pi, probe in enumerate(epi):
+        probe_bp = probe["bp"]
+        probe_chr = probe["chr"]
+        cand_rows = []
+        zmap = []
+        for si, snp in enumerate(esi):
+            if (pi, si) not in besd_data["cells"]:
+                continue
+            if snp["chr"] != probe_chr or abs(snp["bp"] - probe_bp) > cis_wind_kb * 1000:
+                continue
+            beta, se = besd_data["cells"][pi, si]
+            if abs(se + 9.0) <= 1e-6 or snp["id"] not in gwas_snps:
+                continue
+            cand_rows.append(si)
+            zmap.append(beta / se)
+
+        sn_ids = [i for i in range(len(zmap)) if zmap[i] * zmap[i] - thresh > 1e-6]
+        z_pass_counts[probe["id"]] = len(sn_ids)
+        if len(sn_ids) < m_hetero:
+            counts[probe["id"]] = None
+            continue
+        if len(sn_ids) > max_num_ld:
+            sn_ids = sorted(sn_ids, key=lambda i: (-abs(zmap[i]), i))[:max_num_ld]
+            sn_ids = sorted(sn_ids)
+
+        sub_z = [zmap[i] for i in sn_ids]
+        maxid_h = smr_max_abs_index(sub_z)
+        top_gi = snp_row_by_id[esi[cand_rows[sn_ids[maxid_h]]]["id"]]
+
+        if abs(ld_top - 1.0) > 1e-6 or ld_min > 0:
+            kept = []
+            for loc, orig in enumerate(sn_ids):
+                if loc == maxid_h:
+                    kept.append(orig)
+                    continue
+                gi = snp_row_by_id[esi[cand_rows[orig]]["id"]]
+                r2 = pair_r(gi, top_gi) ** 2
+                if ld_min < r2 < ld_top:
+                    kept.append(orig)
+            sn_ids = kept
+        if len(sn_ids) < m_hetero:
+            counts[probe["id"]] = None
+            continue
+
+        ld_top_r = math.sqrt(ld_top)
+        if ld_top_r < 1.0:
+            kept_gi = [snp_row_by_id[esi[cand_rows[i]]["id"]] for i in sn_ids]
+            r_mat = [[pair_r(a, b) for b in kept_gi] for a in kept_gi]
+            rm_ids = rm_cor_sbat_remove_set(r_mat, ld_top_r)
+            after_rm = [sn_ids[i] for i in range(len(sn_ids)) if i not in rm_ids]
+        else:
+            after_rm = list(sn_ids)
+        if len(after_rm) < m_hetero:
+            counts[probe["id"]] = None
+            continue
+
+        if len(after_rm) > opt_hetero:
+            top_cap = sorted(after_rm, key=lambda i: (-abs(zmap[i]), i))[:opt_hetero]
+            keep_set = set(top_cap)
+            after_rm = [i for i in after_rm if i in keep_set]
+        counts[probe["id"]] = len(after_rm)
+    return counts, z_pass_counts
 
 
 def chi2_sf_1df(z2):
@@ -1972,6 +2149,330 @@ def run_suite(binary, reference, work_dir):
         ],
         check_opt_peqtl_combined,
         stdout_has=("selecting candidiate instrument",),
+    )
+
+    # ------------------------------------------------------------------
+    # 7) Positive coverage for LD bounds, peqtl-heidi, max_num_ld,
+    #    heidi-skip-thresh and heidi-mtd on the plain --smr route.
+    # ------------------------------------------------------------------
+    heidi_common = [
+        "--bfile",
+        bfile,
+        "--gwas-summary",
+        gen_gwas,
+        "--beqtl-summary",
+        gen_besd,
+        "--smr",
+        "--thread-num",
+        "1",
+    ]
+    gen_dense_prefix = suite.input_dir / "gen_dense_besd"
+    run_command(
+        [
+            str(binary),
+            "--qfile",
+            fx["gen"] / "eqtl.qfile",
+            "--make-besd-dense",
+            "--out",
+            gen_dense_prefix,
+        ],
+        suite.logs_dir / "make_gen_dense_besd.log",
+    )
+    gen_dense_besd_data = read_besd(gen_dense_prefix)
+    gen_dense_esi = read_esi(str(gen_dense_prefix) + ".esi")
+    gen_dense_epi = read_epi(str(gen_dense_prefix) + ".epi")
+    gen_manifest = json.loads((fx["gen"] / "manifest.json").read_text(encoding="utf-8"))
+    gen_gwas_snps = read_gwas_se_valid_snps(gen_gwas)
+    gen_snp_row_by_id = {row["id"]: i for i, row in enumerate(gen_manifest["snp"])}
+    gen_pair_r = make_dosage_pair_r(gen_manifest["dosages"])
+    base_nsnp_expected = {"PROBE1": 10, "PROBE2": 11, "PROBE3": 10, "PROBE4": 10}
+
+    def check_pruning_against_oracle(expected_map, p_hetero, ld_top, ld_min, expect_increase=False):
+        def check(cwd, binary):
+            oracle_nsnp, _ = heidi_new_survivor_counts(
+                gen_dense_besd_data,
+                gen_dense_esi,
+                gen_dense_epi,
+                gen_gwas_snps,
+                gen_snp_row_by_id,
+                gen_pair_r,
+                p_hetero=p_hetero,
+                ld_top=ld_top,
+                ld_min=ld_min,
+            )
+            if oracle_nsnp != expected_map:
+                raise AssertionError(f"Independent survivor oracle {oracle_nsnp} != expected {expected_map}")
+
+            suite.step(binary, [*heidi_common, "--out", "prune_base_inner"], cwd, "prune_base")
+            base_map = {r["probeID"]: r for r in validate_smr(cwd / "prune_base_inner.smr")}
+            rows = validate_smr(cwd / "result.smr")
+            row_map = {r["probeID"]: r for r in rows}
+            try:
+                base_nsnp = {}
+                for pid, br in base_map.items():
+                    if br["p_HEIDI"] != "NA" and br["nsnp_HEIDI"] != "NA":
+                        base_nsnp[pid] = int(br["nsnp_HEIDI"])
+                if base_nsnp != base_nsnp_expected:
+                    raise AssertionError(f"Baseline nsnp map {base_nsnp} != {base_nsnp_expected}")
+                if set(row_map) != set(base_map) or len(rows) != len(base_map):
+                    raise AssertionError("Pruning run must preserve the baseline probe set")
+                for pid, row in row_map.items():
+                    if row["p_HEIDI"] == "NA" or row["nsnp_HEIDI"] != str(expected_map[pid]):
+                        raise AssertionError(
+                            f"{pid}: nsnp_HEIDI {row['nsnp_HEIDI']} != oracle {expected_map[pid]} "
+                            f"or p_HEIDI NA ({row['p_HEIDI']})"
+                        )
+                    br = base_map[pid]
+                    for col in ("topSNP", "b_SMR", "se_SMR", "p_SMR"):
+                        if row[col] != br[col]:
+                            raise AssertionError(f"{pid}: SMR {col} changed from {br[col]} to {row[col]}")
+                    if expect_increase and int(row["nsnp_HEIDI"]) < base_nsnp[pid]:
+                        raise AssertionError(f"{pid}: nsnp_HEIDI decreased below baseline")
+                if expect_increase and sum(int(r["nsnp_HEIDI"]) for r in rows) <= sum(base_nsnp.values()):
+                    raise AssertionError("--peqtl-heidi 0.5 should increase total HEIDI nsnp over baseline")
+            finally:
+                clean_smr_outputs(cwd / "prune_base_inner")
+
+        return check
+
+    suite.positive(
+        "ld_upper_limit_r2_pruning",
+        [*heidi_common, "--ld-upper-limit", "0.3", "--out", "result"],
+        check_pruning_against_oracle(
+            {"PROBE1": 5, "PROBE2": 6, "PROBE3": 5, "PROBE4": 5},
+            p_hetero=1.5654e-3,
+            ld_top=0.3,
+            ld_min=0.05,
+        ),
+    )
+
+    suite.positive(
+        "ld_lower_limit_r2_pruning",
+        [*heidi_common, "--ld-lower-limit", "0.2", "--out", "result"],
+        check_pruning_against_oracle(
+            {"PROBE1": 9, "PROBE2": 6, "PROBE3": 9, "PROBE4": 9},
+            p_hetero=1.5654e-3,
+            ld_top=0.9,
+            ld_min=0.2,
+        ),
+    )
+
+    suite.positive(
+        "peqtl_heidi_loose_increases_nsnp",
+        [*heidi_common, "--peqtl-heidi", "0.5", "--out", "result"],
+        check_pruning_against_oracle(
+            {"PROBE1": 11, "PROBE2": 13, "PROBE3": 11, "PROBE4": 10},
+            p_hetero=0.5,
+            ld_top=0.9,
+            ld_min=0.05,
+            expect_increase=True,
+        ),
+    )
+
+    # --max_num_ld caps z-passing SNPs before LD filtering in heidi_test_new.
+    # With 600 SNPs, >500 SNPs pass --peqtl-heidi 0.8 on every probe, so run A
+    # (cap 500) retains 500 SNPs while run B (cap 1000) retains all passing SNPs.
+    # --ld-lower-limit 1e-9 keeps the LD filter branch active (avoiding stale-index
+    # indexing when LD filtering is skipped) while removing zero z-passing SNPs.
+    gen600_dir = suite.input_dir / "gen600"
+    run_command(
+        [
+            sys.executable,
+            str(GENERATOR),
+            "--output-dir",
+            str(gen600_dir),
+            "--seed",
+            "42",
+            "--snps",
+            "600",
+        ],
+        suite.logs_dir / "generate_synthetic_600.log",
+    )
+    dense600_prefix = suite.input_dir / "gen600_dense"
+    run_command(
+        [
+            str(binary),
+            "--qfile",
+            gen600_dir / "eqtl.qfile",
+            "--make-besd-dense",
+            "--out",
+            dense600_prefix,
+        ],
+        suite.logs_dir / "make_gen600_dense_besd.log",
+    )
+    dense600_besd_data = read_besd(dense600_prefix)
+    if dense600_besd_data["type"] != DENSE_FILE_TYPE_3:
+        raise AssertionError(f"Expected dense BESD from --make-besd-dense, got {dense600_besd_data['type']}")
+    dense600_esi = read_esi(str(dense600_prefix) + ".esi")
+    dense600_epi = read_epi(str(dense600_prefix) + ".epi")
+    manifest600 = json.loads((gen600_dir / "manifest.json").read_text(encoding="utf-8"))
+    gwas600_snps = read_gwas_se_valid_snps(gen600_dir / "gwas.ma")
+    snp600_row_by_id = {row["id"]: i for i, row in enumerate(manifest600["snp"])}
+    pair_r_600 = make_dosage_pair_r(manifest600["dosages"])
+
+    s4_common = [
+        "--bfile",
+        gen600_dir / "reference",
+        "--gwas-summary",
+        gen600_dir / "gwas.ma",
+        "--beqtl-summary",
+        dense600_prefix,
+        "--smr",
+        "--cis-wind",
+        "10000",
+        "--peqtl-heidi",
+        "0.8",
+        "--ld-lower-limit",
+        "1e-9",
+        "--ld-upper-limit",
+        "1",
+        "--heidi-max-m",
+        "2000",
+        "--heidi-min-m",
+        "3",
+        "--thread-num",
+        "1",
+    ]
+
+    def check_max_num_ld(cwd, binary):
+        # Expected passing-SNP counts computed independently from dense BESD.
+        thresh = qchisq_upper_tail_1df(0.8)
+        expected_pass = {}
+        for pi, probe in enumerate(dense600_epi):
+            cnt = 0
+            for si, snp in enumerate(dense600_esi):
+                if (pi, si) not in dense600_besd_data["cells"]:
+                    continue
+                if snp["chr"] != probe["chr"] or abs(snp["bp"] - probe["bp"]) > 10000 * 1000:
+                    continue
+                beta, se = dense600_besd_data["cells"][pi, si]
+                if abs(se + 9.0) <= 1e-6 or snp["id"] not in gwas600_snps:
+                    continue
+                if (beta / se) ** 2 - thresh > 1e-6:
+                    cnt += 1
+            expected_pass[probe["id"]] = cnt
+        if any(cnt <= 500 for cnt in expected_pass.values()):
+            raise AssertionError(f"Fixture must yield >500 passing SNPs per probe, got {expected_pass}")
+
+        oracle_a, _ = heidi_new_survivor_counts(
+            dense600_besd_data, dense600_esi, dense600_epi, gwas600_snps,
+            snp600_row_by_id, pair_r_600, p_hetero=0.8, ld_top=1.0, ld_min=1e-9,
+            cis_wind_kb=10000, max_num_ld=500, opt_hetero=2000,
+        )
+        oracle_b, _ = heidi_new_survivor_counts(
+            dense600_besd_data, dense600_esi, dense600_epi, gwas600_snps,
+            snp600_row_by_id, pair_r_600, p_hetero=0.8, ld_top=1.0, ld_min=1e-9,
+            cis_wind_kb=10000, max_num_ld=1000, opt_hetero=2000,
+        )
+        if oracle_a != {pid: 500 for pid in expected_pass}:
+            raise AssertionError(f"Oracle run A {oracle_a} != all 500")
+        if oracle_b != expected_pass:
+            raise AssertionError(f"Oracle run B {oracle_b} != passing counts {expected_pass}")
+
+        suite.step(
+            binary,
+            [*s4_common, "--max_num_ld", "500", "--out", "cap500_inner"],
+            cwd,
+            "max_num_ld_500",
+        )
+        suite.step(
+            binary,
+            [*s4_common, "--max_num_ld", "1000", "--out", "cap1000_inner"],
+            cwd,
+            "max_num_ld_1000",
+        )
+        rows_a = {r["probeID"]: r for r in validate_smr(cwd / "cap500_inner.smr")}
+        rows_b = {r["probeID"]: r for r in validate_smr(cwd / "cap1000_inner.smr")}
+        try:
+            if set(rows_a) != set(expected_pass) or set(rows_b) != set(expected_pass):
+                raise AssertionError(f"max_num_ld runs changed probe set: {sorted(rows_a)}")
+            for pid in expected_pass:
+                ra, rb = rows_a[pid], rows_b[pid]
+                if ra["nsnp_HEIDI"] != "500":
+                    raise AssertionError(f"{pid}: run A nsnp_HEIDI {ra['nsnp_HEIDI']} != 500")
+                if rb["nsnp_HEIDI"] != str(expected_pass[pid]) or int(rb["nsnp_HEIDI"]) <= 500:
+                    raise AssertionError(
+                        f"{pid}: run B nsnp_HEIDI {rb['nsnp_HEIDI']} != expected {expected_pass[pid]} (>500)"
+                    )
+                # Note: p_HEIDI on 500+ unpruned SNPs here is numerically unstable
+                # (heterogeneous ratios and near-singular covariance make the
+                # saddlepoint/chi-square approximation return varying values or
+                # negative/NaN -> NA across identical runs on the same binary).
+                # nsnp_HEIDI is exact and deterministic, so only nsnp_HEIDI and
+                # SMR columns are asserted for the large cap comparison.
+                for col in ("topSNP", "b_SMR", "se_SMR", "p_SMR"):
+                    if ra[col] != rb[col]:
+                        raise AssertionError(f"{pid}: max_num_ld changed SMR {col}")
+        finally:
+            clean_smr_outputs(cwd / "cap500_inner")
+            clean_smr_outputs(cwd / "cap1000_inner")
+
+    # Main artifact runs with --heidi-off because p_HEIDI on 500+ weakly LD-pruned
+    # SNPs is numerically ill-conditioned and non-deterministic across runs;
+    # the HEIDI-enabled cap assertions above run on both binaries inside check.
+    suite.positive(
+        "max_num_ld_cap_500_vs_1000",
+        [*s4_common, "--max_num_ld", "500", "--heidi-off", "--out", "result"],
+        check_max_num_ld,
+    )
+
+    def check_skip_thresh(cwd, binary):
+        suite.step(binary, [*heidi_common, "--out", "skip_base_inner"], cwd, "skip_base")
+        base_rows = validate_smr(cwd / "skip_base_inner.smr")
+        rows = validate_smr(cwd / "result.smr")
+        try:
+            if not rows or not base_rows:
+                raise AssertionError("Expected non-empty SMR output rows")
+            if [r["probeID"] for r in rows] != [r["probeID"] for r in base_rows]:
+                raise AssertionError("--heidi-skip-thresh 0 should preserve probeID set and order")
+            for r in rows:
+                if r["p_HEIDI"] != "NA" or r["nsnp_HEIDI"] != "NA":
+                    raise AssertionError(f"--heidi-skip-thresh 0 should leave HEIDI NA: {r}")
+            if any(br["p_HEIDI"] == "NA" or br["nsnp_HEIDI"] == "NA" for br in base_rows):
+                raise AssertionError("Baseline should have non-NA HEIDI columns")
+        finally:
+            clean_smr_outputs(cwd / "skip_base_inner")
+
+    suite.positive(
+        "heidi_skip_thresh_plain_smr",
+        [*heidi_common, "--heidi-skip-thresh", "0", "--out", "result"],
+        check_skip_thresh,
+    )
+
+    skip_msg = "INFO: HEIDI test is skipped because the number of SNPs"
+
+    def check_mtd0_skip_message(cwd, binary):
+        main_rows = validate_smr(cwd / "result.smr")
+        if not main_rows:
+            raise AssertionError("Legacy --heidi-mtd 0 run produced no rows")
+        for r in main_rows:
+            if r["p_HEIDI"] != "NA" or r["nsnp_HEIDI"] != "NA":
+                raise AssertionError(f"--heidi-min-m 100 should make HEIDI NA: {r}")
+        # New default (no --heidi-mtd) returns NA without the legacy skip message.
+        res_new = suite.step(
+            binary,
+            [*heidi_common, "--heidi-min-m", "100", "--out", "mtd_default_inner"],
+            cwd,
+            "mtd_default",
+        )
+        try:
+            new_text = res_new.stdout + "\n" + res_new.stderr
+            if skip_msg in new_text:
+                raise AssertionError("Default heidi_test_new must not print the legacy skip message")
+            new_rows = validate_smr(cwd / "mtd_default_inner.smr")
+            if [r["probeID"] for r in new_rows] != [r["probeID"] for r in main_rows]:
+                raise AssertionError("Default HEIDI run probe set differs from --heidi-mtd 0 run")
+            for r in new_rows:
+                if r["p_HEIDI"] != "NA" or r["nsnp_HEIDI"] != "NA":
+                    raise AssertionError(f"Default heidi_test_new with min-m 100 should be NA: {r}")
+        finally:
+            clean_smr_outputs(cwd / "mtd_default_inner")
+
+    suite.positive(
+        "heidi_mtd0_smr_skip_message",
+        [*heidi_common, "--heidi-min-m", "100", "--heidi-mtd", "0", "--out", "result"],
+        check_mtd0_skip_message,
+        stdout_has=(skip_msg,),
     )
 
     return suite

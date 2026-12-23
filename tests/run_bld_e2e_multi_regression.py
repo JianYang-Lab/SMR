@@ -1255,6 +1255,31 @@ def run_suite(binary, reference, work_dir):
         smr_bld_args(["--heidi-min-m", "100"]),
         lambda cwd, result: check_heidi_na(check_smr_rows(Path(cwd) / "out.smr")),
     )
+
+    def check_psmr_zero_skip(cwd, result):
+        run_tool(
+            result.args[0],
+            smr_bld_args([], out="base"),
+            cwd,
+            suite.logs_dir / f"{cwd.parent.name}_{cwd.name}_base.log",
+        )
+        base_rows = check_smr_rows(Path(cwd) / "base.smr")
+        if not any(row["p_HEIDI"] != "NA" for row in base_rows):
+            raise AssertionError("psmr zero skip: baseline has no non-NA p_HEIDI row")
+        rows = check_smr_rows(Path(cwd) / "out.smr")
+        base_probes = {row["probeID"] for row in base_rows}
+        if {row["probeID"] for row in rows} != base_probes:
+            raise AssertionError(
+                f"psmr zero skip: probe set {sorted(row['probeID'] for row in rows)} "
+                f"!= baseline {sorted(base_probes)}"
+            )
+        return check_heidi_na(rows)
+
+    suite.positive(
+        "smr_bld_psmr_zero_skip",
+        smr_bld_args(["--psmr", "0"], out="out"),
+        check_psmr_zero_skip,
+    )
     suite.positive(
         "smr_bld_no_pass_threshold",
         smr_bld_args(["--peqtl-smr", "1e-300", "--heidi-off"]),

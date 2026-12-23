@@ -3,7 +3,7 @@
   "canonical_flag_count": 126,
   "top_level_route_count": 23,
   "notes": "Options follow src/SMR.hpp flgs order. routes has 24 leaf actions across 23 top-level C++ branches: lookup_flag (dispatch_order 13) splits into query_bld and query_besd. test_cases records scenarios where a flag appears and is intentionally not required to be complete. behavioral_cases records scenarios that assert the flag effect, each with an asserts description; behavioral_required lists the categories (or all) for which an empty behavioral_cases list fails the audit.",
-  "behavioral_required": ["filter"],
+  "behavioral_required": "all",
   "routes": [
     {
       "id": "shown",
@@ -213,7 +213,12 @@
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_base_dense"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_100", "asserts": "validate_bld checks header, dimensions and every R value computed from the --bfile dosages."},
+        {"ctest": "regression.besd_ops", "kind": "positive", "scenario": "bld_make_r_positive", "asserts": "BLD R floats and column offsets match the independent dosage-derived fixture and the save message is printed."},
+        {"ctest": "regression.readers", "kind": "negative", "scenario": "bed_invalid_magic", "asserts": "Bad BED magic bytes exit 1 with the SNP-major BED diagnostic."},
+        {"ctest": "regression.analysis_workflows", "kind": "negative", "scenario": "missing_bfile", "asserts": "Removing --bfile from a plot run exits 1 with 'please input Plink file'."}
+      ]
     },
     {
       "flag": "--gwas-summary",
@@ -228,7 +233,12 @@
         {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_baseline", "asserts": "b_GWAS/se_GWAS in result.smr equal the exact values read from the --gwas-summary file."},
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse", "asserts": "$GWAS plot rows carry the b and se values from the --gwas-summary file."},
+        {"ctest": "regression.readers", "kind": "negative", "scenario": "smr_missing_gwas_input", "asserts": "Omitting --gwas-summary exits 1 with a diagnostic naming the flag."},
+        {"ctest": "regression.remaining", "kind": "negative", "scenario": "enable_gwas_comments_without_flag_fails", "asserts": "A commented GWAS file without --enable-gwas-comments exits 1 with the column-number diagnostic."}
+      ]
     },
     {
       "flag": "--beqtl-summary",
@@ -270,7 +280,12 @@
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_swapped"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.qfile_output", "kind": "positive", "scenario": "query_besd_positive", "asserts": "Query rows, keys, metadata and b/SE/p values match the BESD oracle read from --beqtl-summary."},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_base_dense", "asserts": "Exposure and outcome BESDs drive the predict_e2e oracle pair set and statistics."},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_dense", "asserts": "--make-besd-dense reproduces the exact input ESI/EPI/cells as a dense BESD."},
+        {"ctest": "regression.besd_ops", "kind": "negative", "scenario": "query_neg_missing_input_files", "asserts": "A nonexistent BESD prefix exits 1 with 'can not open the file'."}
+      ]
     },
     {
       "flag": "--beqtl-list",
@@ -281,7 +296,12 @@
       "test_cases": [
         {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "mmap"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.multi_v2", "kind": "positive", "scenario": "v2_eqtl_list_multi_entries", "asserts": "Different list entries produce distinct outputs matching their own oracles and the v1 runs."},
+        {"ctest": "regression.multi_v2", "kind": "positive", "scenario": "v2_default_bfile", "asserts": "The indexed list entry matches the oracle and is byte-identical to the v1 --beqtl-summary run."},
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "mmap", "asserts": "The mmap list reader output is byte-identical to the standard reader run."},
+        {"ctest": "regression.readers", "kind": "negative", "scenario": "mmap_invalid_mapping", "asserts": "A list whose BESD is missing exits 1 with the mapping-failed path diagnostic."}
+      ]
     },
     {
       "flag": "--beqtl-list-index",
@@ -292,7 +312,12 @@
       "test_cases": [
         {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "mmap"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.multi_v2", "kind": "positive", "scenario": "v2_eqtl_list_multi_entries", "asserts": "Index 1 vs 2 selects the first vs second list line with distinct oracles and output names."},
+        {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "mmap", "asserts": "Explicit index 1 reproduces the standard reader output byte for byte."},
+        {"ctest": "regression.multi_v2", "kind": "negative", "scenario": "v2_missing_beqtl_list_index", "asserts": "Omitting the index exits 1 naming --beqtl-list-index."},
+        {"ctest": "regression.multi_v2", "kind": "negative", "scenario": "v2_zero_beqtl_list_index", "asserts": "Index 0 is rejected with the same diagnostic."}
+      ]
     },
     {
       "flag": "--maf",
@@ -310,7 +335,15 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_0_maf"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_1_maf"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "make_bld_maf_exact_equality_boundary", "asserts": "MAF strictly above the threshold selects exact .esi IDs and LD values; the boundary SNP is dropped."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "make_bld_remove_exclude_maf", "asserts": "--maf 0.15 removes eleven extra low-MAF SNPs from the exact retained IDs and recomputed LD."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_maf_filter", "asserts": "--maf 0.15 changes oracle top SNPs and b/se values compared with the default."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_maf_above", "asserts": "--maf 0.51 exits 1 with the 0..0.5 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_maf_below", "asserts": "--maf -0.01 exits 1 with the same diagnostic."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_0_maf", "asserts": "--maf -0.01 exits 1 with the range diagnostic."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_1_maf", "asserts": "--maf 0.51 exits 1 with the range diagnostic."}
+      ]
     },
     {
       "flag": "--keep",
@@ -569,7 +602,12 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "sparse_from_sparse_eqtl"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_sparse_eqtl_flag"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_dense", "asserts": "Text input feeds the fmat route with exact cells (SE=|beta/t|) and ESI/EPI."},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_nominal_dense", "asserts": "Native QTLTools coordinates and strand produce exact ESI/EPI and query values."},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_sparse_eqtl_flag", "asserts": "BESD input converts byte-identically to the --beqtl-summary conversion."},
+        {"ctest": "regression.imports", "kind": "negative", "scenario": "fmat_mateqtl_t_stat_zero", "asserts": "A zero t-stat row is rejected with the row-numbered diagnostic."}
+      ]
     },
     {
       "flag": "--ld-upper-limit",
@@ -582,7 +620,14 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_upper_limit_above"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_upper_limit_below"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "ld_upper_limit_r2_pruning", "asserts": "--ld-upper-limit 0.3 prunes HEIDI SNPs to the independent survivor oracle {5,6,5,5} instead of the baseline {10,11,10,10}, with SMR statistics unchanged."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_upper_limit_below", "asserts": "--ld-upper-limit -0.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_upper_limit_above", "asserts": "--ld-upper-limit 1.01 exits 1 with the same diagnostic."},
+        {"ctest": "regression.readers", "kind": "negative", "scenario": "smr_ld_min_gt_ld_top", "asserts": "Lower limit above upper limit exits 1 with the --ld-min/--ld-top diagnostic."},
+        {"ctest": "regression.optional_workflows", "kind": "negative", "scenario": "trans_neg_ld_min_above_top", "asserts": "On --trans the exact --ld-min 0.900000 > --ld-top 0.100000 diagnostic is printed."},
+        {"ctest": "regression.optional_workflows", "kind": "negative", "scenario": "plot_triple_neg_ld_min_above_top", "asserts": "On plot_triple the same cross-limit diagnostic is printed."}
+      ]
     },
     {
       "flag": "--peqtl-heidi",
@@ -595,7 +640,11 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_heidi_above"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_heidi_below"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "peqtl_heidi_loose_increases_nsnp", "asserts": "--peqtl-heidi 0.5 admits more HEIDI SNPs, matching the independent oracle {11,13,11,10} with SMR statistics unchanged."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_heidi_below", "asserts": "--peqtl-heidi -0.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_heidi_above", "asserts": "--peqtl-heidi 1.01 exits 1 with the same diagnostic."}
+      ]
     },
     {
       "flag": "--heidi-min-m",
@@ -608,7 +657,11 @@
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "heidi_min_m_above_max_all_na"},
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "heidi_min_m_legacy_heidi_boundary"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "heidi_min_m_boundary_at_nsnp", "asserts": "m equal to nsnp keeps HEIDI while m one larger turns only that tier's HEIDI columns NA."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "heidi_min_m_above_max_all_na", "asserts": "--heidi-min-m 12 and 1000 both leave every HEIDI column NA."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "heidi_min_m_legacy_heidi_boundary", "asserts": "Legacy HEIDI shows the same m boundary on one PROBE1 row."}
+      ]
     },
     {
       "flag": "--make-besd",
@@ -648,7 +701,13 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "sparse_besd_defaults"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "pin_less_than_pex"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_select_sparse", "asserts": "The text route writes a sparse BESD with the selected cell set and .summary."},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "q_sparse", "asserts": "The qfile route writes cells matching the qfile source rows."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "sparse_besd_defaults", "asserts": "The BESD-prefix route applies the default selection model exactly."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "pin_less_than_pex", "asserts": "The sparse route validates extract/exclude p thresholds and writes no .besd."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_nominal", "asserts": "The fmat route reached by --make-besd reports the two-format error."}
+      ]
     },
     {
       "flag": "--out",
@@ -699,7 +758,14 @@
         {"ctest": "regression.combine", "kind": "negative", "scenario": "missing_list_file"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "epi_ofstream_open_failure"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_bare_out_at_end", "asserts": "Trailing bare --out writes the default-prefix smr.txt, byte-identical to omitting --out."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_bare_out_before_flag", "asserts": "Bare --out before --thread-num rewinds without consuming it and produces the default prefix with no --out echo."},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_dense_from_mixed_high_density", "asserts": "--out out produces exactly out.besd/out.esi/out.epi with model-exact bytes."},
+        {"ctest": "regression.qfile_output", "kind": "positive", "scenario": "smr_positive", "asserts": "--out res writes res.smr with the exact header, rows and values in that file."},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "epi_ofstream_open_failure", "asserts": "A directory blocking <out>.epi exits 1 with 'Error: can not open the EPI file'."},
+        {"ctest": "regression.qfile_output", "kind": "negative", "scenario": "smr_output_prefix_missing_parent", "asserts": "--out absent/res without the parent directory fails with 'ERROR: open error absent/res.smr'."}
+      ]
     },
     {
       "flag": "--peqtl-smr",
@@ -713,7 +779,14 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_smr_above"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_smr_below"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.synthetic", "kind": "negative", "scenario": "smr_dense_bfile_p0", "asserts": "--peqtl-smr 0 yields an empty .smr table and the 'for 0 probes' log line."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "opt_selection_peqtl_candidate_filter", "asserts": "--peqtl-smr 1e-40 filters the candidate so the top SNP reverts to the default target."},
+        {"ctest": "regression.optional_workflows", "kind": "positive", "scenario": "trans_loose_p_trans_tight_p_smr", "asserts": "--peqtl-smr 1e-300 on --trans leaves zero data rows with the failure message."},
+        {"ctest": "regression.multi_v2", "kind": "positive", "scenario": "v2_no_probe_pass", "asserts": "--peqtl-smr 1e-60 leaves .msmr and both list files empty."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_smr_below", "asserts": "--peqtl-smr -0.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_smr_above", "asserts": "--peqtl-smr 1.01 exits 1 with the same diagnostic."}
+      ]
     },
     {
       "flag": "--smr",
@@ -728,7 +801,12 @@
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bld_r2"},
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_default"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_default", "asserts": "Explicit --smr matches the no-action-flag run byte for byte (SMR is the default route)."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_baseline", "asserts": "Independent SmrOracle verifies probe set, top SNPs, effect sizes and b_SMR/se_SMR/p_SMR."},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bld_r2", "asserts": "BLD-backed and PLINK-backed SMR statistics agree."},
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse", "asserts": "--smr --trans writes the trans header and exact trans statistics."}
+      ]
     },
     {
       "flag": "--cis-wind",
@@ -781,7 +859,15 @@
         {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_slct_with_trans_thresholds"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "trans_t1", "asserts": ".trans.summary.txt matches the 1e-6 oracle with 4 rows instead of the default 3."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "trans_t2", "asserts": ".trans.summary.txt matches the 1e-5 oracle with 6 rows."},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows", "asserts": "Exact cells and .summary bytes follow the 1e-4 trans threshold."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "pin_loose", "asserts": ".summary records the 1e-4 trans threshold header and region strings."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_trans_above", "asserts": "--peqtl-trans 1.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_trans_below", "asserts": "--peqtl-trans -0.01 exits 1 with the same diagnostic."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "peqtl_trans_out_of_range", "asserts": "--peqtl-trans -0.1 on --descriptive-trans exits 1 with the range diagnostic."}
+      ]
     },
     {
       "flag": "--peqtl-cis",
@@ -798,7 +884,14 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "cis_w60"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "peqtl_cis_out_of_range"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "cis_mid", "asserts": ".cis.summary.txt matches the 1e-2 oracle with strictly nested probe sets."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "cis_loose", "asserts": ".cis.summary.txt matches the 5e-2 oracle with four probes."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "cis_w60", "asserts": "With --cis-wind 60 the 0.05 threshold selects four rows including P_D."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_cis_below", "asserts": "--peqtl-cis -0.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_cis_above", "asserts": "--peqtl-cis 1.01 exits 1 with the same diagnostic."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "peqtl_cis_out_of_range", "asserts": "--peqtl-cis 1.5 on --descriptive-cis exits 1 with the range diagnostic."}
+      ]
     },
     {
       "flag": "--peqtl-other",
@@ -812,7 +905,12 @@
         {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_slct_with_trans_thresholds"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows", "asserts": "Exact cells and .summary follow the 0.01 other threshold."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "pin_loose", "asserts": ".summary records the 0.01 other threshold header and region strings."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_other_below", "asserts": "--peqtl-other -0.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_other_above", "asserts": "--peqtl-other 1.01 exits 1 with the same diagnostic."}
+      ]
     },
     {
       "flag": "--efile",
@@ -832,7 +930,11 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_efile"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_efile"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_efile", "asserts": "A nonexistent --efile path is echoed and leaves SMR artifacts byte-identical to the no-flag baseline (no FileExist check, no downstream effect)."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_query_efile", "asserts": "On BESD query the path is echoed and artifacts stay byte-identical to the baseline."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_efile", "asserts": "--efile followed by --out exits 1 with 'Please verify the flag --efile!' and no artifacts."}
+      ]
     },
     {
       "flag": "--query",
@@ -864,7 +966,14 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_sparse"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.qfile_output", "kind": "positive", "scenario": "query_besd_positive", "asserts": "Explicit --query 1 returns the exact full cell set and values."},
+        {"ctest": "regression.besd_ops", "kind": "positive", "scenario": "query_threshold_filtered_empty", "asserts": "--query 0 writes a header-only result with the zero-SNP message."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_besd_bare_before_flag", "asserts": "Bare --query echoes the default 5.00e-08 and matches the explicit threshold artifacts."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "query_bld_bare", "asserts": "Bare --query on BLD echoes no value and matches --query 0.25 since BLD ignores plookup."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_query_below", "asserts": "--query -0.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_query_above", "asserts": "--query 1.01 exits 1 with the same diagnostic."}
+      ]
     },
     {
       "flag": "--heidi-off",
@@ -875,7 +984,10 @@
       "test_cases": [
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_only"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_only", "asserts": "--heidi-off allows --smr without --bfile/--bld and keeps the same row count."},
+        {"ctest": "regression.multi_v2", "kind": "positive", "scenario": "v2_heidi_off", "asserts": "Every multi-SNP row has p_HEIDI NA with --heidi-off on both bfile and bld."}
+      ]
     },
     {
       "flag": "--heidi-skip-thresh",
@@ -888,7 +1000,14 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_heidi_skip_thresh_above"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_heidi_skip_thresh_below"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "heidi_skip_thresh_plain_smr", "asserts": "On plain --smr, --heidi-skip-thresh 0 keeps the baseline probe set but turns every p_HEIDI/nsnp_HEIDI to NA."},
+        {"ctest": "regression.multi_v2", "kind": "positive", "scenario": "v2_heidi_skip", "asserts": "--heidi-skip-thresh 0 skips HEIDI with the diagnostic and NA p_HEIDI/nsnp_HEIDI."},
+        {"ctest": "regression.multi_v2", "kind": "positive", "scenario": "v2_set_list_heidi_skip", "asserts": "On --set-list the skip diagnostic names PROBE1 and HEIDI columns are NA."},
+        {"ctest": "regression.plot_edge", "kind": "positive", "scenario": "plot_triple_unique_e2m_probe", "asserts": "plot_triple with threshold 1e-3 leaves exactly two NA p_HET values in $mprobe."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_heidi_skip_thresh_below", "asserts": "--heidi-skip-thresh -0.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_heidi_skip_thresh_above", "asserts": "--heidi-skip-thresh 1.01 exits 1 with the same diagnostic."}
+      ]
     },
     {
       "flag": "--target-snp",
@@ -903,7 +1022,13 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_target_snp_conflicts_extract_target_snp_probe"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_target_snp"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_target_snp", "asserts": "Header becomes targetSNP, every row uses rs1008 and oracle effect sizes and ratio math hold."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_target_snp_retained_by_extract_snp", "asserts": "Retaining the target SNP keeps the target header and exact target-driven effects."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_target_snp_dropped_by_extract_snp", "asserts": "Dropping the target SNP leaves the target header but an empty row set."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_target_snp_conflicts_extract_target_snp_probe", "asserts": "Combining with --extract-target-snp-probe exits 1 with the conflict diagnostic."},
+        {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_target_snp", "asserts": "--target-snp without a value exits 1 with 'Please verify the flag --target-snp!'."}
+      ]
     },
     {
       "flag": "--extract-trait",
@@ -924,7 +1049,12 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "file_exist_extract_trait"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_extract_trait"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_extract_trait", "asserts": "An existing trait list is echoed and SMR artifacts stay byte-identical to the baseline."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_query_extract_trait", "asserts": "On BESD query the list is echoed and artifacts stay byte-identical."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "file_exist_extract_trait", "asserts": "A missing trait file exits 1 with the FileExist diagnostic after the echo."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_extract_trait", "asserts": "--extract-trait followed by --out exits 1 with 'Please verify the flag --extract-trait!'."}
+      ]
     },
     {
       "flag": "--thread-num",
@@ -965,7 +1095,12 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "thread_num_negative"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "thread_num_zero"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults", "asserts": "Explicit --thread-num 1 is echoed and matches the default artifacts byte for byte."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "thread_num_zero", "asserts": "--thread-num 0 exits 1 with 'ERROR: --thread-num must be a positive integer.'."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "thread_num_negative", "asserts": "--thread-num -1 exits 1 with the same diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "esd_std_does_not_consume_next_flag", "asserts": "--thread-num 0 after --esd-std is parsed as its own flag and rejected."}
+      ]
     },
     {
       "flag": "--besd-flist",
@@ -981,7 +1116,12 @@
         {"ctest": "regression.combine", "kind": "negative", "scenario": "missing_list_file"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "empty_list_file"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_dense_from_mixed_high_density", "asserts": "A quirky list is deduplicated and combined with exact model ESI/EPI/cells and diagnostics."},
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta", "asserts": "--meta merges the listed cohorts with inverse-variance-weighted oracle beta/SE."},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "missing_list_file", "asserts": "A nonexistent list exits 1 at the parse-time FileExist check."},
+        {"ctest": "regression.besd_ops", "kind": "negative", "scenario": "meta_neg_single_cohort_list", "asserts": "--meta requires at least two cohorts in the list."}
+      ]
     },
     {
       "flag": "--trans-wind",
@@ -1012,7 +1152,12 @@
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_swapped"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse", "asserts": "Single-BESD --plot selects plot_newheidi with exact sections and oracles."},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base", "asserts": "Dual-BESD --plot selects plot_triple with the eight section tags in order."},
+        {"ctest": "regression.analysis_workflows", "kind": "negative", "scenario": "blocked_plot_directory", "asserts": "A blocked plot directory exits 1 with 'Open error'."},
+        {"ctest": "regression.e2e", "kind": "negative", "scenario": "plot_triple_extract_target_snp_probe_rejected", "asserts": "plot_triple rejects --extract-target-snp-probe with the not-applicable diagnostic."}
+      ]
     },
     {
       "flag": "--eqtl-flist",
@@ -1039,7 +1184,13 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_lowsp"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_besd_flist_explicit", "asserts": "Explicit --eqtl-flist sets the text route itself and matches the --smr-format run byte for byte."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_besd_flist_bare_then_explicit", "asserts": "A bare occurrence rewinds without consuming the next flag and yields the explicit-only artifacts."},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_dense", "asserts": "Flist BIM columns supply ESI alleles while beta/SE come from the listed qassoc files."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "gemma_before_eqflist_conflict", "asserts": "--gemma-format before --eqtl-flist triggers the one-flag-only conflict."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "bare_eqtl_flist_null_syllabus", "asserts": "A bare --eqtl-flist leaves the list null and the text route fails with the missing-flist error."}
+      ]
     },
     {
       "flag": "--smr-format",
@@ -1061,7 +1212,12 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_geno_uni_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_geno_uni_select_na"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_select_sparse", "asserts": "SMR-format ESD selection drops decoys, flips alleles and writes exact cells and .summary."},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_dense_partial_na", "asserts": "NA rows become the expected sentinel cells in dense output."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_format_after_plink_conflict", "asserts": "--smr-format after --plink-qassoc-format triggers the one-flag-only conflict."},
+        {"ctest": "regression.qfile_output", "kind": "negative", "scenario": "qfile_with_text_format_flag", "asserts": "--smr-format preempts the qfile route and fails on the missing flist."}
+      ]
     },
     {
       "flag": "--merlin-fastassoc-format",
@@ -1077,7 +1233,12 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_make_besd_drops_values"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_esi_freq_na"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_dense", "asserts": "Merlin columns plus .map positions produce exact dense cells and ESI positions."},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_esi_freq_na", "asserts": "Numeric Merlin FREQ values are written to .esi within tolerance."},
+        {"ctest": "regression.imports", "kind": "negative", "scenario": "merlin_missing_map", "asserts": "Omitting the .map column fails with the map path in the diagnostic."},
+        {"ctest": "regression.imports", "kind": "negative", "scenario": "merlin_map_missing_snp", "asserts": "A SNP absent from the map fails the position lookup."}
+      ]
     },
     {
       "flag": "--plink-qassoc-format",
@@ -1094,7 +1255,12 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_gz_dense"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_select_sparse", "asserts": "PLINK qassoc columns convert with exact selected cells and BIM alleles."},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_dense", "asserts": "Dense conversion takes alleles from BIM rather than qassoc."},
+        {"ctest": "regression.imports", "kind": "negative", "scenario": "plink_bim_missing_snp", "asserts": "A SNP missing from BIM is rejected with the named-SNP diagnostic."},
+        {"ctest": "regression.imports", "kind": "negative", "scenario": "make_besd_multiple_formats", "asserts": "PLINK plus GEMMA flags trigger the one-flag-only conflict."}
+      ]
     },
     {
       "flag": "--gemma-format",
@@ -1118,7 +1284,12 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "gemma_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "gemma_sparse"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "gemma_dense", "asserts": "GEMMA columns with allele flipping produce exact dense cells and ESI/EPI."},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "gemma_sparse", "asserts": "Sparse conversion keeps exact cells and writes .summary."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "gemma_before_eqflist_conflict", "asserts": "GEMMA before --eqtl-flist triggers the format conflict."},
+        {"ctest": "regression.imports", "kind": "negative", "scenario": "gemma_bad_freq_dense", "asserts": "A negative FREQ row is rejected with the row-numbered range diagnostic."}
+      ]
     },
     {
       "flag": "--update-freq",
@@ -1130,7 +1301,11 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "update_freq"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "update_freq_bad_frequency_value"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "update_freq", "asserts": "Frequencies are updated with allele flipping, exact unmatched list, hit/fail counts and untouched BESD."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "update_freq_bad_frequency_value", "asserts": "A frequency above 1 exits 1 with the range diagnostic."},
+        {"ctest": "regression.readers", "kind": "negative", "scenario": "update_freq_missing_eqtl_summary", "asserts": "Without --beqtl-summary the update route reports its own missing-input error."}
+      ]
     },
     {
       "flag": "--genes",
@@ -1215,7 +1390,12 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "file_exist_smr_file"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_smr_file"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_smr_file", "asserts": "An existing placeholder file is echoed and SMR artifacts stay byte-identical to the baseline."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_query_smr_file", "asserts": "On BESD query the placeholder is echoed and artifacts stay byte-identical."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "file_exist_smr_file", "asserts": "A missing SMR file exits 1 with the FileExist diagnostic after the echo."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_smr_file", "asserts": "--smr-file followed by --out exits 1 with 'Please verify the flag --smr-file!'."}
+      ]
     },
     {
       "flag": "--recode",
@@ -1228,7 +1408,12 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "recode_sparse"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "recode_missing_input"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "recode_dense", "asserts": ".raw contains every source cell with exact Chr/A1/A2 and b/SE/p values."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "recode_sparse", "asserts": "Sparse recode output byte-equals the dense recode output."},
+        {"ctest": "regression.besd_ops", "kind": "negative", "scenario": "recode_neg_no_data", "asserts": "An empty BESD fails with 'No data included from'."},
+        {"ctest": "regression.besd_ops", "kind": "negative", "scenario": "recode_neg_without_input", "asserts": "Missing --beqtl-summary triggers the recode-specific input guard."}
+      ]
     },
     {
       "flag": "--probe-var",
@@ -1249,7 +1434,12 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "file_exist_probe_var"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_probe_var"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_probe_var", "asserts": "An existing probe-variance file is echoed and SMR artifacts stay byte-identical to the baseline."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_query_probe_var", "asserts": "On BESD query the file is echoed and artifacts stay byte-identical."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "file_exist_probe_var", "asserts": "A missing probe-variance file exits 1 with the FileExist diagnostic after the echo."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_probe_var", "asserts": "--probe-var followed by --out exits 1 with 'Please verify the flag --probe-var!'."}
+      ]
     },
     {
       "flag": "--chr",
@@ -1882,7 +2072,11 @@
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_multi"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_multi_ld_multi_snp"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_multi", "asserts": "The e2e multi route writes .msmr with p_SMR_multi and exact oracle pairs."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "set_list_explicit_snp_sets", "asserts": "The v1 route writes exact .msmr rows and .snps4msmr.list blocks."},
+        {"ctest": "regression.multi_v2", "kind": "positive", "scenario": "v2_default_bfile", "asserts": "The v2 route writes per-chromosome outputs matching the oracle and v1 bytes."}
+      ]
     },
     {
       "flag": "--qfile",
@@ -1895,7 +2089,13 @@
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "q_dense"},
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "q_sparse"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "q_sparse", "asserts": "--make-besd writes a sparse BESD matching qfile values and query rows equal the ESD conversion."},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "q_dense", "asserts": "--make-besd-dense writes more cells than sparse with equal values on shared cells."},
+        {"ctest": "regression.qfile_output", "kind": "positive", "scenario": "qfile_warnings_positive", "asserts": "NA allele/freq/SE rows produce the exact expected cells and five specific warnings."},
+        {"ctest": "regression.qfile_output", "kind": "negative", "scenario": "qfile_wrong_header", "asserts": "A malformed header is rejected with the SNP-header diagnostic."},
+        {"ctest": "regression.qfile_output", "kind": "negative", "scenario": "qfile_negative_pvalue", "asserts": "A negative p-value row is rejected with the positive-p diagnostic."}
+      ]
     },
     {
       "flag": "--make-besd-dense",
@@ -1922,7 +2122,13 @@
         {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_dbesd_nonuni"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "ss_conflict_dbesd_uni"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_dense_full", "asserts": "High sparsity writes dense type 5 with all source cells."},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_dense_lowsp", "asserts": "Low sparsity falls back to sparse type 3 while keeping every cell."},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_dense_from_mixed_high_density", "asserts": "Combine chooses the dense branch with the dense-format stdout marker and no .summary."},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "uni_dense_flag_lowsp_sbesd_uni", "asserts": "Low-sparsity combine falls back to the sparse branch with exact merged cells."},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_dbesd_nonuni", "asserts": "The dense marker precedes the allele-mismatch error; removing the flag drops the marker."}
+      ]
     },
     {
       "flag": "--bolt-assoc-format",
@@ -1936,7 +2142,12 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "bolt_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "bolt_sparse"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "bolt_dense", "asserts": "BOLT columns with allele flip produce exact dense cells and ESI/EPI."},
+        {"ctest": "regression.imports", "kind": "positive", "scenario": "pos_bolt_dense_xy_gz", "asserts": "Gzipped BOLT with chromosome X maps to 23 and keeps NA and numeric freqs."},
+        {"ctest": "regression.qfile_output", "kind": "negative", "scenario": "text_make_besd_conflicting_format_flags", "asserts": "GEMMA plus BOLT flags trigger the format conflict."},
+        {"ctest": "regression.imports", "kind": "negative", "scenario": "bolt_bad_freq_dense", "asserts": "A zero FREQ row is rejected with the allele-frequency range diagnostic."}
+      ]
     },
     {
       "flag": "--geno-uni",
@@ -1952,7 +2163,12 @@
         {"ctest": "regression.combine", "kind": "negative", "scenario": "ss_conflict_dbesd_uni"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "geno_uni_duplicate_probe_slct"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "uni_dense_all_formats", "asserts": "--geno-uni scans only the first ESI (8 SNPs instead of all files) and merges with first-source freqs."},
+        {"ctest": "regression.imports", "kind": "negative", "scenario": "geno_uni_missing_snp", "asserts": "A SNP absent from the first ESD is rejected with the --geno-uni diagnostic."},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "ss_conflict_dbesd_uni", "asserts": "Genouni dense combine checks sample sizes across all files and fails."},
+        {"ctest": "regression.combine", "kind": "negative", "scenario": "geno_uni_duplicate_probe_slct", "asserts": "A duplicated probe across BESDs fails the genouni selective overload."}
+      ]
     },
     {
       "flag": "--psmr",
@@ -1965,7 +2181,12 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_psmr_above"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_psmr_below"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.bld_e2e_multi", "kind": "positive", "scenario": "smr_bld_psmr_zero_skip", "asserts": "On --bld --smr, --psmr 0 skips HEIDI for every probe: same probe set as the baseline and all p_HEIDI/nsnp_HEIDI are NA."},
+        {"ctest": "regression.plot_edge", "kind": "positive", "scenario": "plot_newheidi_heidi_skip_threshold", "asserts": "--psmr 0 skips HEIDI on plot_newheidi with the INFO line and NA p_HET."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_psmr_below", "asserts": "--psmr -0.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_psmr_above", "asserts": "--psmr 1.01 exits 1 with the same diagnostic."}
+      ]
     },
     {
       "flag": "--beqtl-qc",
@@ -2021,7 +2242,12 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "heidi_mtd_negative"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "heidi_mtd_two"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "heidi_mtd0_smr_skip_message", "asserts": "On --smr, --heidi-mtd 0 prints the legacy min-m skip INFO line while the new default stays silent; both return NA HEIDI."},
+        {"ctest": "regression.optional_workflows", "kind": "positive", "scenario": "plot_newheidi_heidi_mtd0_min_m_skip", "asserts": "--heidi-mtd 0 prints the legacy skip INFO line on plot_newheidi as well."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "heidi_mtd_negative", "asserts": "--heidi-mtd -1 exits 1 with the typo-preserving 'only tow HEIDI methold avaliable.'."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "heidi_mtd_two", "asserts": "--heidi-mtd 2 exits 1 with the same diagnostic."}
+      ]
     },
     {
       "flag": "--phet",
@@ -2034,7 +2260,11 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_phet_above"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_phet_below"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.plot_edge", "kind": "positive", "scenario": "plot_newheidi_phet_threshold", "asserts": "--phet 0.00092 keeps exactly the baseline probes whose p_HET reaches the threshold ({M1}): the extraction count and threshold are printed and the $eQTL block set equals that subset."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_phet_below", "asserts": "--phet -0.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_phet_above", "asserts": "--phet 1.01 exits 1 with the same diagnostic."}
+      ]
     },
     {
       "flag": "--descriptive-trans",
@@ -2049,7 +2279,12 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "trans_default_cis"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "descriptive_trans_missing_input"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "trans_t1", "asserts": ".trans.summary.txt matches the select_trans_model oracle row by row."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "trans_t2", "asserts": "A different trans threshold produces different summary bytes."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "trans_sparse", "asserts": "Sparse and dense inputs produce byte-identical trans summaries."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "descriptive_trans_missing_input", "asserts": "Missing input fails inside count_trans with 'can not open the file'."}
+      ]
     },
     {
       "flag": "--descriptive-cis",
@@ -2063,7 +2298,12 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "cis_w60"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "descriptive_cis_missing_input"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "cis_strict", "asserts": ".cis.summary.txt matches the expected_cis_rows model exactly."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "cis_mid", "asserts": "Probe sets are strictly nested across thresholds and match sparse-input output."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "cis_w60", "asserts": "--cis-wind 60 changes the cis boundaries and top SNPs to the 60kb model."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "descriptive_cis_missing_input", "asserts": "Missing input fails inside count_cis with 'can not open the file'."}
+      ]
     },
     {
       "flag": "--meta",
@@ -2074,7 +2314,12 @@
       "test_cases": [
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta", "asserts": "IVW meta merges cohorts with exact union and weighted cells plus failed.snp.list."},
+        {"ctest": "regression.besd_ops", "kind": "positive", "scenario": "meta_dense_sparse_default", "asserts": "Meta writes type 3 sorted ESI/EPI and exact IVW cells with the meta stdout line."},
+        {"ctest": "regression.besd_ops", "kind": "negative", "scenario": "meta_neg_single_cohort_list", "asserts": "A single-cohort list fails in meta but would combine without the flag."},
+        {"ctest": "regression.besd_ops", "kind": "negative", "scenario": "meta_neg_empty_cohort_list", "asserts": "An empty list fails with the cohort-count diagnostic."}
+      ]
     },
     {
       "flag": "--trans",
@@ -2085,7 +2330,12 @@
       "test_cases": [
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse", "asserts": "--trans selects smr_trans_region with the trans header and exact cross-chromosome statistics."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "est_n_besd_flist_est_n_trans", "asserts": "--trans routes to est_effect_splsize instead of cis SMR."},
+        {"ctest": "regression.readers", "kind": "negative", "scenario": "smr_trans_missing_plink_input", "asserts": "Missing LD input on the trans route reports the trans-specific --bfile diagnostic."},
+        {"ctest": "regression.besd_ops", "kind": "negative", "scenario": "est_n_neg_without_input", "asserts": "--est-n --trans without input fails with the est-n missing-input message."}
+      ]
     },
     {
       "flag": "--extract-cis",
@@ -2134,7 +2384,12 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "tech_plus_cis"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "p_technical_out_of_range"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "tech_ptech_tight", "asserts": "--p-technical 1e-40 leaves the technical file header-only and the BESD equal to no --rm-technical."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_p_technical_below", "asserts": "--p-technical -0.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_p_technical_above", "asserts": "--p-technical 1.01 exits 1 with the same diagnostic."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "p_technical_out_of_range", "asserts": "--p-technical 1.2 on --make-besd exits 1 with the range diagnostic."}
+      ]
     },
     {
       "flag": "--ld-lower-limit",
@@ -2147,7 +2402,14 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_lower_limit_above"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_lower_limit_below"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "ld_lower_limit_r2_pruning", "asserts": "--ld-lower-limit 0.2 prunes HEIDI SNPs to the independent oracle {9,6,9,9} with SMR statistics unchanged."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_lower_limit_below", "asserts": "--ld-lower-limit -0.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_lower_limit_above", "asserts": "--ld-lower-limit 1.01 exits 1 with the same diagnostic."},
+        {"ctest": "regression.readers", "kind": "negative", "scenario": "smr_ld_min_gt_ld_top", "asserts": "Raising the lower limit above the upper one triggers the cross-limit error."},
+        {"ctest": "regression.optional_workflows", "kind": "negative", "scenario": "trans_neg_ld_min_above_top", "asserts": "On --trans the cross-limit diagnostic is printed."},
+        {"ctest": "regression.optional_workflows", "kind": "negative", "scenario": "plot_triple_neg_ld_min_above_top", "asserts": "On plot_triple the cross-limit diagnostic is printed."}
+      ]
     },
     {
       "flag": "--max_num_ld",
@@ -2162,7 +2424,12 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "max_num_ld_range_10001"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "max_num_ld_range_499"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "max_num_ld_cap_500_vs_1000", "asserts": "--max_num_ld 500 caps nsnp_HEIDI at 500 while 1000 equals the independently computed z-passing counts (>500) with SMR statistics unchanged."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "max_num_ld_noninteger_12x", "asserts": "--max_num_ld 12x exits 1 with 'ERROR: --max_num_ld must be an integer.'."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "max_num_ld_range_10001", "asserts": "--max_num_ld 10001 exits 1 with the 500..10000 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "max_num_ld_range_499", "asserts": "--max_num_ld 499 exits 1 with the same range diagnostic."}
+      ]
     },
     {
       "flag": "--heidi-max-m",
@@ -2173,7 +2440,9 @@
       "test_cases": [
         {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_heidi_max_m_5"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_heidi_max_m_5", "asserts": "--heidi-max-m 5 keeps probe set and b_SMR but forces nsnp_HEIDI to 5 with non-NA p_HEIDI."}
+      ]
     },
     {
       "flag": "--extract-snp-p",
@@ -2190,7 +2459,15 @@
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "extract_snp_p_out_of_range"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "pin_less_than_pex"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "pin_loose", "asserts": "--extract-snp-p 0.02 keeps exactly 18 model cells instead of 106."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "pin_strict", "asserts": "--extract-snp-p 0.0005 keeps exactly 11 model cells."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "band_p", "asserts": "With --exclude-snp-p the p band selects exactly 4 cells."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_extract_snp_p_below", "asserts": "--extract-snp-p -0.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_extract_snp_p_above", "asserts": "--extract-snp-p 1.01 exits 1 with the same diagnostic."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "extract_snp_p_out_of_range", "asserts": "--extract-snp-p 1.2 exits 1 with the range diagnostic."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "pin_less_than_pex", "asserts": "Extract threshold below exclude threshold exits 1 with 'should be larger than' and no .besd."}
+      ]
     },
     {
       "flag": "--exclude-snp-p",
@@ -2206,7 +2483,14 @@
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "exclude_snp_p_out_of_range"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "pin_less_than_pex"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "exclude_p", "asserts": "--exclude-snp-p 0.02 drops cells to exactly 81 model cells instead of 106."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "band_p", "asserts": "With --extract-snp-p the p band selects exactly 4 cells."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_exclude_snp_p_below", "asserts": "--exclude-snp-p -0.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_exclude_snp_p_above", "asserts": "--exclude-snp-p 1.01 exits 1 with the same diagnostic."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "exclude_snp_p_out_of_range", "asserts": "--exclude-snp-p -0.1 exits 1 with the range diagnostic."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "pin_less_than_pex", "asserts": "Exclude threshold above extract threshold exits 1 with 'should be larger than'."}
+      ]
     },
     {
       "flag": "--matrix-eqtl-format",
@@ -2225,7 +2509,12 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_sparse"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_6col_dense"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_dense", "asserts": "Five-column Matrix eQTL converts with SE=|beta/t| and exact cells."},
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_6col_dense", "asserts": "A trailing FDR column is ignored, byte-identical to the five-column output."},
+        {"ctest": "regression.imports", "kind": "negative", "scenario": "fmat_mateqtl_opposite_signs", "asserts": "Opposite beta/t signs are rejected with the mateqtl-specific diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_nominal", "asserts": "Two fmat format flags exit 1 with 'ERROR: Please specify only one file type.'."}
+      ]
     },
     {
       "flag": "--fastqtl-nominal-format",
@@ -2241,7 +2530,12 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_nominal_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_nominal_sparse"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_nominal_dense", "asserts": "fastQTL nominal derives SE through the inverse-normal adjustment with exact cells."},
+        {"ctest": "regression.imports", "kind": "positive", "scenario": "pos_fmat_fastn_gz_p_edges", "asserts": "p=0 and p=1 rows hit the adj_se boundary branches with the expected SE values."},
+        {"ctest": "regression.imports", "kind": "negative", "scenario": "fmat_headerless_empty", "asserts": "An empty input fails with 'No data retained for analysis'."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_nominal_fastqtl_permu", "asserts": "Nominal plus permutation formats trigger the one-file-type error."}
+      ]
     },
     {
       "flag": "--fastqtl-permu-format",
@@ -2257,7 +2551,11 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_permu_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_permu_sparse"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_permu_dense", "asserts": "Eleven-column fastQTL permutation input converts with adj_se and exact cells."},
+        {"ctest": "regression.imports", "kind": "positive", "scenario": "pos_fmat_fastp_skip_na", "asserts": "A beta=NA row is skipped before ESI/EPI registration, leaving the exact single cell."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_fastqtl_permu_qtltools_nominal", "asserts": "Permutation plus QTLTools nominal formats trigger the one-file-type error."}
+      ]
     },
     {
       "flag": "--add-n",
@@ -2274,7 +2572,13 @@
         {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_sbesd_addn_override"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "ss_conflict_not_masked_by_addn"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "addn_sp1", "asserts": "--add-n 4321 sets the BESD header sample size with the byte difference confined to that header slot."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "addn_override", "asserts": "--add-n 5432 overrides an existing sample size and --show-n prints 5432."},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "uni_select_addn_override", "asserts": "Selective combine writes sample size 888 instead of the source-derived value."},
+        {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_sbesd_addn_override", "asserts": "Sparse non-uniform combine writes sample size 850 with the sparse type."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "addn_negative_value", "asserts": "--add-n -1 exits 1 with 'Error: --add-n should be over 0.'."}
+      ]
     },
     {
       "flag": "--show-n",
@@ -2288,7 +2592,11 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "show_missing_original"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "show_n_missing_besd_file"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "addn_show_4321", "asserts": "--show-n prints exactly 'The sample size is 4321' from the BESD header."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "show_missing_original", "asserts": "A missing sample size prints the add-n hint message."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "show_n_missing_besd_file", "asserts": "A missing BESD exits 1 in shown() with 'Couldn't open file'."}
+      ]
     },
     {
       "flag": "--update-epi",
@@ -2301,7 +2609,12 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "update_both"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "update_epi_too_few_columns"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "update_epi", "asserts": "EPI rows are replaced, unknown probes ignored, exact .bak.epi written and BESD untouched."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "update_both", "asserts": "Simultaneous EPI and ESI updates apply both edits with both backups."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "update_epi_too_few_columns", "asserts": "A three-column reference row exits 1 with 'has less than 6 items.'."},
+        {"ctest": "regression.besd_ops", "kind": "negative", "scenario": "update_epi_neg_missing_beqtl_summary", "asserts": "Without --beqtl-summary the update route reports its own input error."}
+      ]
     },
     {
       "flag": "--update-esi",
@@ -2314,7 +2627,12 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "update_both"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "update_esi_too_few_columns"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "update_esi", "asserts": "ESI metadata and frequencies update conditionally with exact .bak.esi and other rows untouched."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "update_both", "asserts": "Combined ESI/EPI updates apply the frequency and metadata edits with both backups."},
+        {"ctest": "regression.data_management", "kind": "negative", "scenario": "update_esi_too_few_columns", "asserts": "A four-column reference row exits 1 with 'has less than 6 items.'."},
+        {"ctest": "regression.besd_ops", "kind": "negative", "scenario": "update_esi_neg_missing_beqtl_summary", "asserts": "Without --beqtl-summary the update route reports its own input error."}
+      ]
     },
     {
       "flag": "--cis-to-all",
@@ -2342,7 +2660,12 @@
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_cis_wind_changes_null_pool"},
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_extract_probe_filter"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_nmecs5_exact_correlated_meta", "asserts": "MeCS precision-matrix oracle cells and the nmecs/non-invertible diagnostic lists match exactly."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_default_nmecs_diagnostics", "asserts": "Default nmecs starves every probe with the slot-0 fallback cells and MeCS stdout."},
+        {"ctest": "regression.besd_ops", "kind": "negative", "scenario": "mecs_neg_single_cohort_list", "asserts": "A single-cohort list fails under MeCS but would combine without it."},
+        {"ctest": "regression.besd_ops", "kind": "negative", "scenario": "mecs_neg_noninvertible_list_open_error", "asserts": "A blocked non-invertible list path fails only on the MeCS route."}
+      ]
     },
     {
       "flag": "--pmecs",
@@ -2356,7 +2679,13 @@
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap_pmecs"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_sample_overlap"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap_pmecs", "asserts": "--pmecs 0.1 changes the sample-overlap null cutoff: exact pair set and se_SMR/p_SMR match the pmecs=0.1 oracle while b_SMR is unchanged."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_nmecs_pmecs_combination", "asserts": "On MeCS, --pmecs 0.1 echoes 1.00e-01 and drives the pmecs=0.1 null-pool oracle cells and file expectations."},
+        {"ctest": "regression.optional_workflows", "kind": "positive", "scenario": "plot_newheidi_sample_overlap_mmecs_exact_boundary", "asserts": "On plot_single the plotted p_SMR values match the theta oracle computed with pmecs=0.1."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_pmecs_below", "asserts": "--pmecs -0.01 exits 1 with 'Error: --pmecs should be between 0 to 1.'."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_pmecs_above", "asserts": "--pmecs 1.01 exits 1 with the same diagnostic."}
+      ]
     },
     {
       "flag": "--mmecs",
@@ -2369,7 +2698,14 @@
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap_mmecs_empty"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_sample_overlap"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap_mmecs", "asserts": "--mmecs 14 shrinks the oracle pair set to a strict subset of the default-correlation run with unchanged se_SMR on shared pairs."},
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap_mmecs_empty", "asserts": "--mmecs 1000 empties the pair set exactly as the min_cor=1000 oracle predicts."},
+        {"ctest": "regression.optional_workflows", "kind": "positive", "scenario": "plot_newheidi_sample_overlap_mmecs_just_above_boundary", "asserts": "Just above the null-count boundary the plotted probe set excludes exactly the predicted probes."},
+        {"ctest": "regression.optional_workflows", "kind": "negative", "scenario": "plot_newheidi_neg_sample_overlap_no_probe", "asserts": "--mmecs 100 retains no probe and exits 1 with 'Error: No probe is retained for analysis.'."},
+        {"ctest": "regression.bld_e2e_multi", "kind": "positive", "scenario": "smr_bld_sample_overlap_fail", "asserts": "--mmecs 1000 leaves a header-only .smr while the sibling default-correlation run has rows."},
+        {"ctest": "regression.bld_e2e_multi", "kind": "positive", "scenario": "e2e_multi_sample_overlap_fail", "asserts": "On the e2e multi route --mmecs 1000 leaves header-only output and the less-than-1000-common-SNPs warning."}
+      ]
     },
     {
       "flag": "--sample-overlap",
@@ -2396,7 +2732,12 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_multi_snp_below"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_multi_ld_multi_snp"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_multi_ld_multi_snp", "asserts": "--ld-multi-snp 0.9 keeps pairs and top SNPs but changes several p_SMR_multi values."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "set_list_explicit_snp_sets", "asserts": "--ld-multi-snp 1 skips pruning so .snps4msmr.list blocks equal the exact input sets."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_multi_snp_below", "asserts": "--ld-multi-snp -0.01 exits 1 with the 0..1 range diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_multi_snp_above", "asserts": "--ld-multi-snp 1.01 exits 1 with the same diagnostic."}
+      ]
     },
     {
       "flag": "--extract-target-snp-probe",
@@ -2500,7 +2841,13 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_default_wind"},
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_explicit_wind"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r", "asserts": "--r writes header mode 0 and unsquared Pearson r values matching the independent dosage model."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_both_r_r2", "asserts": "With --r --r2 the header is r mode while the payload equals the squared payload."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_100", "asserts": "--r --ld-wind 100 validates as unsquared r via validate_bld(squared=False)."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_default_wind", "asserts": "--r with the default window validates as unsquared r."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_explicit_wind", "asserts": "--r --ld-wind 4000 validates as unsquared r."}
+      ]
     },
     {
       "flag": "--r2",
@@ -2513,7 +2860,11 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_both_r_r2"},
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r2"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2", "asserts": "--r2 writes header mode 1 and squared LD values matching the independent model."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_both_r_r2", "asserts": "--r --r2 payload byte-equals the --r2 payload after the header word."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r2", "asserts": "--r2 --ld-wind 100 validates as squared r2 via validate_bld(squared=True)."}
+      ]
     },
     {
       "flag": "--ld-wind",
@@ -2530,7 +2881,12 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "ld_wind_negative"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "ld_wind_zero"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.bfile_options", "kind": "positive", "scenario": "snp_window", "asserts": "Trailing --ld-wind 10 overrides the 100kb base window and selects the exact .esi IDs within 10kb of rs1008."},
+        {"ctest": "regression.filters", "kind": "positive", "scenario": "make_bld_remove_individuals", "asserts": "BLD header window is 100kb and exact pairs/LD values inside the 100kb band; omitting --ld-wind 100 would use 4000."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "ld_wind_negative", "asserts": "--ld-wind -1 exits 1 with 'Error: --ld-wind should be over 0.' and no artifacts."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "ld_wind_zero", "asserts": "--ld-wind 0 exits 1 with the same diagnostic."}
+      ]
     },
     {
       "flag": "--bld",
@@ -2543,7 +2899,12 @@
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2"},
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bld_r2"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.qfile_output", "kind": "positive", "scenario": "query_bld_positive", "asserts": "BLD query returns the exact three LD pairs with hardcoded R values."},
+        {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bld_r2", "asserts": "BLD-backed SMR matches the PLINK-genotype baseline statistics."},
+        {"ctest": "regression.multi_v2", "kind": "positive", "scenario": "v2_default_bld", "asserts": "Multi-SNP v2 reads binary R and matches the --bfile backend outputs."},
+        {"ctest": "regression.besd_ops", "kind": "negative", "scenario": "bld_query_neg_corrupt_size", "asserts": "A corrupt .bld exits 1 with 'ERROR: File ds.bld is broken!'."}
+      ]
     },
     {
       "flag": "--make-bld",
@@ -2561,7 +2922,12 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_explicit_wind"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "make_bld_without_r_or_r2"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.besd_ops", "kind": "positive", "scenario": "bld_make_r_positive", "asserts": ".bld/.esi match the independent dosage-derived LD fixture value by value."},
+        {"ctest": "regression.besd_ops", "kind": "positive", "scenario": "bld_make_r2_positive", "asserts": "--r2 writes the squared indicator and squared LD values."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "make_bld_without_r_or_r2", "asserts": "Omitting --r/--r2 exits 1 asking for one of them."},
+        {"ctest": "regression.besd_ops", "kind": "negative", "scenario": "bld_make_neg_bld_open_error", "asserts": "A blocked res.bld exits 1 with the failed-open diagnostic."}
+      ]
     },
     {
       "flag": "--snp-rm",
@@ -2595,7 +2961,12 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_nominal_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_nominal_sparse"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_nominal_dense", "asserts": "QTLTools nominal native coordinates and strand produce exact EPI tuples and cells."},
+        {"ctest": "regression.imports", "kind": "positive", "scenario": "pos_fmat_qtn_coords_p0", "asserts": "p=0 uses the min-p SE branch while p=NA is skipped and midpoint BP is kept."},
+        {"ctest": "regression.imports", "kind": "negative", "scenario": "fmat_missing_gz", "asserts": "A missing .txt.gz input fails with 'Couldn't open file'."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_qtltools_nominal_qtltools_permu", "asserts": "Nominal plus permutation QTLTools formats trigger the one-file-type error."}
+      ]
     },
     {
       "flag": "--qtltools-permu-format",
@@ -2611,7 +2982,12 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_permu_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_permu_sparse"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_permu_dense", "asserts": "Nineteen-column QTLTools permutation input converts with exact cells and native coordinates."},
+        {"ctest": "regression.imports", "kind": "positive", "scenario": "pos_fmat_qtp_coords_p1", "asserts": "p=1 yields SE=1e10 with negative beta and chr-prefix stripping."},
+        {"ctest": "regression.imports", "kind": "negative", "scenario": "fmat_qtp_truncated_gz", "asserts": "A truncated gzip stream exits non-zero with the gzip read diagnostic."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_qtltools_permu", "asserts": "Matrix eQTL plus QTLTools permutation formats trigger the one-file-type error."}
+      ]
     },
     {
       "flag": "--nmecs",
@@ -2627,7 +3003,15 @@
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_cis_wind_changes_null_pool"},
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_extract_probe_filter"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_nmecs5_exact_correlated_meta", "asserts": "--nmecs 5 drives the nmecs=5 null-count oracle cells and writes out.nmecs5.probe.list with the exact deficient probes."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_nmecs_pmecs_combination", "asserts": "--nmecs 3 echoes and parameterizes the MeCS oracle and controls which nmecs list file exists."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_cis_wind_changes_null_pool", "asserts": "--nmecs 5 with --cis-wind 15 writes the exact nmecs5 list of starved probes."},
+        {"ctest": "regression.besd_ops", "kind": "positive", "scenario": "mecs_three_cohort_diagnostics", "asserts": "Three-cohort MeCS writes out.nmecs4.probe.list and the exact non-invertible and negative-denominator diagnostics."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "nmecs_zero", "asserts": "--nmecs 0 exits 1 with 'Error: --nmecs should be over 0.'."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "nmecs_negative", "asserts": "--nmecs -1 exits 1 with the same diagnostic."},
+        {"ctest": "regression.besd_ops", "kind": "negative", "scenario": "mecs_neg_nmecs_list_open_error", "asserts": "A blocked out.nmecs4.probe.list path exits 1 with that exact nmecs-derived filename in the diagnostic."}
+      ]
     },
     {
       "flag": "--outcome-wind",
@@ -2656,7 +3040,10 @@
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "enable_gwas_comments_smr_multi"},
         {"ctest": "regression.remaining", "kind": "negative", "scenario": "enable_gwas_comments_without_flag_fails"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "enable_gwas_comments_smr_multi", "asserts": "Comment lines in the GWAS summary are accepted on multi-SMR with the flag and parsed as without comments."},
+        {"ctest": "regression.remaining", "kind": "negative", "scenario": "enable_gwas_comments_without_flag_fails", "asserts": "Without the flag the same commented GWAS summary fails to parse."}
+      ]
     },
     {
       "flag": "--esd-std",
@@ -2676,7 +3063,11 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_esd_std"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "esd_std_does_not_consume_next_flag"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_esd_std", "asserts": "--esd-std is echoed and SMR artifacts stay byte-identical to the baseline."},
+        {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_query_esd_std", "asserts": "On BESD query the flag is echoed and artifacts stay byte-identical."},
+        {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "esd_std_does_not_consume_next_flag", "asserts": "--esd-std consumes nothing: the following --thread-num 0 is still parsed and rejected with its own error."}
+      ]
     },
     {
       "flag": "--est-n",
@@ -2692,7 +3083,13 @@
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "est_n_order_reversed_routes_to_combine"},
         {"ctest": "regression.remaining", "kind": "negative", "scenario": "est_n_without_trans_routes_to_smr"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "est_n_besd_flist_est_n_trans", "asserts": "tst.top.bse.txt matches oracle pairs and the OLS N estimate is printed, ignoring --out."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "est_n_extract_and_threshold_combination", "asserts": "Filters reduce the selected pairs to the exact expected six with a matching N estimate."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "est_n_order_reversed_routes_to_combine", "asserts": "--besd-flist after --est-n re-routes to combine with no tst.top.bse.txt."},
+        {"ctest": "regression.remaining", "kind": "negative", "scenario": "est_n_without_trans_routes_to_smr", "asserts": "Without --trans the command routes to SMR and fails on missing LD instead."},
+        {"ctest": "regression.besd_ops", "kind": "negative", "scenario": "est_n_neg_no_data_single", "asserts": "An empty BESD fails with 'No data included from'."}
+      ]
     },
     {
       "flag": "--opt-selection",
@@ -2705,7 +3102,11 @@
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "opt_selection_without_heidi_off"},
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "opt_selection_peqtl_candidate_filter"}
       ],
-      "behavioral_cases": []
+      "behavioral_cases": [
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "opt_selection_changes_target", "asserts": "--opt-selection switches the target SNP to the best z_SMR candidate with matching b_eQTL."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "opt_selection_without_heidi_off", "asserts": "With HEIDI enabled every row's topSNP is still the opt-selection target."},
+        {"ctest": "regression.remaining", "kind": "positive", "scenario": "opt_selection_peqtl_candidate_filter", "asserts": "The relaxed inner run prefers max z_SMR over max |z_eQTL| only with --opt-selection."}
+      ]
     }
   ]
 }

@@ -494,6 +494,25 @@ def parse_plot_roles(text, mode):
     return lines, roles
 
 
+def parse_probe_rows_and_blocks(text, mode, probe_role, qtl_role):
+    lines, roles = parse_plot_roles(text, mode)
+    probe_index = roles[f"{probe_role}_header"]
+    probe_count = int(lines[probe_index].split()[1])
+    probe_rows = [
+        lines[probe_index + 1 + offset].split()
+        for offset in range(probe_count)
+    ]
+    block_index = roles[f"{qtl_role}_header"]
+    block_count = int(lines[block_index].split()[1])
+    cursor = block_index + 1
+    block_ids = []
+    for _ in range(block_count):
+        tokens = lines[cursor].split()
+        block_ids.append(tokens[0])
+        cursor += 1 + int(tokens[1])
+    return probe_rows, block_ids
+
+
 def solve_pad_length(base_lines, pad_line_index, target_index):
     lengths = [len(line) for line in base_lines]
     base_before = sum(lengths[:target_index])
@@ -1068,6 +1087,79 @@ def run_suite(runner, fixtures):
         cwd = runner.fresh(name)
         runner.run(name, newheidi_args(fixt, fixt[prefix_key]), cwd, expected=0)
         verify_newheidi_positive(cwd / "plot" / "res.M1.txt", name)
+
+    # --phet positive HEIDI-threshold filtering in plot_newheidi. With --phet 1
+    # on m_sparse all p_HET values are < 1, so 0 probes survive and SMR exits
+    # with "No data included" before writing plot output; 0.00092 sits strictly
+    # between M2 (9.138854e-04) and M1 (9.382408e-04) p_HET and discriminates.
+    phet_threshold = 0.00092
+    phet_base_cwd = runner.fresh("plot_newheidi_phet_threshold_baseline")
+    runner.run(
+        "plot_newheidi_phet_threshold_baseline",
+        newheidi_args(fixt, fixt["m_sparse"], probe="M1"),
+        phet_base_cwd,
+        expected=0,
+    )
+    phet_base_plot = phet_base_cwd / "plot" / "res.M1.txt"
+    if not phet_base_plot.is_file():
+        raise AssertionError("plot_newheidi_phet_threshold: missing baseline plot file")
+    probe_rows, baseline_block_ids = parse_probe_rows_and_blocks(
+        phet_base_plot.read_text(encoding="utf-8"), "newheidi", "probe", "eqtl"
+    )
+    for fields in probe_rows:
+        if len(fields) != 9:
+            raise AssertionError(
+                f"plot_newheidi_phet_threshold: unexpected $probe row fields {fields!r}"
+            )
+    baseline_ids = {fields[0] for fields in probe_rows}
+    if set(baseline_block_ids) != baseline_ids or not baseline_ids:
+        raise AssertionError(
+            f"plot_newheidi_phet_threshold: baseline $eQTL IDs {baseline_block_ids} "
+            f"do not match $probe IDs {sorted(baseline_ids)}"
+        )
+    expected_ids = {
+        fields[0]
+        for fields in probe_rows
+        if fields[8] != "NA" and float(fields[8]) >= phet_threshold
+    }
+    if not expected_ids or expected_ids == baseline_ids:
+        raise AssertionError(
+            f"plot_newheidi_phet_threshold: threshold {phet_threshold} is not "
+            f"discriminating on baseline IDs {sorted(baseline_ids)} (p_HETs: "
+            f"{[(fields[0], fields[8]) for fields in probe_rows]})"
+        )
+
+    name = "plot_newheidi_phet_threshold"
+    cwd = runner.fresh(name)
+    runner.run(
+        name,
+        newheidi_args(
+            fixt,
+            fixt["m_sparse"],
+            probe="M1",
+            extra=("--phet", str(phet_threshold)),
+        ),
+        cwd,
+        expected=0,
+        stdout_has=(
+            f"{len(expected_ids)} eQTL probes are extracted by the estimated SMR test threshold",
+            "and the estimated HEIDI test threshold 0.000920.",
+        ),
+    )
+    filtered_plot = cwd / "plot" / "res.M1.txt"
+    if not filtered_plot.is_file():
+        raise AssertionError(f"{name}: missing filtered plot file {filtered_plot}")
+    _, filtered_block_ids = parse_probe_rows_and_blocks(
+        filtered_plot.read_text(encoding="utf-8"), "newheidi", "probe", "eqtl"
+    )
+    if set(filtered_block_ids) != expected_ids or len(filtered_block_ids) != len(expected_ids):
+        raise AssertionError(
+            f"{name}: filtered $eQTL block IDs {filtered_block_ids} != expected {sorted(expected_ids)}"
+        )
+    if set(filtered_block_ids) == baseline_ids:
+        raise AssertionError(
+            f"{name}: filtered $eQTL block IDs unexpectedly equal all baseline probes"
+        )
 
     if runner.reference is not None:
         for name, args, artifact, verifier in (

@@ -1411,6 +1411,225 @@ def run_suite(binary, reference, work_dir):
             compare_reference=False,
         )
 
+    # Frequency-source branches when --heidi-off is combined with --rm-technical.
+    def check_freq_matches_esi(beqtl_prefix):
+        esi_freq = {}
+        for line in Path(f"{beqtl_prefix}.esi").read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                fields = line.split()
+                esi_freq[fields[1]] = float(fields[6])
+
+        def check(cwd, result):
+            rows = check_heidi_na(
+                check_smr_rows(Path(cwd) / "out.smr", SMR_HEADER)
+            )
+            for row in rows:
+                expected_freq = esi_freq[row["topSNP"]]
+                if not math.isclose(
+                    float(row["Freq"]), expected_freq, rel_tol=1e-5, abs_tol=1e-6
+                ):
+                    raise AssertionError(
+                        f"{row['topSNP']}: Freq {row['Freq']} != BESD .esi freq {expected_freq}"
+                    )
+            control_dir = fresh_dir(Path(cwd) / "control_no_rm_technical")
+            control_args = list(result.args[1:])
+            rm_idx = control_args.index("--rm-technical")
+            del control_args[rm_idx : rm_idx + 2]
+            run_tool(
+                result.args[0],
+                control_args,
+                control_dir,
+                suite.logs_dir / f"control_freq_{cwd.parent.name}_{cwd.name}.log",
+            )
+            if (Path(cwd) / "out.smr").read_bytes() != (
+                control_dir / "out.smr"
+            ).read_bytes():
+                raise AssertionError(
+                    "--rm-technical no-match out.smr differs from control run"
+                )
+            return rows
+
+        return check
+
+    for label, backend_flag, backend_prefix, beqtl_prefix in (
+        ("bfile_dense", "--bfile", bfile, exp_dense),
+        ("bfile_sparse", "--bfile", bfile, exp_sparse),
+        ("bld_dense", "--bld", bld, exp_dense),
+        ("bld_sparse", "--bld", bld, exp_sparse),
+    ):
+        suite.positive(
+            f"{label}_heidi_off_rm_technical_freq",
+            [
+                "--smr",
+                backend_flag,
+                backend_prefix,
+                "--gwas-summary",
+                gwas,
+                "--beqtl-summary",
+                beqtl_prefix,
+                "--rm-technical",
+                fx["region_no_match"],
+                "--heidi-off",
+                "--thread-num",
+                "1",
+                "--out",
+                "out",
+            ],
+            check_freq_matches_esi(beqtl_prefix),
+        )
+
+    suite.positive(
+        "bfile_opt_selection_peqtl_zero_skips_all",
+        [
+            "--smr",
+            "--bfile",
+            bfile,
+            "--gwas-summary",
+            gwas,
+            "--beqtl-summary",
+            exp_sparse,
+            "--opt-selection",
+            "--peqtl-smr",
+            "0",
+            "--heidi-off",
+            "--thread-num",
+            "1",
+            "--out",
+            "out",
+        ],
+        lambda cwd, result: check_smr_rows(
+            Path(cwd) / "out.smr", SMR_HEADER, expect_nonempty=False
+        ),
+        stdout_has=(
+            "NO eQTLs found in this region that passed a p value threshold",
+            "Results of 0 probes have been saved in file out.smr.",
+        ),
+    )
+
+    # Defensive fseek guard in cor_calc via a corrupt _cols entry.
+    bld_esi_rows = [
+        line.split()
+        for line in Path(f"{bld}.esi").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    gwas_by_snp = {}
+    for line in Path(gwas).read_text(encoding="utf-8").splitlines()[1:]:
+        fields = line.split()
+        gwas_by_snp[fields[0]] = fields
+    sparse_besd = Path(f"{exp_sparse}.besd").read_bytes()
+    sparse_header = struct.unpack_from("=16i", sparse_besd, 0)
+    sparse_probe_count = sparse_header[3]
+    sparse_offset = 64
+    sparse_val_num = struct.unpack_from("=Q", sparse_besd, sparse_offset)[0]
+    sparse_offset += 8
+    sparse_cols = struct.unpack_from(
+        f"={2 * sparse_probe_count + 1}Q", sparse_besd, sparse_offset
+    )
+    sparse_offset += (2 * sparse_probe_count + 1) * 8
+    sparse_row_ids = struct.unpack_from(f"={sparse_val_num}I", sparse_besd, sparse_offset)
+    sparse_offset += sparse_val_num * 4
+    sparse_vals = struct.unpack_from(f"={sparse_val_num}f", sparse_besd, sparse_offset)
+    sparse_cells = []
+    for probe_idx in range(sparse_probe_count):
+        beta_start = sparse_cols[2 * probe_idx]
+        se_start = sparse_cols[2 * probe_idx + 1]
+        cells = {}
+        for j in range(se_start - beta_start):
+            cells[sparse_row_ids[beta_start + j]] = (
+                sparse_vals[beta_start + j],
+                sparse_vals[se_start + j],
+            )
+        sparse_cells.append(cells)
+
+    triple = None
+    for t in range(len(bld_esi_rows) - 2):
+        for c in range(t + 1, len(bld_esi_rows) - 1):
+            for d in range(c + 1, len(bld_esi_rows)):
+                indices = (t, c, d)
+                rows_esi = [bld_esi_rows[idx] for idx in indices]
+                if not (rows_esi[0][0] == rows_esi[1][0] == rows_esi[2][0]):
+                    continue
+                if int(rows_esi[2][3]) - int(rows_esi[0][3]) > 100000:
+                    continue
+                if any(
+                    esi[1] not in gwas_by_snp
+                    or gwas_by_snp[esi[1]][1] != esi[4]
+                    or gwas_by_snp[esi[1]][2] != esi[5]
+                    or gwas_by_snp[esi[1]][5] == "NA"
+                    for esi in rows_esi
+                ):
+                    continue
+                cells = next(
+                    (
+                        p
+                        for p in sparse_cells
+                        if all(idx in p and p[idx][1] != 0 for idx in indices)
+                    ),
+                    None,
+                )
+                if cells is None:
+                    continue
+                if abs(cells[c][0] / cells[c][1]) <= 1.0 or abs(cells[d][0] / cells[d][1]) <= 1.0:
+                    continue
+                triple = indices
+                break
+            if triple is not None:
+                break
+        if triple is not None:
+            break
+    if triple is None or triple[0] != 0:
+        raise AssertionError(f"no suitable BLD corruption triple found: {triple}")
+    _, corrupt_c, _ = triple
+    ref_snp = bld_esi_rows[triple[0]][1]
+
+    def corrupt_bld_setup(cwd):
+        corrupt_prefix = Path(cwd) / "corrupt"
+        shutil.copy2(str(bld) + ".esi", str(corrupt_prefix) + ".esi")
+        bld_data = bytearray(Path(f"{bld}.bld").read_bytes())
+        entry_start = 72 + 8 * corrupt_c
+        bld_data[entry_start : entry_start + 8] = struct.pack("=Q", 1 << 61)
+        Path(str(corrupt_prefix) + ".bld").write_bytes(bytes(bld_data))
+
+    corrupt_args = [
+        "--smr",
+        "--bld",
+        "corrupt",
+        "--gwas-summary",
+        gwas,
+        "--beqtl-summary",
+        exp_sparse,
+        "--target-snp",
+        ref_snp,
+        "--peqtl-heidi",
+        "0.5",
+        # Keep default ld_top < 1: ld_top == 1 skips rebuilding sn_ids from
+        # smrwk_heidi positions (heidi_test_ref_new 2107-2118), passing stale
+        # pre-compaction indices into update_smrwk and causing OOB reads.
+        "--thread-num",
+        "1",
+        "--out",
+        "out",
+    ]
+    suite.negative(
+        "bld_corrupt_cols_negative_seek",
+        corrupt_args,
+        "ERROR: File seek failed!",
+        setup=corrupt_bld_setup,
+        expected_rc=1,
+    )
+    if suite.reference is not None:
+        ref_cwd = suite.fresh_case("reference", "bld_corrupt_cols_negative_seek")
+        corrupt_bld_setup(ref_cwd)
+        ref_result = run_tool(
+            suite.reference,
+            corrupt_args,
+            ref_cwd,
+            suite.logs_dir / "reference_bld_corrupt_cols_negative_seek.log",
+            expected_rc=1,
+        )
+        if "ERROR: File seek failed!" not in ref_result.stdout + ref_result.stderr:
+            raise AssertionError("reference corrupt BLD run lacks seek-failure diagnostic")
+
     # smr --trans scenarios.
     def trans_args(extra=(), prefix=exp_dense, out="out"):
         return [

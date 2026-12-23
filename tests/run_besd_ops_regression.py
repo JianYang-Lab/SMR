@@ -21,6 +21,7 @@ import resource
 import shutil
 import struct
 import subprocess
+import sys
 from pathlib import Path
 
 RESERVED_UNITS = 16
@@ -502,9 +503,33 @@ def assert_close(actual, expected, label, rel_tol=2e-5, abs_tol=2e-7):
         raise AssertionError(f"{label}: got {actual:.17g}, expected {expected:.17g}")
 
 
+def binary_uses_asan(binary):
+    """Return True only when ldd confirms libasan linkage on Linux; default False."""
+    if sys.platform != "linux":
+        return False
+    environment = os.environ.copy()
+    environment.pop("LD_PRELOAD", None)
+    try:
+        result = subprocess.run(
+            ["ldd", str(binary)],
+            capture_output=True,
+            text=True,
+            env=environment,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    if result.returncode != 0:
+        return False
+    return "libasan" in (result.stdout + "\n" + result.stderr).lower()
+
+
 class Suite:
     def __init__(self, binary, reference, work_dir):
         self.binary = Path(binary).resolve()
+        self.asan_instrumented = binary_uses_asan(self.binary)
+        self.skipped = []
         self.reference = Path(reference).resolve() if reference else None
         self.work_dir = Path(work_dir).resolve()
         self.root = self.work_dir / "besd_ops_regression_runs"
@@ -545,6 +570,15 @@ class Suite:
             if isinstance(item, str) and item.startswith("--"):
                 self.covered_flags.add(item)
 
+    def skip_if_incompatible_rlimit(self, name, address_space_mb):
+        if address_space_mb is None or not self.asan_instrumented:
+            return False
+        reason = (
+            f"uses RLIMIT_AS ({address_space_mb} MB), which prevents ASan shadow memory mapping"
+        )
+        self.skipped.append((name, reason))
+        return True
+
     def positive(
         self,
         name,
@@ -557,6 +591,8 @@ class Suite:
         flags=(),
         address_space_mb=None,
     ):
+        if self.skip_if_incompatible_rlimit(name, address_space_mb):
+            return None
         self.record(arguments)
         self.covered_flags.update(flags)
         cand_cwd = self.fresh_cwd("candidate", name)
@@ -618,6 +654,8 @@ class Suite:
         flags=(),
         address_space_mb=None,
     ):
+        if self.skip_if_incompatible_rlimit(name, address_space_mb):
+            return None
         self.record(arguments)
         self.covered_flags.update(flags)
         cwd = self.fresh_cwd("candidate_negative", name)
@@ -3166,6 +3204,9 @@ def main():
         f"BESD ops regression passed: {suite.positive_count} positive, "
         f"{suite.negative_count} negative scenarios."
     )
+    print(f"Skipped {len(suite.skipped)} scenarios.")
+    for skipped_name, skip_reason in suite.skipped:
+        print(f"  SKIP {skipped_name}: {skip_reason}")
     if ref_bin is not None:
         print(f"Reference byte comparison passed for {suite.reference_checked} positive scenarios.")
     else:

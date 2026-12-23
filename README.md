@@ -103,7 +103,7 @@ Coverage measurement requires `gcovr` and the `gcta_linalg` package (`GCTA_LINAL
 SMR_COVERAGE_REPORT_ONLY=1 GCTA_LINALG_DIR=/path/to/gcta_linalg-linux-x86_64 bash tests/run_coverage.sh build/Coverage
 ```
 
-Reports are written under `build/Coverage/coverage/`. The Coverage build directory is recreated by default so stale object/gcov files cannot survive a source move; set `SMR_COVERAGE_CLEAN=0` only for incremental runs where no files were added, removed or renamed. The target for project-owned C++ under `src/` is 95% line coverage; `third_party/` is excluded. During coverage expansion, report-only mode records progress without enforcing the target. Omit it to enforce the floor (override `SMR_COVERAGE_MIN_LINE` or `SMR_COVERAGE_MIN_BRANCH` when needed):
+Reports are written under `build/Coverage/coverage/`. The Coverage build directory is recreated by default so stale object/gcov files cannot survive a source move; set `SMR_COVERAGE_CLEAN=0` only for incremental runs where no files were added, removed or renamed. The floors for project-owned C++ under `src/` are 98% effective total line coverage and 95% per-file line coverage; `third_party/` is excluded. `tests/audit_coverage.py` applies them and prints raw and effective percentages: only documented unreachable or gcov-artifact lines (with call-chain evidence in `EXEMPT_LINES`) leave the denominators, and each entry must disappear with its dead code. During coverage expansion, report-only mode records progress without enforcing the targets. Omit it to enforce the floors (override `SMR_COVERAGE_MIN_LINE` for the raw gcovr backstop, `SMR_COVERAGE_MIN_TOTAL`, `SMR_COVERAGE_MIN_FILE_LINE` or `SMR_COVERAGE_MIN_BRANCH` when needed):
 
 ```shell
 bash tests/run_coverage.sh build/Coverage

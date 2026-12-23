@@ -6,6 +6,8 @@ repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 build_dir=${1:-"${repo_dir}/build/Coverage"}
 jobs=${TEST_JOBS:-8}
 min_line=${SMR_COVERAGE_MIN_LINE:-95}
+min_total=${SMR_COVERAGE_MIN_TOTAL:-98}
+min_file=${SMR_COVERAGE_MIN_FILE_LINE:-95}
 min_branch=${SMR_COVERAGE_MIN_BRANCH:-0}
 report_only=${SMR_COVERAGE_REPORT_ONLY:-0}
 clean=${SMR_COVERAGE_CLEAN:-1}
@@ -52,7 +54,20 @@ if [[ "${report_only}" != "1" ]]; then
 fi
 gcovr "${gcovr_args[@]}"
 
+# Per-file floors and the effective total: tests/audit_coverage.py removes only
+# documented unreachable/gcov-artifact lines from the denominators and reports
+# both raw and effective percentages.
+coverage_audit_args=(
+    --summary "${build_dir}/coverage/coverage.json"
+    --min-line "${min_total}"
+    --min-file-line "${min_file}"
+)
+if [[ "${report_only}" != "1" ]]; then
+    coverage_audit_args+=(--enforce)
+fi
+python3 "${repo_dir}/tests/audit_coverage.py" "${coverage_audit_args[@]}"
+
 echo "Coverage report: ${build_dir}/coverage/coverage.txt"
 if [[ "${report_only}" == "1" ]]; then
-    echo "Report-only mode: line target ${min_line}%, branch target ${min_branch}% not enforced"
+    echo "Report-only mode: raw line target ${min_line}%, effective total ${min_total}%, per-file ${min_file}%, branch target ${min_branch}% not enforced"
 fi

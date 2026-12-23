@@ -2,7 +2,8 @@
   "schema_version": 1,
   "canonical_flag_count": 126,
   "top_level_route_count": 23,
-  "notes": "Options follow src/SMR.hpp flgs order. routes has 24 leaf actions across 23 top-level C++ branches: lookup_flag (dispatch_order 13) splits into query_bld and query_besd. test_cases coverage is partial and intentionally not required to be complete.",
+  "notes": "Options follow src/SMR.hpp flgs order. routes has 24 leaf actions across 23 top-level C++ branches: lookup_flag (dispatch_order 13) splits into query_bld and query_besd. test_cases records scenarios where a flag appears and is intentionally not required to be complete. behavioral_cases records scenarios that assert the flag effect, each with an asserts description; behavioral_required lists the categories (or all) for which an empty behavioral_cases list fails the audit.",
+  "behavioral_required": [],
   "routes": [
     {
       "id": "shown",
@@ -211,7 +212,8 @@
         {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_base_dense"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--gwas-summary",
@@ -225,7 +227,8 @@
         {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "mmap"},
         {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--beqtl-summary",
@@ -266,7 +269,8 @@
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_base_sparse"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_swapped"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--beqtl-list",
@@ -276,7 +280,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "mmap"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--beqtl-list-index",
@@ -286,7 +291,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "mmap"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--maf",
@@ -303,7 +309,8 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_maf_filter"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_0_maf"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_1_maf"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--keep",
@@ -313,7 +320,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bfile_keep"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--remove",
@@ -326,7 +334,8 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "make_bld_remove_individuals"},
         {"ctest": "regression.filters", "kind": "positive", "scenario": "make_bld_remove_exclude_maf"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_remove"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--extract-snp",
@@ -358,7 +367,8 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_priority_extract_snp_over_snp_from_kb"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_extract_snp_empty_selection"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_extract_snp"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--exclude-snp",
@@ -390,7 +400,8 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_sparse_exclude_snp_noop_contract"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_exclude_all_snps_empty"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_exclude_snp"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--extract-probe",
@@ -418,7 +429,8 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_extract_and_exclude_probe"},
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_extract_probe_and_genes_intersect"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_extract_probe"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--extract-outcome-probe",
@@ -428,7 +440,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_outcome_probe"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--extract-exposure-probe",
@@ -438,7 +451,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_exposure_probe"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--exclude-probe",
@@ -464,7 +478,8 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_exclude_probe_noop_contract"},
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_sparse_exclude_probe_noop_contract"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_exclude_probe"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--exclude-outcome-probe",
@@ -474,7 +489,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_outcome_probe"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--exclude-exposure-probe",
@@ -484,7 +500,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_exposure_probe"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--eqtl-summary",
@@ -519,7 +536,8 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_permu_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "sparse_from_sparse_eqtl"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_sparse_eqtl_flag"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--ld-upper-limit",
@@ -531,7 +549,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_upper_limit_above"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_upper_limit_below"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--peqtl-heidi",
@@ -543,7 +562,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_heidi_above"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_heidi_below"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--heidi-min-m",
@@ -555,7 +575,8 @@
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "heidi_min_m_boundary_at_nsnp"},
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "heidi_min_m_above_max_all_na"},
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "heidi_min_m_legacy_heidi_boundary"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--make-besd",
@@ -594,7 +615,8 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "sparse_besd_from_sparse"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "sparse_besd_defaults"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "pin_less_than_pex"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--out",
@@ -644,7 +666,8 @@
         {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "missing_list_file"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "epi_ofstream_open_failure"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--peqtl-smr",
@@ -657,7 +680,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_smr_above"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_smr_below"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--smr",
@@ -671,7 +695,8 @@
         {"ctest": "regression.synthetic", "kind": "negative", "scenario": "smr_dense_bfile_p0"},
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bld_r2"},
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_default"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--cis-wind",
@@ -702,7 +727,8 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "cis_wind_zero"},
         {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_slct_nonuni_selected"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--peqtl-trans",
@@ -718,7 +744,8 @@
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "peqtl_trans_out_of_range"},
         {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_slct_with_trans_thresholds"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--peqtl-cis",
@@ -734,7 +761,8 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "cis_loose"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "cis_w60"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "peqtl_cis_out_of_range"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--peqtl-other",
@@ -747,7 +775,8 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_peqtl_other_below"},
         {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_slct_with_trans_thresholds"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--efile",
@@ -766,7 +795,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_query_efile"},
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_efile"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_efile"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--query",
@@ -797,7 +827,8 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_nominal_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "full_from_sparse"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--heidi-off",
@@ -807,7 +838,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_only"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--heidi-skip-thresh",
@@ -819,7 +851,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_heidi_skip_thresh_above"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_heidi_skip_thresh_below"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--target-snp",
@@ -833,7 +866,8 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_target_snp_dropped_by_extract_snp"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_target_snp_conflicts_extract_target_snp_probe"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_target_snp"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--extract-trait",
@@ -853,7 +887,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_extract_trait"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "file_exist_extract_trait"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_extract_trait"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--thread-num",
@@ -893,7 +928,8 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "esd_std_does_not_consume_next_flag"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "thread_num_negative"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "thread_num_zero"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--besd-flist",
@@ -908,7 +944,8 @@
         {"ctest": "regression.combine", "kind": "positive", "scenario": "uni_dense_all_formats"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "missing_list_file"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "empty_list_file"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--trans-wind",
@@ -921,7 +958,8 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "trans_wind_negative"},
         {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_select_rich_windows"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_slct_with_trans_thresholds"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--plot",
@@ -933,7 +971,8 @@
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_swapped"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--eqtl-flist",
@@ -959,7 +998,8 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "bolt_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_lowsp"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--smr-format",
@@ -980,7 +1020,8 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_dense_lowsp"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_geno_uni_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "smr_geno_uni_select_na"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--merlin-fastassoc-format",
@@ -995,7 +1036,8 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_lowsp"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_make_besd_drops_values"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "merlin_esi_freq_na"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--plink-qassoc-format",
@@ -1011,7 +1053,8 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_select_sparse"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_gz_dense"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--gemma-format",
@@ -1034,7 +1077,8 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_smr_format_gemma_reverse"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "gemma_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "gemma_sparse"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--update-freq",
@@ -1045,7 +1089,8 @@
       "test_cases": [
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "update_freq"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "update_freq_bad_frequency_value"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--genes",
@@ -1071,7 +1116,8 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_extract_probe_and_genes_intersect"},
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_genes_over_gene_without_warning"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_genes"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--smr-wind",
@@ -1099,7 +1145,8 @@
       "test_cases": [
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_wind_negative"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "smr_wind_negative_trans"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--smr-file",
@@ -1119,7 +1166,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_smr_file"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "file_exist_smr_file"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_smr_file"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--recode",
@@ -1131,7 +1179,8 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "recode_dense"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "recode_sparse"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "recode_missing_input"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--probe-var",
@@ -1151,7 +1200,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_probe_var"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "file_exist_probe_var"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "flag_valid_ck_probe_var"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--chr",
@@ -1181,7 +1231,8 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_chr_with_probe_kb"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_chr_1_snp_chr_4_disjoint_no_data"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_chr"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--probe-chr",
@@ -1206,7 +1257,8 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_probe_and_snp_chr_1"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_kb_missing_to"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_probe_chr"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--snp-chr",
@@ -1235,7 +1287,8 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_snp_chr_4_disjoint_from_probe_chr_no_data"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_chr_1_snp_chr_4_disjoint_no_data"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_snp_chr"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--snp",
@@ -1265,7 +1318,8 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_wind_center_not_found"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_snp_not_found"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_snp"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--from-snp",
@@ -1295,7 +1349,8 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_from_missing_to"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_from_snp_missing_to"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_from_snp"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--to-snp",
@@ -1323,7 +1378,8 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_range_cross_chr"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_cross_chr_from_to"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_to_snp"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--probe",
@@ -1346,7 +1402,8 @@
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_swapped"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--from-probe",
@@ -1372,7 +1429,8 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_range_cross_chr"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_from_probe_missing_to"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_from_probe"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--to-probe",
@@ -1395,7 +1453,8 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_from_to_probe_reversed_swaps"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_range_cross_chr"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_to_probe"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--snp-wind",
@@ -1423,7 +1482,8 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_wind_missing_snp"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_wind_center_not_found"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_sparse_neg_snp_wind_missing_snp"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--probe-wind",
@@ -1451,7 +1511,8 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_wind_missing_probe"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_sample_overlap"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--gene",
@@ -1476,7 +1537,8 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_priority_probe_kb_over_gene"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_gene_alias_not_exact_match"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_gene"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--from-snp-kb",
@@ -1508,7 +1570,8 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_from_kb_missing_to"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_from_snp_kb_missing_chr"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_negative_kb_from_snp_kb"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--to-snp-kb",
@@ -1537,7 +1600,8 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_snp_kb_missing_chr"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "bld_query_neg_from_kb_snp_chr_ignored_missing_chr"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_negative_kb_to_snp_kb"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--from-probe-kb",
@@ -1565,7 +1629,8 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_kb_missing_to"},
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_chr_with_probe_kb"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_negative_kb_from_probe_kb"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--to-probe-kb",
@@ -1591,7 +1656,8 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "query_dense_neg_probe_kb_missing_chr"},
         {"ctest": "regression.filters", "kind": "positive", "scenario": "query_dense_chr_with_probe_kb"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_negative_kb_to_probe_kb"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--extract-single-exposure-probe",
@@ -1601,7 +1667,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_single_exposure_probe"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--extract-single-outcome-probe",
@@ -1611,7 +1678,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_single_outcome_probe"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--exclude-single-exposure-probe",
@@ -1621,7 +1689,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_single_exposure_probe"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--exclude-single-outcome-probe",
@@ -1631,7 +1700,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_exclude_single_outcome_probe"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--gene-list",
@@ -1642,7 +1712,8 @@
       "test_cases": [
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "plot_sparse"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_base"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--set-list",
@@ -1653,7 +1724,8 @@
       "test_cases": [
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "set_list_explicit_snp_sets"},
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "set_list_priority_over_gene_list_and_default_ld"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--set-wind",
@@ -1664,7 +1736,8 @@
       "test_cases": [
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "set_wind_negative"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "set_wind_zero"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--smr-multi",
@@ -1677,7 +1750,8 @@
         {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "standard"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_multi"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_multi_ld_multi_snp"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--qfile",
@@ -1689,7 +1763,8 @@
         {"ctest": "regression.mmap_dense", "kind": "positive", "scenario": "eqtl_dense"},
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "q_dense"},
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "q_sparse"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--make-besd-dense",
@@ -1715,7 +1790,8 @@
         {"ctest": "regression.combine", "kind": "positive", "scenario": "uni_dense_all_formats"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "allele_mismatch_dbesd_nonuni"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "ss_conflict_dbesd_uni"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--bolt-assoc-format",
@@ -1728,7 +1804,8 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "text_conflict_gemma_bolt_reverse"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "bolt_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "bolt_sparse"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--geno-uni",
@@ -1743,7 +1820,8 @@
         {"ctest": "regression.combine", "kind": "positive", "scenario": "uni_select_addn_override"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "ss_conflict_dbesd_uni"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "geno_uni_duplicate_probe_slct"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--psmr",
@@ -1755,7 +1833,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_psmr_above"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_psmr_below"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--beqtl-qc",
@@ -1773,7 +1852,8 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "qc_method0"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "qc_mad_unimplemented"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "qc_bad_method"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--z-thresh",
@@ -1787,7 +1867,8 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "qc_z50"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "qc_z3_explicit"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "z_thresh_negative"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--heidi-mtd",
@@ -1800,7 +1881,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_heidi_mtd0"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "heidi_mtd_negative"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "heidi_mtd_two"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--phet",
@@ -1812,7 +1894,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_phet_above"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_phet_below"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--descriptive-trans",
@@ -1826,7 +1909,8 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "trans_sparse"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "trans_default_cis"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "descriptive_trans_missing_input"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--descriptive-cis",
@@ -1839,7 +1923,8 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "cis_mid"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "cis_w60"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "descriptive_cis_missing_input"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--meta",
@@ -1849,7 +1934,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "meta"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--trans",
@@ -1859,7 +1945,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.analysis_workflows", "kind": "positive", "scenario": "trans_sparse"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--extract-cis",
@@ -1870,7 +1957,8 @@
       "test_cases": [
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "extract_cis"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "tech_plus_cis"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--rm-technical",
@@ -1883,7 +1971,8 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "tech_ptech_tight"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "tech_plus_cis"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "rm_technical_missing_region_file"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--p-technical",
@@ -1898,7 +1987,8 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "tech_ptech_tight"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "tech_plus_cis"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "p_technical_out_of_range"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--ld-lower-limit",
@@ -1910,7 +2000,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_lower_limit_above"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_lower_limit_below"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--max_num_ld",
@@ -1924,7 +2015,8 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "max_num_ld_noninteger_12x"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "max_num_ld_range_10001"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "max_num_ld_range_499"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--heidi-max-m",
@@ -1934,7 +2026,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_heidi_max_m_5"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--extract-snp-p",
@@ -1950,7 +2043,8 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "band_p"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "extract_snp_p_out_of_range"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "pin_less_than_pex"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--exclude-snp-p",
@@ -1965,7 +2059,8 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "band_p"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "exclude_snp_p_out_of_range"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "pin_less_than_pex"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--matrix-eqtl-format",
@@ -1983,7 +2078,8 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_sparse"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "matrix_eqtl_6col_dense"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--fastqtl-nominal-format",
@@ -1998,7 +2094,8 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_nominal"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_nominal_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_nominal_sparse"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--fastqtl-permu-format",
@@ -2013,7 +2110,8 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_matrix_eqtl_fastqtl_permu"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_permu_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "fastqtl_permu_sparse"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--add-n",
@@ -2029,7 +2127,8 @@
         {"ctest": "regression.combine", "kind": "positive", "scenario": "uni_select_addn_override"},
         {"ctest": "regression.combine", "kind": "positive", "scenario": "nonuni_sbesd_addn_override"},
         {"ctest": "regression.combine", "kind": "negative", "scenario": "ss_conflict_not_masked_by_addn"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--show-n",
@@ -2042,7 +2141,8 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "addn_show_preserved"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "show_missing_original"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "show_n_missing_besd_file"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--update-epi",
@@ -2054,7 +2154,8 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "update_epi"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "update_both"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "update_epi_too_few_columns"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--update-esi",
@@ -2066,7 +2167,8 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "update_esi"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "update_both"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "update_esi_too_few_columns"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--cis-to-all",
@@ -2076,7 +2178,8 @@
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_cis_to_all"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--mecs",
@@ -2090,7 +2193,8 @@
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_nmecs_pmecs_combination"},
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_cis_wind_changes_null_pool"},
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_extract_probe_filter"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--pmecs",
@@ -2103,7 +2207,8 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_pmecs_below"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap_pmecs"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_sample_overlap"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--mmecs",
@@ -2115,7 +2220,8 @@
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap_mmecs"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap_mmecs_empty"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_sample_overlap"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--sample-overlap",
@@ -2126,7 +2232,8 @@
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "plot_triple_sample_overlap"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--ld-multi-snp",
@@ -2138,7 +2245,8 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_multi_snp_above"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_ld_multi_snp_below"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_multi_ld_multi_snp"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--extract-target-snp-probe",
@@ -2151,7 +2259,8 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_extract_target_snp_probe_conflicts_extract_snp_probe"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_target_snp_probe"},
         {"ctest": "regression.e2e", "kind": "negative", "scenario": "plot_triple_extract_target_snp_probe_rejected"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--extract-snp-probe",
@@ -2162,7 +2271,8 @@
       "test_cases": [
         {"ctest": "regression.filters", "kind": "negative", "scenario": "smr_neg_extract_target_snp_probe_conflicts_extract_snp_probe"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_extract_snp_probe"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--disable-freq-ck",
@@ -2173,7 +2283,8 @@
       "test_cases": [
         {"ctest": "regression.filters", "kind": "positive", "scenario": "freq_qc_disable_freq_ck_main_branch"},
         {"ctest": "regression.filters", "kind": "positive", "scenario": "freq_qc_disable_freq_ck_heidi_off_branch"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--diff-freq",
@@ -2188,7 +2299,8 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "freq_qc_diff_freq_0_05_catches_small_shift"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_2_diff_freq"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_3_diff_freq"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--diff-freq-prop",
@@ -2204,7 +2316,8 @@
         {"ctest": "regression.filters", "kind": "negative", "scenario": "freq_qc_explicit_prop_abort_below_exact_boundary"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_4_diff_freq_prop"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_range_5_diff_freq_prop"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--r",
@@ -2218,7 +2331,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_100"},
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_default_wind"},
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_explicit_wind"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--r2",
@@ -2230,7 +2344,8 @@
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2"},
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_both_r_r2"},
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r2"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--ld-wind",
@@ -2246,7 +2361,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_explicit_wind"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "ld_wind_negative"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "ld_wind_zero"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--bld",
@@ -2258,7 +2374,8 @@
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r"},
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "bld_r2"},
         {"ctest": "regression.synthetic", "kind": "positive", "scenario": "smr_dense_bld_r2"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--make-bld",
@@ -2275,7 +2392,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_default_wind"},
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "make_bld_r_explicit_wind"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "make_bld_without_r_or_r2"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--snp-rm",
@@ -2288,7 +2406,8 @@
         {"ctest": "regression.filters", "kind": "positive", "scenario": "bld_query_snp_rm_and_exclude_snp_compose"},
         {"ctest": "regression.filters", "kind": "positive", "scenario": "smr_snp_rm_context_noop_contract"},
         {"ctest": "regression.filters", "kind": "negative", "scenario": "parser_missing_value_snp_rm"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--qtltools-nominal-format",
@@ -2303,7 +2422,8 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_qtltools_nominal_qtltools_permu"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_nominal_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_nominal_sparse"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--qtltools-permu-format",
@@ -2318,7 +2438,8 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "fmat_conflict_qtltools_nominal_qtltools_permu"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_permu_dense"},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "qtltools_permu_sparse"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--nmecs",
@@ -2333,7 +2454,8 @@
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_nmecs_pmecs_combination"},
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_cis_wind_changes_null_pool"},
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "mecs_extract_probe_filter"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--outcome-wind",
@@ -2345,7 +2467,8 @@
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "outcome_wind_negative"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_outcome_wind_1"},
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_outcome_wind_40"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--enable-gwas-comments",
@@ -2356,7 +2479,8 @@
       "test_cases": [
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "enable_gwas_comments_smr_multi"},
         {"ctest": "regression.remaining", "kind": "negative", "scenario": "enable_gwas_comments_without_flag_fails"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--esd-std",
@@ -2375,7 +2499,8 @@
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_query_esd_std"},
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "noop_smr_esd_std"},
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "esd_std_does_not_consume_next_flag"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--est-n",
@@ -2390,7 +2515,8 @@
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "est_n_single_besd_summary_trans"},
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "est_n_order_reversed_routes_to_combine"},
         {"ctest": "regression.remaining", "kind": "negative", "scenario": "est_n_without_trans_routes_to_smr"}
-      ]
+      ],
+      "behavioral_cases": []
     },
     {
       "flag": "--opt-selection",
@@ -2402,7 +2528,8 @@
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "opt_selection_changes_target"},
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "opt_selection_without_heidi_off"},
         {"ctest": "regression.remaining", "kind": "positive", "scenario": "opt_selection_peqtl_candidate_filter"}
-      ]
+      ],
+      "behavioral_cases": []
     }
   ]
 }

@@ -4,8 +4,12 @@
 Uses only the Python standard library. The audit checks canonical flag completeness
 and order, option() parse branches and arity, global-noop parser side effects, the
 top-level action dispatch chain and its outputs metadata, and referenced CTest
-names / Python scenarios. Scenario coverage is intentionally partial: flags with
-an empty test_cases list are counted and reported without failing the audit.
+names / Python scenarios. test_cases records where a flag appears and stays
+intentionally partial: flags with an empty test_cases list are counted and
+reported without failing the audit. behavioral_cases records scenarios that
+assert a flag's effect, each with an "asserts" description; the ledger's
+behavioral_required lists the categories (or "all") for which an empty
+behavioral_cases list fails the audit.
 """
 
 import argparse
@@ -30,6 +34,7 @@ ALLOWED_CATEGORIES = {
 ALLOWED_NOOP_KINDS = {"none", "global_noop"}
 REQUIRED_OPTION_FIELDS = {
     "flag", "arity", "category", "applicable_routes", "noop_kind", "test_cases",
+    "behavioral_cases",
 }
 REQUIRED_ROUTE_FIELDS = {
     "id", "dispatch_order", "branch_order", "condition", "actions", "outputs",
@@ -458,6 +463,25 @@ def run_audit(ledger_path, repo_root, list_uncovered=False):
             f"canonical_flag_count must be {EXPECTED_FLAG_COUNT}, got {ledger.get('canonical_flag_count')!r}"
         )
 
+    # Behavioral coverage is enforced category by category while it is filled
+    # in; "all" requires every canonical flag to name its asserting scenarios.
+    behavioral_required = ledger.get("behavioral_required", [])
+    if behavioral_required != "all":
+        valid = (
+            isinstance(behavioral_required, list)
+            and all(
+                isinstance(category, str) and category in ALLOWED_CATEGORIES
+                for category in behavioral_required
+            )
+            and len(set(behavioral_required)) == len(behavioral_required)
+        )
+        if not valid:
+            errors.append("behavioral_required must be 'all' or a list of unique option categories")
+            behavioral_required = []
+
+    def behavior_enforced(category):
+        return behavioral_required == "all" or category in behavioral_required
+
     options = ledger.get("options")
     if not isinstance(options, list):
         raise AuditError("ledger 'options' must be an array")
@@ -616,20 +640,17 @@ def run_audit(ledger_path, repo_root, list_uncovered=False):
                 scenario_cache[ctest_name] = path.read_text(encoding="utf-8")
         return scenario_cache[ctest_name]
 
-    test_case_count = 0
-    negative_case_count = 0
-    for opt in options:
-        if not isinstance(opt, dict) or not isinstance(opt.get("flag"), str):
-            continue
-        flag = opt["flag"]
-        cases = opt.get("test_cases")
+    def validate_cases(flag, cases, field, require_asserts):
+        """Validate one scenario-reference list and return (cases, negatives)."""
         if not isinstance(cases, list):
-            errors.append(f"{flag}: test_cases must be an array (empty is allowed)")
-            continue
+            errors.append(f"{flag}: {field} must be an array (empty is allowed)")
+            return 0, 0
+        count = 0
+        negatives = 0
         seen_refs = set()
         for case in cases:
             if not isinstance(case, dict):
-                errors.append(f"{flag}: each test_cases item must be an object")
+                errors.append(f"{flag}: each {field} item must be an object")
                 continue
             ctest = case.get("ctest")
             scenario = case.get("scenario")
@@ -638,13 +659,19 @@ def run_audit(ledger_path, repo_root, list_uncovered=False):
                 errors.append(f"{flag}: referenced CTest test does not exist: {ctest!r}")
                 continue
             if not isinstance(scenario, str) or not scenario.strip():
-                errors.append(f"{flag}: test_cases item needs a non-empty scenario: {case!r}")
+                errors.append(f"{flag}: {field} item needs a non-empty scenario: {case!r}")
                 continue
             if kind not in ("positive", "negative"):
-                errors.append(f"{flag}: test_cases kind must be positive or negative: {kind!r}")
+                errors.append(f"{flag}: {field} kind must be positive or negative: {kind!r}")
+            if require_asserts and (
+                not isinstance(case.get("asserts"), str) or not case["asserts"].strip()
+            ):
+                errors.append(
+                    f"{flag}: {field} item needs a non-empty asserts description: {case!r}"
+                )
             key = (ctest, scenario, kind)
             if key in seen_refs:
-                errors.append(f"{flag}: duplicate test_case reference {key}")
+                errors.append(f"{flag}: duplicate {field} reference {key}")
             seen_refs.add(key)
             source_text = scenario_source(ctest)
             if source_text is None:
@@ -653,9 +680,40 @@ def run_audit(ledger_path, repo_root, list_uncovered=False):
                 errors.append(
                     f"{flag}: scenario {scenario!r} not found in Python test script for {ctest}"
                 )
-            test_case_count += 1
+            count += 1
             if kind == "negative":
-                negative_case_count += 1
+                negatives += 1
+        return count, negatives
+
+    test_case_count = 0
+    negative_case_count = 0
+    behavioral_case_count = 0
+    behavioral_negative_count = 0
+    for opt in options:
+        if not isinstance(opt, dict) or not isinstance(opt.get("flag"), str):
+            continue
+        flag = opt["flag"]
+        count, negatives = validate_cases(flag, opt.get("test_cases"), "test_cases", False)
+        test_case_count += count
+        negative_case_count += negatives
+        count, negatives = validate_cases(
+            flag, opt.get("behavioral_cases"), "behavioral_cases", True
+        )
+        behavioral_case_count += count
+        behavioral_negative_count += negatives
+        if behavior_enforced(opt.get("category")) and not opt.get("behavioral_cases"):
+            errors.append(
+                f"{flag}: category {opt.get('category')!r} requires behavioral coverage, "
+                "but behavioral_cases is empty"
+            )
+
+    behavioral_covered = {
+        opt["flag"]
+        for opt in options
+        if isinstance(opt, dict)
+        and isinstance(opt.get("flag"), str)
+        and opt.get("behavioral_cases")
+    }
 
     covered_flags = {
         opt["flag"] for opt in options
@@ -672,6 +730,10 @@ def run_audit(ledger_path, repo_root, list_uncovered=False):
         "ctest_count": len(cmake_tests),
         "test_case_reference_count": test_case_count,
         "negative_case_reference_count": negative_case_count,
+        "behavioral_case_reference_count": behavioral_case_count,
+        "behavioral_negative_case_reference_count": behavioral_negative_count,
+        "behavioral_covered_flag_count": len(behavioral_covered),
+        "behavioral_required": behavioral_required,
     }
 
     if errors:
@@ -689,6 +751,17 @@ def run_audit(ledger_path, repo_root, list_uncovered=False):
         f"CTest references valid against {stats['ctest_count']} CTest names in tests/CMakeLists.txt; "
         f"{stats['test_case_reference_count']} scenario/negative references checked "
         f"({stats['negative_case_reference_count']} marked negative)."
+    )
+    if behavioral_required == "all":
+        enforced = "all categories"
+    elif behavioral_required:
+        enforced = "categories " + ", ".join(behavioral_required)
+    else:
+        enforced = "no categories yet"
+    print(
+        f"Behavioral assertions: {len(behavioral_covered)}/{stats['flag_count']} flags "
+        f"({behavioral_case_count} cases, {behavioral_negative_count} negative); "
+        f"an empty behavioral_cases list fails for {enforced}."
     )
     if uncovered_flags:
         print(

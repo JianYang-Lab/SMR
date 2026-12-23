@@ -177,6 +177,9 @@ add_test(
 )
 set_tests_properties(regression.bld_e2e_multi PROPERTIES RUN_SERIAL TRUE)
 
+add_test(NAME regression.stat_oracle COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_stat_oracle_regression.py --smr $<TARGET_FILE:smr> --work-dir ${CMAKE_CURRENT_BINARY_DIR}/output/regression.stat_oracle)
+set_tests_properties(regression.stat_oracle PROPERTIES RUN_SERIAL TRUE)
+
 add_test(
     NAME regression.plot_edge
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/run_plot_edge_regression.py

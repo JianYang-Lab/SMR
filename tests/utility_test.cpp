@@ -2,21 +2,38 @@
 #include "StatFunc.hpp"
 #include "StrFunc.hpp"
 #include "mmap_read.hpp"
-#include "perf_timer.hpp"
 
+#include <cerrno>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <functional>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
+#include <dirent.h>
+#include <sys/stat.h>
+#if defined(__linux__)
+#include <sys/syscall.h>
+#endif
 #include <unistd.h>
+
+#define private public
+#include "perf_timer.hpp"
+#undef private
+
+#include "bfile.hpp"
 
 namespace {
 
 int failures = 0;
+#if defined(__linux__)
+bool fail_next_fstat = false;
+#endif
 
 void check(bool condition, const std::string& label) {
   if (condition) return;
@@ -178,22 +195,171 @@ void test_mmap() {
   unlink(valid_name.c_str());
 }
 
+#if defined(__linux__)
+std::string capture_stderr(const std::function<void()>& action) {
+  std::fflush(stderr);
+  int pipe_fds[2];
+  check(pipe(pipe_fds) == 0, "stderr pipe");
+  int saved_stderr = dup(STDERR_FILENO);
+  check(saved_stderr != -1, "stderr dup");
+  dup2(pipe_fds[1], STDERR_FILENO);
+  close(pipe_fds[1]);
+
+  action();
+
+  std::fflush(stderr);
+  dup2(saved_stderr, STDERR_FILENO);
+  close(saved_stderr);
+
+  std::string output;
+  char buffer[512];
+  ssize_t count = 0;
+  while ((count = read(pipe_fds[0], buffer, sizeof(buffer))) > 0) {
+    output.append(buffer, static_cast<std::size_t>(count));
+  }
+  close(pipe_fds[0]);
+  return output;
+}
+
+long count_open_fds() {
+  DIR* dir = opendir("/proc/self/fd");
+  if (dir == nullptr) return -1;
+  long count = 0;
+  while (dirent* entry = readdir(dir)) {
+    if (std::strcmp(entry->d_name, ".") != 0 && std::strcmp(entry->d_name, "..") != 0) ++count;
+  }
+  closedir(dir);
+  return count;
+}
+
+void test_mmap_fstat_failure() {
+  const float values[] = {1.0f, 2.0f};
+  std::string file_name = make_temp_file(std::string(reinterpret_cast<const char*>(values), sizeof(values)), false);
+  const long fds_before = count_open_fds();
+
+  fail_next_fstat = true;
+  MappedFile failed{};
+  std::string diagnostic = capture_stderr([&]() { failed = mmap_file(file_name.c_str()); });
+  fail_next_fstat = false;
+
+  check(!failed.valid(), "fstat failure leaves mapping invalid");
+  check(diagnostic.find("failed to get file size, path=" + file_name) == 0,
+        "fstat failure diagnostic prefix: " + diagnostic);
+  check(diagnostic.find("err=" + std::string(std::strerror(EIO))) != std::string::npos,
+        "fstat failure diagnostic errno: " + diagnostic);
+  check(diagnostic.find("not a multiple") == std::string::npos, "fstat failure skips size check");
+  if (fds_before >= 0) {
+    check(count_open_fds() == fds_before, "fstat failure closes opened fd");
+  }
+
+  MappedFile retry = mmap_file(file_name.c_str());
+  check(retry.valid(), "mmap succeeds after fstat failure flag reset");
+  retry.unmap();
+  unlink(file_name.c_str());
+}
+#endif
+
+void test_binfo_is_x() {
+  SMRDATA::bInfo bdata{};
+  bdata._autosome_num = 22;
+  check(!bdata.is_x(0), "is_x zero false");
+  check(!bdata.is_x(1), "is_x chr1 false");
+  check(!bdata.is_x(22), "is_x chr22 false");
+  check(bdata.is_x(23), "is_x chrX (23) true");
+  check(!bdata.is_x(24), "is_x chrY (24) false");
+  bdata._autosome_num = 19;
+  check(bdata.is_x(20), "is_x uses configured autosome count");
+}
+
+void check_formatted_seconds(const std::string& formatted, const std::string& expected_hm_prefix,
+                             double expected_seconds, const std::string& label) {
+  bool shape_ok = formatted.rfind(expected_hm_prefix, 0) == 0 && formatted.back() == 's' &&
+                  formatted.size() >= expected_hm_prefix.size() + 6 && formatted.size() <= expected_hm_prefix.size() + 7;
+  check(shape_ok, label + " shape: " + formatted);
+  if (shape_ok) {
+    std::size_t sec_pos = formatted.rfind(':');
+    double seconds_value = std::stod(formatted.substr(sec_pos + 1));
+    check(seconds_value >= expected_seconds && seconds_value < expected_seconds + 0.2,
+          label + " seconds value: " + formatted);
+  }
+}
+
 void test_timer() {
+  using Clock = std::chrono::high_resolution_clock;
   PerfTimer timer("utility");
   timer.elapsed("first");
   timer.elapsed("second");
   timer.stop();
   timer.stop();
+  check(timer.stopped_, "timer stopped flag after stop");
   check(get_memory_usage() > 0, "memory usage");
+
+  // Sub-second branch keeps the plain millisecond format.
+  std::string ms_str = timer.elapsed_to(Clock::now() - std::chrono::milliseconds(125)).first;
+  check(ms_str.size() > 3 && ms_str.compare(ms_str.size() - 2, 2, "ms") == 0 && ms_str.find(':') == std::string::npos,
+        "sub-second ms format: " + ms_str);
+
+  // Seconds branch: 1s <= duration < 60s formats as 00:00:SS.mmm.
+  auto call_start = Clock::now();
+  auto seconds_result = timer.elapsed_to(call_start - std::chrono::milliseconds(2500));
+  check_formatted_seconds(seconds_result.first, "00:00:", 2.5, "seconds branch");
+  check(seconds_result.second >= call_start && seconds_result.second <= Clock::now(),
+        "elapsed_to returns capture end_time");
+
+  // Minutes branch: 60s <= duration < 3600s formats as 00:MM:SS.mmm.
+  check_formatted_seconds(timer.elapsed_to(Clock::now() - std::chrono::milliseconds(245250)).first, "00:04:", 5.25,
+                          "minutes branch");
+  check_formatted_seconds(timer.elapsed_to(Clock::now() - std::chrono::milliseconds(60010)).first, "00:01:", 0.01,
+                          "60-second lower boundary");
+  check_formatted_seconds(timer.elapsed_to(Clock::now() - std::chrono::milliseconds(3599500)).first, "00:59:", 59.5,
+                          "59-minute upper boundary");
+
+  // Hours branch: duration >= 3600s formats as HH:MM:SS.mmm with wrapped minutes.
+  check_formatted_seconds(timer.elapsed_to(Clock::now() - std::chrono::milliseconds(3600000)).first, "01:00:", 0.0,
+                          "one hour boundary");
+  check_formatted_seconds(timer.elapsed_to(Clock::now() - std::chrono::milliseconds(2 * 3600000 + 3 * 60000 + 4500)).first,
+                          "02:03:", 4.5, "hours branch");
+  check_formatted_seconds(
+      timer.elapsed_to(Clock::now() - std::chrono::milliseconds(25 * 3600000 + 65 * 60000 + 61000)).first, "26:06:",
+      1.0, "multi-day hours branch wraps minutes");
+
+  // elapsed() on an old elapsed_time_ advances elapsed_time_ without stopping the timer.
+  PerfTimer live_timer("live");
+  live_timer.elapsed_time_ = Clock::now() - std::chrono::minutes(2);
+  auto previous_elapsed_time = live_timer.elapsed_time_;
+  live_timer.elapsed("two minutes");
+  check(!live_timer.stopped_, "elapsed() does not set stopped flag");
+  check(live_timer.elapsed_time_ > previous_elapsed_time, "elapsed() advances elapsed_time_");
+
+  live_timer.stop();
+  check(live_timer.stopped_, "live timer stop sets stopped flag");
+  auto stopped_elapsed_time = live_timer.elapsed_time_;
+  live_timer.elapsed("after stop");
+  live_timer.stop();
+  check(live_timer.elapsed_time_ == stopped_elapsed_time, "stopped timer ignores elapsed() and repeated stop()");
 }
 
 }  // namespace
+
+#if defined(__linux__)
+extern "C" int fstat(int fd, struct stat* buf) {
+  if (fail_next_fstat) {
+    errno = EIO;
+    return -1;
+  }
+  return static_cast<int>(syscall(SYS_fstat, fd, buf));
+}
+#endif
 
 int main() {
   test_comm_func();
   test_str_func();
   test_stat_func();
   test_mmap();
+#if defined(__linux__)
+  test_mmap_fstat_failure();
+#endif
+  test_binfo_is_x();
   test_timer();
   if (failures != 0) {
     std::cerr << failures << " utility checks failed\n";

@@ -409,6 +409,18 @@ def build_fixtures(work_dir):
     )
     fx["plink_short_bed"] = fixture_root / "plink_short_bed" / "reference"
 
+    # Autosomal (chr1) and X-linked (chr23) SNPs sharing the same packed genotypes:
+    # males (sex 1) hom A2, females (sex 2) hom A1 -> xfac weighting separates is_x from is_autosome.
+    plink_x_bim = [
+        "1 rs1 0 1000000 A G",
+        "1 rs2 0 1050000 A G",
+        "23 rsx1 0 1000000 A G",
+        "23 rsx2 0 1050000 A G",
+    ]
+    plink_x = fixture_root / "plink_x" / "reference"
+    write_plink(plink_x, fam_lines, plink_x_bim, pack_plink_bed([(0x33, 0x33)] * 4))
+    fx["plink_x"] = plink_x
+
     # --- Simple list files ---------------------------------------------------
     list_dir = fixture_root / "lists"
     write_text(list_dir / "p1.list", "P1")
@@ -763,6 +775,52 @@ def check_mmap_output(qtl_name="reader"):
         if not msmr.read_text(encoding="utf-8").startswith("probeID\t"):
             raise AssertionError(f"Unexpected mmap .msmr header in {msmr}")
     return checker
+
+
+def check_flag_listing(cwd, combined):
+    marker = "flags include:\n"
+    if marker not in combined:
+        raise AssertionError("Missing 'flags include:' header")
+    tail = combined.split(marker, 1)[1]
+    lines = tail.splitlines()
+    if len(lines) < 32:
+        raise AssertionError(f"Expected at least 32 flag lines, got {len(lines)}")
+    flag_lines = lines[:32]
+    for index, line in enumerate(flag_lines):
+        expected_commas = 4 if index < 31 else 2
+        if line.count(",") != expected_commas or not line.endswith(","):
+            raise AssertionError(f"Flag line {index} grouping mismatch: {line!r}")
+        tokens = line.split(",")[:-1]
+        if any(not token.startswith("--") for token in tokens):
+            raise AssertionError(f"Flag line {index} has invalid flag token: {line!r}")
+    if flag_lines[0] != "--bfile,--gwas-summary,--beqtl-summary,--beqtl-list,":
+        raise AssertionError(f"Unexpected first flag line: {flag_lines[0]!r}")
+    if flag_lines[31] != "--est-n,--opt-selection,":
+        raise AssertionError(f"Unexpected last flag line: {flag_lines[31]!r}")
+
+
+def check_x_freq_esi(cwd, _combined):
+    esi_path = Path(cwd) / "result.esi"
+    if not esi_path.exists():
+        raise AssertionError(f"Missing .esi output {esi_path}")
+    rows = {}
+    for line in esi_path.read_text(encoding="utf-8").splitlines():
+        fields = line.split("\t")
+        rows[fields[1]] = fields
+    expected = {
+        "rs1": ("1", "0.5"),
+        "rs2": ("1", "0.5"),
+        "rsx1": ("X", "0.666667"),
+        "rsx2": ("X", "0.666667"),
+    }
+    if set(rows) != set(expected):
+        raise AssertionError(f".esi SNP set mismatch: {sorted(rows)}")
+    for snp_id, (exp_chr, exp_freq) in expected.items():
+        got_chr, got_freq = rows[snp_id][0], rows[snp_id][6]
+        if got_chr != exp_chr or got_freq != exp_freq:
+            raise AssertionError(
+                f"{snp_id}: expected chr={exp_chr} freq={exp_freq}, got chr={got_chr} freq={got_freq}"
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -1330,6 +1388,29 @@ def build_cases(fx):
         ["--smr", "--trans", "--bfile", fx["plink"], "--gwas-summary", fx["gwas"],
          "--beqtl-summary", fx["sparse3_empty"], "--out", "result"],
         expected_rc=1, diagnostics=("No data included in the analysis.",),
+    )
+
+    # --- Short argv flag listing (FLAGS_VALID_CK option_num < 3) -------------
+    for label, args in (
+        ("no_args", []),
+        ("single_option", ["--smr"]),
+    ):
+        add(
+            f"flags_valid_ck_{label}", "CLI flag listing",
+            args, expected_rc=1,
+            diagnostics=("flags include:", "--bfile,--gwas-summary,--beqtl-summary,--beqtl-list,"),
+            checker=check_flag_listing,
+            notes="argc < 3 prints grouped flags and exits with failure",
+        )
+
+    # --- X-chromosome allele frequency weighting (bInfo::is_x in calcu_mu) ---
+    add(
+        "make_bld_x_chromosome_weighting", "PLINK X chromosome frequency",
+        ["--bfile", fx["plink_x"], "--make-bld", "--r", "--ld-wind", "100", "--out", "result"],
+        expected_rc=0,
+        diagnostics=("Calculating allele frequencies ...",),
+        checker=check_x_freq_esi,
+        notes="chr23 maps to is_x (_autosome_num+1) and uses sex-weighted mu; chr1 stays autosomal",
     )
 
     return cases

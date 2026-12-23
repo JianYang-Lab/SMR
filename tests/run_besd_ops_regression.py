@@ -5,6 +5,7 @@ Targets coverage gaps in:
   * src/data/besd/meta.cpp   -- --meta / --mecs combination and diagnostics
   * src/data/besd/update.cpp -- --update-epi / --update-esi readers and writers
   * src/data/besd/query.cpp  -- --query / --recode / --est-n on dense & sparse BESD
+  * src/data/besd/transform.cpp -- --besd-flist combination and --make-besd allocation errors
   * src/bfile.cpp            -- PLINK/BLD creation, .esi parsing, BLD query filters
 
 Uses only the Python standard library. All unreadable/unwritable paths are
@@ -16,6 +17,7 @@ treated as read-only; mutable test triplets are copied into per-scenario dirs.
 import argparse
 import math
 import os
+import resource
 import shutil
 import struct
 import subprocess
@@ -111,9 +113,16 @@ def snapshot_files(directory):
     }
 
 
-def run_command(command, log_path, cwd, timeout=120, expected_returncode=0):
+def run_command(command, log_path, cwd, timeout=120, expected_returncode=0, address_space_mb=None):
     environment = os.environ.copy()
     environment.update(THREAD_ENV)
+    preexec_fn = None
+    if address_space_mb is not None:
+        limit_bytes = int(address_space_mb) * 1024 * 1024
+
+        def preexec_fn():
+            resource.setrlimit(resource.RLIMIT_AS, (limit_bytes, limit_bytes))
+
     result = subprocess.run(
         [str(item) for item in command],
         cwd=str(cwd),
@@ -122,6 +131,7 @@ def run_command(command, log_path, cwd, timeout=120, expected_returncode=0):
         env=environment,
         timeout=timeout,
         check=False,
+        preexec_fn=preexec_fn,
     )
     log_path = Path(log_path)
     log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -193,6 +203,18 @@ def write_sparse_besd(prefix, snps, probes, cells, sample_size=-9):
     buffer += struct.pack(f"={len(row_ids)}I", *row_ids)
     buffer += struct.pack(f"={len(values)}f", *values)
     write_bytes(with_ext(prefix, ".besd"), buffer)
+
+
+def patch_sparse_columns(prefix, col_updates):
+    """Overwrite sparse column offsets without touching valNum or file size."""
+    besd_path = with_ext(prefix, ".besd")
+    data = bytearray(besd_path.read_bytes())
+    file_type = struct.unpack_from("=I", data, 0)[0]
+    if file_type != SPARSE_FILE_TYPE_3:
+        raise AssertionError(f"Expected sparse BESD type 3 in {besd_path}, got {file_type}")
+    for col_index, value in col_updates.items():
+        struct.pack_into("=Q", data, RESERVED_UNITS * 4 + 8 + col_index * 8, value)
+    write_bytes(besd_path, data)
 
 
 def write_bld_fixture(prefix, snps, dosages, ld_wind, squared=False):
@@ -507,10 +529,16 @@ class Suite:
         cwd.mkdir(parents=True)
         return cwd
 
-    def step(self, binary, arguments, cwd, tag, expected_returncode=0):
+    def step(self, binary, arguments, cwd, tag, expected_returncode=0, address_space_mb=None):
         log_path = self.logs_dir / f"{cwd.parent.name}_{cwd.name}_{tag}.log"
         command = [Path(binary).resolve(), *[str(item) for item in arguments]]
-        return run_command(command, log_path, cwd, expected_returncode=expected_returncode)
+        return run_command(
+            command,
+            log_path,
+            cwd,
+            expected_returncode=expected_returncode,
+            address_space_mb=address_space_mb,
+        )
 
     def record(self, arguments):
         for item in arguments:
@@ -527,13 +555,16 @@ class Suite:
         compare_reference=True,
         setup=None,
         flags=(),
+        address_space_mb=None,
     ):
         self.record(arguments)
         self.covered_flags.update(flags)
         cand_cwd = self.fresh_cwd("candidate", name)
         if setup is not None:
             setup(cand_cwd)
-        cand_res = self.step(self.binary, arguments, cand_cwd, "main")
+        cand_res = self.step(
+            self.binary, arguments, cand_cwd, "main", address_space_mb=address_space_mb
+        )
         cand_text = cand_res.stdout + "\n" + cand_res.stderr
         if check is not None:
             check(cand_cwd, self.binary)
@@ -549,7 +580,9 @@ class Suite:
             ref_cwd = self.fresh_cwd("reference", name)
             if setup is not None:
                 setup(ref_cwd)
-            ref_res = self.step(self.reference, arguments, ref_cwd, "main")
+            ref_res = self.step(
+                self.reference, arguments, ref_cwd, "main", address_space_mb=address_space_mb
+            )
             ref_text = ref_res.stdout + "\n" + ref_res.stderr
             if check is not None:
                 check(ref_cwd, self.reference)
@@ -583,6 +616,7 @@ class Suite:
         setup=None,
         check=None,
         flags=(),
+        address_space_mb=None,
     ):
         self.record(arguments)
         self.covered_flags.update(flags)
@@ -590,7 +624,12 @@ class Suite:
         if setup is not None:
             setup(cwd)
         result = self.step(
-            self.binary, arguments, cwd, "neg", expected_returncode=expected_returncode
+            self.binary,
+            arguments,
+            cwd,
+            "neg",
+            expected_returncode=expected_returncode,
+            address_space_mb=address_space_mb,
         )
         combined = result.stdout + "\n" + result.stderr
         if diagnostic is not None and diagnostic not in combined:
@@ -2803,6 +2842,297 @@ def run_bfile_scenarios(suite, fx):
         )
 
 
+def run_transform_scenarios(suite):
+    """Exercise transform.cpp combineBesd/make_sparse_besd allocation fallbacks.
+
+    RLIMIT_AS bounds virtual address space in the child only. Oversized requests
+    therefore fail cleanly (malloc -> nullptr) without touching physical pages or
+    relying on host memory pressure. Column offsets of tiny sparse fixtures are
+    inflated solely for negative cases so the requested buffer sizes are wide
+    enough for deterministic address-space-limit failures.
+    """
+
+    def make_dense_shrink_fixture(cwd):
+        snps = [
+            {"chr": 1, "id": f"rs{i}", "gd": 0, "bp": 1_000_000 + i * 10_000, "a1": "A", "a2": "G", "freq": 0.2}
+            for i in range(10)
+        ]
+        probes_a = [
+            {"chr": 1, "id": "P0", "gd": 0, "bp": 1_100_000, "gene": "GA0", "orien": "+"},
+            {"chr": 1, "id": "P1", "gd": 0, "bp": 1_200_000, "gene": "GA1", "orien": "-"},
+        ]
+        probes_b = [
+            {"chr": 1, "id": "Q0", "gd": 0, "bp": 1_300_000, "gene": "GB0", "orien": "+"},
+            {"chr": 1, "id": "Q1", "gd": 0, "bp": 1_400_000, "gene": "GB1", "orien": "+"},
+        ]
+        cells_a = {
+            (pi, si): (f32(0.1 + 0.01 * si + 0.05 * pi), f32(0.04 + 0.002 * si))
+            for pi in range(2)
+            for si in range(10)
+            if not (pi == 1 and si in (3, 7))
+        }
+        cells_b = {
+            (pi, si): (f32(-0.2 - 0.01 * si - 0.03 * pi), f32(0.05 + 0.003 * si))
+            for pi in range(2)
+            for si in range(10)
+            if not (pi == 0 and si == 4)
+        }
+        write_sparse_besd(cwd / "src_a", snps, probes_a, cells_a, sample_size=321)
+        write_sparse_besd(cwd / "src_b", snps, probes_b, cells_b, sample_size=321)
+        write_lines(cwd / "list.txt", ["src_a", "src_b"])
+
+    def check_dense_shrink(cwd, binary):
+        besd = read_besd(cwd / "out")
+        if besd["type"] != DENSE_FILE_TYPE_3:
+            raise AssertionError(f"Expected dense BESD type 5, got {besd['type']}")
+        if besd["header"][1] != 321 or besd["snp_count"] != 10 or besd["probe_count"] != 4:
+            raise AssertionError(f"Unexpected dense header: {besd['header']}")
+        expected_cells = {}
+        for pi, si in [(p, s) for p in range(2) for s in range(10) if not (p == 1 and s in (3, 7))]:
+            expected_cells[(pi, si)] = (f32(0.1 + 0.01 * si + 0.05 * pi), f32(0.04 + 0.002 * si))
+        for pi, si in [(p, s) for p in range(2) for s in range(10) if not (p == 0 and s == 4)]:
+            expected_cells[(pi + 2, si)] = (f32(-0.2 - 0.01 * si - 0.03 * pi), f32(0.05 + 0.003 * si))
+        if besd["cells"] != expected_cells:
+            raise AssertionError(f"Dense cells mismatch after buffer shrink: {besd['cells']} != {expected_cells}")
+        if [row["id"] for row in read_epi(cwd / "out")] != ["P0", "P1", "Q0", "Q1"]:
+            raise AssertionError("Unexpected combined probe order in out.epi")
+
+    suite.positive(
+        "transform_combine_dense_buffer_shrink",
+        ["--besd-flist", "list.txt", "--make-besd-dense", "--geno-uni", "--out", "out"],
+        check=check_dense_shrink,
+        stdout_has=(
+            "The data will be saved in dense format.",
+            "MB memory has been allocated as the reading buffer.",
+        ),
+        stdout_lacks=("2047 MB memory has been allocated",),
+        setup=make_dense_shrink_fixture,
+        address_space_mb=300,
+    )
+
+    def make_allele_merge_fixture(cwd):
+        order_ids = ["rs1", "rs2", "rs3"] + [f"filler{i}" for i in range(12)]
+        snps_a = [
+            {
+                "chr": 1,
+                "id": sid,
+                "gd": 0,
+                "bp": 1_000_000 + idx * 10_000,
+                "a1": "C" if sid == "rs2" else "A",
+                "a2": "T" if sid == "rs2" else "G",
+                "freq": 0.25,
+            }
+            for idx, sid in enumerate(order_ids)
+        ]
+        snps_b = [dict(snp) for snp in snps_a]
+        snps_b[1]["a1"], snps_b[1]["a2"] = "T", "C"
+        probe = [{"chr": 1, "id": "P0", "gd": 0, "bp": 1_010_000, "gene": "G0", "orien": "+"}]
+        write_sparse_besd(
+            cwd / "src_a",
+            snps_a,
+            probe,
+            {(0, 0): (f32(0.5), f32(0.1)), (0, 2): (f32(0.7), f32(0.14))},
+            sample_size=456,
+        )
+        write_sparse_besd(
+            cwd / "src_b",
+            snps_b,
+            probe,
+            {(0, 0): (f32(0.9), f32(0.18)), (0, 1): (f32(0.4), f32(0.2))},
+            sample_size=456,
+        )
+        write_lines(cwd / "list.txt", ["src_a", "src_b"])
+
+    def check_allele_merge(cwd, binary):
+        besd = read_besd(cwd / "out")
+        if besd["type"] != SPARSE_FILE_TYPE_3:
+            raise AssertionError(f"Low-density --make-besd-dense should stay sparse, got {besd['type']}")
+        if besd["header"][1] != 456 or besd["snp_count"] != 15 or besd["probe_count"] != 1:
+            raise AssertionError(f"Unexpected merged sparse header: {besd['header']}")
+        expected_cells = {
+            (0, 0): (f32(0.5), f32(0.1)),
+            (0, 1): (f32(-0.4), f32(0.2)),
+            (0, 2): (f32(0.7), f32(0.14)),
+        }
+        if besd["cells"] != expected_cells:
+            raise AssertionError(f"Merged sparse cells mismatch: {besd['cells']} != {expected_cells}")
+
+    suite.positive(
+        "transform_combine_sparse_allele_merge",
+        ["--besd-flist", "list.txt", "--make-besd-dense", "--out", "out"],
+        check=check_allele_merge,
+        stdout_has=(
+            "The data will be saved in sparse format.",
+            "Reading summary data of the probe P0 from 2 BESD files",
+            "duplicated SNP rs1",
+        ),
+        setup=make_allele_merge_fixture,
+    )
+
+    def check_empty_partial_besd(cwd, binary):
+        besd_path = with_ext(cwd / "out", ".besd")
+        if not besd_path.is_file() or besd_path.stat().st_size != 0:
+            raise AssertionError(f"Expected zero-byte partial BESD after early exit: {besd_path}")
+
+    def setup_dense_row_oom(col_value):
+        def setup(cwd):
+            snps = [
+                {
+                    "chr": 1,
+                    "id": f"rs{i}",
+                    "gd": 0,
+                    "bp": 1_000_000 + i * 10_000,
+                    "a1": "A",
+                    "a2": "G",
+                    "freq": 0.2,
+                }
+                for i in range(10)
+            ]
+            probe = [{"chr": 1, "id": "P0", "gd": 0, "bp": 1_010_000, "gene": "G0", "orien": "+"}]
+            cells = {(0, si): (0.1 + 0.01 * si, 0.05) for si in range(8)}
+            write_sparse_besd(cwd / "src", snps, probe, cells)
+            patch_sparse_columns(cwd / "src", {1: col_value})
+            write_lines(cwd / "list.txt", ["src"])
+
+        return setup
+
+    # save_besds_dbesd (geno-uni): 4 GiB row-buffer malloc fails; then 1 GiB val-buffer
+    # malloc fails after the 1 GiB row-buffer malloc succeeds (memset runs later).
+    suite.negative(
+        "transform_combine_dense_row_buf_oom",
+        ["--besd-flist", "list.txt", "--make-besd-dense", "--geno-uni", "--out", "out"],
+        diagnostic="Memory error",
+        setup=setup_dense_row_oom(536_870_912),
+        check=check_empty_partial_besd,
+        address_space_mb=3500,
+    )
+    suite.negative(
+        "transform_combine_dense_val_buf_oom",
+        ["--besd-flist", "list.txt", "--make-besd-dense", "--geno-uni", "--out", "out"],
+        diagnostic="Memory error",
+        setup=setup_dense_row_oom(134_217_728),
+        check=check_empty_partial_besd,
+        address_space_mb=3750,
+    )
+
+    def setup_low_density_oom(col_value):
+        def setup(cwd):
+            snps = [
+                {
+                    "chr": 1,
+                    "id": f"rs{i}",
+                    "gd": 0,
+                    "bp": 1_000_000 + i * 10_000,
+                    "a1": "A",
+                    "a2": "G",
+                    "freq": 0.2,
+                }
+                for i in range(20)
+            ]
+            probe = [{"chr": 1, "id": "P0", "gd": 0, "bp": 1_010_000, "gene": "G0", "orien": "+"}]
+            cells = {(0, 0): (0.1, 0.05), (0, 1): (0.2, 0.05)}
+            write_sparse_besd(cwd / "src", snps, probe, cells)
+            patch_sparse_columns(cwd / "src", {1: col_value})
+            write_lines(cwd / "list.txt", ["src"])
+
+        return setup
+
+    probe_alloc_diag = "ERROR: Memory allocation error when when reading the probe P0"
+
+    # save_besds_sbesd (non-geno-uni) ridbuff / betasebuff allocation failures.
+    suite.negative(
+        "transform_combine_sparse_na_row_buf_oom",
+        ["--besd-flist", "list.txt", "--make-besd-dense", "--out", "out"],
+        diagnostic=probe_alloc_diag,
+        setup=setup_low_density_oom(300_000_000),
+        check=check_empty_partial_besd,
+        address_space_mb=1400,
+    )
+    suite.negative(
+        "transform_combine_sparse_na_val_buf_oom",
+        ["--besd-flist", "list.txt", "--make-besd-dense", "--out", "out"],
+        diagnostic=probe_alloc_diag,
+        setup=setup_low_density_oom(50_331_648),
+        check=check_empty_partial_besd,
+        address_space_mb=736,
+    )
+
+    # save_besds_sbesd (geno-uni) ridbuff / betasebuff allocation failures.
+    suite.negative(
+        "transform_combine_sparse_gu_row_buf_oom",
+        ["--besd-flist", "list.txt", "--make-besd-dense", "--geno-uni", "--out", "out"],
+        diagnostic=probe_alloc_diag,
+        setup=setup_low_density_oom(300_000_000),
+        check=check_empty_partial_besd,
+        address_space_mb=1400,
+    )
+    suite.negative(
+        "transform_combine_sparse_gu_val_buf_oom",
+        ["--besd-flist", "list.txt", "--make-besd-dense", "--geno-uni", "--out", "out"],
+        diagnostic=probe_alloc_diag,
+        setup=setup_low_density_oom(50_331_648),
+        check=check_empty_partial_besd,
+        address_space_mb=736,
+    )
+
+    # save_slct_besds_sbesd (geno-uni) ridbuff / betasebuff allocation failures.
+    suite.negative(
+        "transform_combine_select_gu_row_buf_oom",
+        ["--besd-flist", "list.txt", "--geno-uni", "--out", "out"],
+        diagnostic=probe_alloc_diag,
+        setup=setup_low_density_oom(300_000_000),
+        check=check_empty_partial_besd,
+        address_space_mb=1400,
+    )
+    suite.negative(
+        "transform_combine_select_gu_val_buf_oom",
+        ["--besd-flist", "list.txt", "--geno-uni", "--out", "out"],
+        diagnostic=probe_alloc_diag,
+        setup=setup_low_density_oom(50_331_648),
+        check=check_empty_partial_besd,
+        address_space_mb=736,
+    )
+
+    def setup_make_besd_oom(col_value):
+        def setup(cwd):
+            snps = [
+                {
+                    "chr": 1,
+                    "id": f"rs{i}",
+                    "gd": 0,
+                    "bp": 1_000_000 + i * 10_000,
+                    "a1": "A",
+                    "a2": "G",
+                    "freq": 0.2,
+                }
+                for i in range(10)
+            ]
+            probe = [{"chr": 1, "id": "P0", "gd": 0, "bp": 1_010_000, "gene": "G0", "orien": "+"}]
+            cells = {(0, si): (0.1 + 0.01 * si, 0.05) for si in range(5)}
+            write_sparse_besd(cwd / "src", snps, probe, cells)
+            patch_sparse_columns(cwd / "src", {1: col_value})
+
+        return setup
+
+    # get_snpinfo_cur_prb_sparse row_char_ptr / val_char_ptr allocation failures.
+    suite.negative(
+        "transform_make_besd_sparse_row_buf_oom",
+        ["--beqtl-summary", "src", "--make-besd", "--out", "out"],
+        diagnostic="Memory error",
+        setup=setup_make_besd_oom(300_000_000),
+        check=check_empty_partial_besd,
+        address_space_mb=1400,
+    )
+    suite.negative(
+        "transform_make_besd_sparse_val_buf_oom",
+        ["--beqtl-summary", "src", "--make-besd", "--out", "out"],
+        diagnostic="Memory error",
+        setup=setup_make_besd_oom(78_643_200),
+        check=check_empty_partial_besd,
+        address_space_mb=1060,
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--smr", required=True, type=Path)
@@ -2830,6 +3160,7 @@ def main():
     run_update_scenarios(suite, fx)
     run_query_scenarios(suite, fx)
     run_bfile_scenarios(suite, fx)
+    run_transform_scenarios(suite)
 
     print(
         f"BESD ops regression passed: {suite.positive_count} positive, "

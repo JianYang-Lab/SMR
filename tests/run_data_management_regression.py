@@ -1544,6 +1544,496 @@ def run_update_both(binary, case_dir, input_prefix, log_dir, label):
         raise AssertionError(f"{label}: combined update did not apply both updates")
 
 
+def pack_plink_dosages(dosages):
+    """Pack PLINK SNP-major bed dosages; code 0 counts two copies toward _mu."""
+    packed = bytearray((len(dosages) + 3) // 4)
+    for index, dosage in enumerate(dosages):
+        code = {2: 0, 1: 2, 0: 3}.get(dosage, 1)
+        packed[index // 4] |= code << (2 * (index % 4))
+    return bytes(packed)
+
+
+def write_plink_ref(prefix, snps, genotypes):
+    prefix = Path(prefix)
+    prefix.parent.mkdir(parents=True, exist_ok=True)
+    indi_count = len(genotypes[0])
+    write_lines(prefix.with_suffix(".fam"), [f"F{i} I{i} 0 0 2 -9" for i in range(indi_count)])
+    write_lines(
+        prefix.with_suffix(".bim"),
+        [f"{snp['chr']} {snp['id']} 0 {snp['bp']} {snp['a1']} {snp['a2']}" for snp in snps],
+    )
+    payload = bytearray(b"\x6c\x1b\x01")
+    for row in genotypes:
+        payload += pack_plink_dosages(row)
+    prefix.with_suffix(".bed").write_bytes(bytes(payload))
+
+
+def write_gwas_ma(path, rows):
+    """Write an 8-column GWAS summary file: (id, a1, a2, freq_str, b, se, p)."""
+    lines = ["SNP\tA1\tA2\tfreq\tb\tse\tp\tN"]
+    for row in rows:
+        lines.append("\t".join(str(value) for value in row) + "\t1000")
+    write_lines(path, lines)
+
+
+def write_ld_bld(prefix, ld_snps, r_value=0.1, ld_wind=1000):
+    """Write a minimal .bld/.esi LD reference with pairwise r on the strict upper triangle."""
+    prefix = Path(prefix)
+    snp_count = len(ld_snps)
+    write_lines(
+        prefix.with_suffix(".esi"),
+        [
+            f"{snp['chr']}\t{snp['id']}\t0\t{snp['bp']}\t{snp['a1']}\t{snp['a2']}\t{snp['freq']}"
+            for snp in ld_snps
+        ],
+    )
+    cols = [0]
+    for i in range(snp_count):
+        cols.append(cols[-1] + (snp_count - 1 - i))
+    valnum = cols[-1]
+    header = [0, 40, snp_count, ld_wind] + [-9] * 12
+    buffer = bytearray(struct.pack("=16i", *header))
+    buffer += struct.pack("=Q", valnum)
+    buffer += struct.pack(f"={snp_count + 1}Q", *cols)
+    buffer += struct.pack(f"={valnum}f", *([r_value] * valnum))
+    prefix.with_suffix(".bld").write_bytes(bytes(buffer))
+
+
+def build_region_qc_inputs(root):
+    root = Path(root)
+    root.mkdir(parents=True, exist_ok=True)
+    snps = []
+    pairs = [("A", "G"), ("C", "T")]
+    for i in range(16):
+        a1, a2 = pairs[i % 2]
+        snps.append(
+            {
+                "chr": 1,
+                "id": f"rs{i}",
+                "gd": 0,
+                "bp": 1_000_000 + 20_000 * i,
+                "a1": a1,
+                "a2": a2,
+                "freq": 0.2,
+            }
+        )
+    probes = [
+        {"chr": 1, "id": "P1", "gd": 0, "bp": 1_050_000, "gene": "G1", "orien": "+"},
+        {"chr": 1, "id": "P2", "gd": 0, "bp": 1_250_000, "gene": "G2", "orien": "-"},
+    ]
+    cells = {}
+    for pi in range(len(probes)):
+        for si in range(len(snps)):
+            cells[pi, si] = (0.4 if (si % 4 == pi) else 0.05, 0.02)
+    eqtl = root / "eqtl"
+    write_dense_besd(eqtl, snps, probes, cells, sample_size=1000)
+    p2_list = root / "only_p2.probes"
+    write_lines(p2_list, ["P2"])
+    return {"snps": snps, "probes": probes, "cells": cells, "eqtl": eqtl, "p2_list": p2_list}
+
+
+def build_freq_qc_inputs(root):
+    root = Path(root)
+    base = build_region_qc_inputs(root)
+    snps, probes, cells = base["snps"], base["probes"], base["cells"]
+
+    # n2 controls exact reference-panel frequency n2/40 of bim allele1.
+    n2_mix = {0: 20, 1: 10, 2: 8, 3: 24, 4: 14, 5: 8, 6: 12, 7: 28}
+    for i in range(8, 16):
+        n2_mix[i] = 8
+    n2_e2e = {i: (8 if i != 1 else 28) for i in range(16)}
+
+    def genotypes_for(n2_map):
+        rows = []
+        for si in range(len(snps)):
+            n2 = n2_map[si]
+            raw = [2] * n2 + [0] * (40 - n2)
+            row = [raw[(ind * 13) % 40] for ind in range(40)]
+            if row.count(2) != n2:
+                raise AssertionError("Genotype permutation must preserve allele counts")
+            rows.append(row)
+        return rows
+
+    bfile_mix = root / "ref_mix"
+    write_plink_ref(bfile_mix, snps, genotypes_for(n2_mix))
+    bfile_e2e = root / "ref_e2e"
+    write_plink_ref(bfile_e2e, snps, genotypes_for(n2_e2e))
+
+    eqtl_mix_snps = []
+    for i, snp in enumerate(snps):
+        freq = 0.2
+        if i in (3, 4, 6, 7):
+            freq = -9
+        eqtl_mix_snps.append(dict(snp, freq=freq))
+    eqtl_mix = root / "eqtl_mix"
+    write_dense_besd(eqtl_mix, eqtl_mix_snps, probes, cells, sample_size=1000)
+
+    gwas_mix = root / "gwas_mix.ma"
+    gwas_rows = []
+    for i, snp in enumerate(snps):
+        freq = "NA" if i in (0, 1, 2, 6, 7) else ("0.3" if i in (3, 4) else "0.2")
+        gwas_rows.append((snp["id"], snp["a1"], snp["a2"], freq, "0.05", "0.02", "0.01"))
+    write_gwas_ma(gwas_mix, gwas_rows)
+
+    gwas_hi = root / "gwas_hi.ma"
+    write_gwas_ma(gwas_hi, [(s["id"], s["a1"], s["a2"], "0.9", "0.05", "0.02", "0.01") for s in snps])
+    eqtl_lo = root / "eqtl_lo"
+    eqtl_hi = root / "eqtl_hi"
+    write_dense_besd(eqtl_lo, [dict(s, freq=0.1) for s in snps], probes, cells, sample_size=1000)
+    write_dense_besd(eqtl_hi, [dict(s, freq=0.9) for s in snps], probes, cells, sample_size=1000)
+
+    # Dual-xQTL fixtures with distinct probe IDs on exposure and outcome.
+    exp_probes = [
+        {"chr": 1, "id": "EXP1", "gd": 0, "bp": 1_050_000, "gene": "EG1", "orien": "+"},
+        {"chr": 1, "id": "EXP2", "gd": 0, "bp": 1_250_000, "gene": "EG2", "orien": "-"},
+    ]
+    out_probes = [
+        {"chr": 1, "id": "OUT1", "gd": 0, "bp": 1_050_000, "gene": "OG1", "orien": "+"},
+        {"chr": 1, "id": "OUT2", "gd": 0, "bp": 1_250_000, "gene": "OG2", "orien": "-"},
+    ]
+    exp_plain = root / "exp_plain"
+    out_plain = root / "out_plain"
+    write_dense_besd(exp_plain, snps, exp_probes, cells, sample_size=1000)
+    write_dense_besd(out_plain, snps, out_probes, cells, sample_size=1000)
+
+    # e2e with --bfile: SNP 0 puts exposure alleles (and outcome alleles) opposite to bim so
+    # allele_check swaps _ref_A/_other_A; SNP 1 exercises the mirror frequency-failure arm.
+    exp_bfile_snps = []
+    out_bfile_snps = []
+    for i, snp in enumerate(snps):
+        a1, a2 = snp["a1"], snp["a2"]
+        if i == 0:
+            exp_bfile_snps.append(dict(snp, a1=a2, a2=a1, freq=0.2))
+            out_bfile_snps.append(dict(snp, a1=a2, a2=a1, freq=-9))
+        elif i == 1:
+            exp_bfile_snps.append(dict(snp, freq=-9))
+            out_bfile_snps.append(dict(snp, freq=0.3))
+        else:
+            exp_bfile_snps.append(dict(snp, freq=0.2))
+            out_bfile_snps.append(dict(snp, freq=0.2))
+    exp_e2e_bfile = root / "exp_e2e_bfile"
+    out_e2e_bfile = root / "out_e2e_bfile"
+    write_dense_besd(exp_e2e_bfile, exp_bfile_snps, exp_probes, cells, sample_size=1000)
+    write_dense_besd(out_e2e_bfile, out_bfile_snps, out_probes, cells, sample_size=1000)
+
+    # Synthetic BLD reference plus eQTL/GWAS inputs for ldInfo allele_check branches.
+    ld_snps = [dict(snp) for snp in snps]
+    ld_ref = root / "ld_ref"
+    write_ld_bld(ld_ref, ld_snps)
+    bld_es_snps = []
+    bld_gwas_rows = []
+    ld_excluded_ids = set()
+    for i, ls in enumerate(ld_snps):
+        la1, la2, lf = ls["a1"], ls["a2"], ls["freq"]
+        if i == 0:
+            # ea1==a2, ea2==a1 and GWAS matches eQTL: freq check after flipping LD freq fails.
+            ea1, ea2, ef, ga1, ga2, gf = la2, la1, 0.5, la2, la1, 0.95
+            ld_excluded_ids.add(ls["id"])
+        elif i == 1:
+            # ea1==a2, ea2==a1 and GWAS matches LD: both flipped before freq check -> fails.
+            ea1, ea2, ef, ga1, ga2, gf = la2, la1, 0.5, la1, la2, 0.95
+            ld_excluded_ids.add(ls["id"])
+        elif i == 2:
+            # eQTL alleles match LD in neither orientation: fail_allele branch.
+            candidates = [("A", "C"), ("G", "T"), ("A", "T"), ("C", "G")]
+            ea1, ea2 = next(
+                pair for pair in candidates if pair not in ((la1, la2), (la2, la1))
+            )
+            ef, ga1, ga2, gf = 0.3, la1, la2, lf
+            ld_excluded_ids.add(ls["id"])
+        else:
+            ea1, ea2, ef, ga1, ga2, gf = la1, la2, lf, la1, la2, lf
+        bld_es_snps.append({"chr": 1, "id": ls["id"], "gd": 0, "bp": ls["bp"], "a1": ea1, "a2": ea2, "freq": ef})
+        bld_gwas_rows.append((ls["id"], ga1, ga2, gf, "0.05", "0.02", "0.01"))
+    bld_es = root / "es_bld"
+    bld_gwas = root / "gwas_bld.ma"
+    write_dense_besd(bld_es, bld_es_snps, probes, cells, sample_size=1000)
+    write_gwas_ma(bld_gwas, bld_gwas_rows)
+
+    base.update(
+        {
+            "bfile_mix": bfile_mix,
+            "bfile_e2e": bfile_e2e,
+            "eqtl_mix": eqtl_mix,
+            "gwas_mix": gwas_mix,
+            "gwas_hi": gwas_hi,
+            "eqtl_lo": eqtl_lo,
+            "eqtl_hi": eqtl_hi,
+            "exp_plain": exp_plain,
+            "out_plain": out_plain,
+            "exp_e2e_bfile": exp_e2e_bfile,
+            "out_e2e_bfile": out_e2e_bfile,
+            "exp_probes": exp_probes,
+            "out_probes": out_probes,
+            "ld_ref": ld_ref,
+            "bld_es": bld_es,
+            "bld_gwas": bld_gwas,
+            "ld_excluded_ids": ld_excluded_ids,
+        }
+    )
+    return base
+
+
+def check_failed_freq_list(path, expected_header, expected_rows, label):
+    """Assert exact header, exact failed-SNP order, and numeric columns of .snp_failed_freq_ck.list."""
+    raw_lines = Path(path).read_text(encoding="utf-8").splitlines()
+    if not raw_lines or raw_lines[0].split("\t") != expected_header:
+        raise AssertionError(f"{label}: unexpected failed-freq header {raw_lines[:1]}")
+    if len(raw_lines) - 1 != len(expected_rows):
+        raise AssertionError(f"{label}: expected {len(expected_rows)} failed rows, got {len(raw_lines) - 1}")
+    _, rows = read_table(path)
+    for row, want in zip(rows, expected_rows):
+        for field in expected_header[:2]:
+            if row[field] != str(want[field]):
+                raise AssertionError(f"{label}: {field} mismatch {row[field]} != {want[field]}")
+        for field in expected_header[2:]:
+            assert_close(row[field], want[field], f"{label} {row['SNP']} {field}", rel_tol=1e-5, abs_tol=1e-7)
+    return rows
+
+
+def check_lookup_pairs(out_txt, source_prefix, allowed_probe_ids, allowed_snp_ids, label):
+    """Assert lookup .txt contains exactly the non-missing BESD cells for allowed probes and SNPs."""
+    besd = read_besd(source_prefix)
+    esi = read_esi(Path(str(source_prefix) + ".esi"))
+    epi_ids = [r[1] for r in read_table(Path(str(source_prefix) + ".epi"), header=False)[1]]
+    expected = {
+        (epi_ids[pi], esi[si]["id"]): (beta, se)
+        for (pi, si), (beta, se) in besd["cells"].items()
+        if epi_ids[pi] in allowed_probe_ids and esi[si]["id"] in allowed_snp_ids
+    }
+    names, rows = read_table(out_txt)
+    if names[:5] != ["SNP", "Chr", "BP", "A1", "A2"]:
+        raise AssertionError(f"{label}: unexpected lookup header {names}")
+    actual = {}
+    for row in rows:
+        key = (row["Probe"], row["SNP"])
+        if key in actual:
+            raise AssertionError(f"{label}: duplicate lookup pair {key}")
+        actual[key] = row
+    if set(actual) != set(expected) or len(rows) != len(expected):
+        raise AssertionError(
+            f"{label}: lookup pair set mismatch (got {len(actual)}, expected {len(expected)})"
+        )
+    for key, (beta, se) in expected.items():
+        assert_close(actual[key]["b"], beta, f"{label} {key} b", rel_tol=2e-5, abs_tol=1e-8)
+        assert_close(actual[key]["SE"], se, f"{label} {key} SE", rel_tol=2e-5, abs_tol=1e-8)
+    return rows
+
+
+def run_region_and_freq_qc_scenarios(binary, fixtures, suite_dir, log_dir):
+    """Cover esi_man/epi_man window/chromosome filters and allele/frequency QC overloads."""
+    region_in = build_region_qc_inputs(Path(suite_dir).parent / (Path(suite_dir).name + "_region_inputs"))
+    freq_in = build_freq_qc_inputs(Path(suite_dir).parent / (Path(suite_dir).name + "_freq_inputs"))
+    eqtl = region_in["eqtl"]
+
+    # 1. --probe with --cis-wind in --query: epi_man keeps the probe, esi_man extracts its cis window.
+    for label, wind in (("region_cis_w50", 50), ("region_cis_w30", 30)):
+        case_dir = fresh_dir(suite_dir / label)
+        out = case_dir / "out"
+        result = run_in_dir(
+            binary,
+            ["--query", "1", "--beqtl-summary", eqtl, "--probe", "P1", "--cis-wind", str(wind), "--out", out],
+            log_dir / f"{label}.log",
+            case_dir,
+        )
+        prob_bp = 1_050_000
+        expected_snps = {
+            s["id"] for s in region_in["snps"] if prob_bp - wind * 1000 <= s["bp"] <= prob_bp + wind * 1000
+        }
+        check_lookup_pairs(out.with_suffix(".txt"), eqtl, {"P1"}, expected_snps, label)
+        expected_msg = f"{len(expected_snps)} SNPs are extracted from the region: {wind} Kb around [P1]."
+        if expected_msg not in result.stdout:
+            raise AssertionError(f"{label}: missing cis-window extraction message {expected_msg!r}")
+    w50_snps = {s["id"] for s in region_in["snps"] if 1_000_000 <= s["bp"] <= 1_100_000}
+    w30_snps = {s["id"] for s in region_in["snps"] if 1_020_000 <= s["bp"] <= 1_080_000}
+    if len(w50_snps) != 6 or len(w30_snps) != 4 or not w30_snps < w50_snps:
+        raise AssertionError("Probe cis-window boundary fixtures must give nested 6-SNP and 4-SNP sets")
+
+    # 2. Chromosome filters on the multi-chromosome fixture.
+    main_snps = read_esi(Path(str(fixtures["main_dense"]) + ".esi"))
+    main_epis = read_table(Path(str(fixtures["main_dense"]) + ".epi"), header=False)[1]
+    chr_cases = [
+        ("region_snpchr_3", ["--snp-chr", "3"], {r[1] for r in main_epis}, {s["id"] for s in main_snps if s["chr"] == 3}),
+        ("region_probechr_3", ["--probe-chr", "3"], {"P_D"}, {s["id"] for s in main_snps}),
+        (
+            "region_chr_1",
+            ["--chr", "1"],
+            {r[1] for r in main_epis if int(r[0]) == 1},
+            {s["id"] for s in main_snps if s["chr"] == 1},
+        ),
+    ]
+    for label, flag_args, want_probes, want_snps in chr_cases:
+        case_dir = fresh_dir(suite_dir / label)
+        out = case_dir / "out"
+        result = run_in_dir(
+            binary,
+            ["--query", "1", "--beqtl-summary", fixtures["main_dense"], *flag_args, "--out", out],
+            log_dir / f"{label}.log",
+            case_dir,
+        )
+        check_lookup_pairs(out.with_suffix(".txt"), fixtures["main_dense"], want_probes, want_snps, label)
+        rows = read_table(out.with_suffix(".txt"))[1]
+        if (
+            {r["Probe"] for r in rows} != want_probes
+            or not {r["SNP"] for r in rows} <= want_snps
+            or not rows
+        ):
+            raise AssertionError(f"{label}: chromosome filter leaked or dropped expected probes/SNPs")
+        if label == "region_chr_1" and "probes are extracted from chromosome [1]." not in result.stdout:
+            raise AssertionError(f"{label}: missing by-chromosome probe extraction summary")
+        if label == "region_snpchr_3" and "SNPs are extracted from chromosome [3]." not in result.stdout:
+            raise AssertionError(f"{label}: missing by-chromosome SNP extraction summary")
+
+    # 3. --from-probe-kb / --to-probe-kb with swapped bounds and --probe-chr.
+    case_dir = fresh_dir(suite_dir / "region_probe_kb_swap")
+    out = case_dir / "out"
+    result = run_in_dir(
+        binary,
+        [
+            "--query", "1", "--beqtl-summary", eqtl, "--probe-chr", "1",
+            "--from-probe-kb", "1100", "--to-probe-kb", "900", "--out", out,
+        ],
+        log_dir / "region_probe_kb_swap.log",
+        case_dir,
+    )
+    check_lookup_pairs(
+        out.with_suffix(".txt"), eqtl, {"P1"}, {s["id"] for s in region_in["snps"]}, "region_probe_kb_swap"
+    )
+    if "1 probes are extracted from probe BP: 1100Kb to probe BP: 900Kb." not in result.stdout:
+        raise AssertionError("region_probe_kb_swap: missing swapped probe-kb extraction message")
+
+    # 4. SMR --bfile freq_check(bInfo, gwasData, eqtlInfo): missing/present freq combinations.
+    case_dir = fresh_dir(suite_dir / "smr_freq_ref_mix")
+    out = case_dir / "out"
+    result = run_in_dir(
+        binary,
+        [
+            "--bfile", freq_in["bfile_mix"], "--gwas-summary", freq_in["gwas_mix"],
+            "--beqtl-summary", freq_in["eqtl_mix"], "--diff-freq", "0.2", "--diff-freq-prop", "0.5",
+            "--out", out,
+        ],
+        log_dir / "smr_freq_ref_mix.log",
+        case_dir,
+    )
+    check_failed_freq_list(
+        out.parent / (out.name + ".snp_failed_freq_ck.list"),
+        ["SNP", "Allele", "ReferencePanel", "GWAS", "eQTL"],
+        [
+            {"SNP": "rs0", "Allele": "A", "ReferencePanel": 0.5, "GWAS": -9, "eQTL": 0.2},
+            {"SNP": "rs3", "Allele": "C", "ReferencePanel": 0.6, "GWAS": 0.3, "eQTL": -9},
+        ],
+        "smr_freq_ref_mix",
+    )
+    if (
+        "2 SNPs (12.50% <= 50.00%) with allele frequency differences > 0.20 between any pair of the data sets "
+        "are excluded from the analysis."
+    ) not in result.stdout:
+        raise AssertionError("smr_freq_ref_mix: missing 2/16 (12.50%) freq-check exclusion summary")
+    smr_rows = read_table(out.with_suffix(".smr"))[1]
+    if not smr_rows or any(r["topSNP"] in ("rs0", "rs3") for r in smr_rows):
+        raise AssertionError("smr_freq_ref_mix: freq-failed SNPs must not be selected as topSNP")
+
+    # 5. Dual-xQTL with --bfile: allele_check LD-ref allele swap + freq_check(etrait, esdata) arms.
+    case_dir = fresh_dir(suite_dir / "e2e_freq_ref_mix")
+    out = case_dir / "out"
+    result = run_in_dir(
+        binary,
+        [
+            "--bfile", freq_in["bfile_e2e"], "--beqtl-summary", freq_in["exp_e2e_bfile"],
+            "--beqtl-summary", freq_in["out_e2e_bfile"], "--diff-freq", "0.2", "--diff-freq-prop", "0.5",
+            "--out", out,
+        ],
+        log_dir / "e2e_freq_ref_mix.log",
+        case_dir,
+    )
+    # SNP 0 has bim A/G with 0.2 A-frequency; exposure/outcome are G/A, so bfreq is frequency of G = 0.8.
+    check_failed_freq_list(
+        out.parent / (out.name + ".snp_failed_freq_ck.list"),
+        ["SNP", "Allele", "ReferencePanel", "GWAS", "eQTL"],
+        [
+            {"SNP": "rs0", "Allele": "G", "ReferencePanel": 0.8, "GWAS": -9, "eQTL": 0.2},
+            {"SNP": "rs1", "Allele": "C", "ReferencePanel": 0.7, "GWAS": 0.3, "eQTL": -9},
+        ],
+        "e2e_freq_ref_mix",
+    )
+    if "16 SNPs are included after allele check." not in result.stdout:
+        raise AssertionError("e2e_freq_ref_mix: expected all 16 harmonized SNPs before frequency check")
+
+    # 6. SMR --bld ldInfo allele_check: MAF (off), freq-check fail in both flipped arms, and fail_allele.
+    case_dir = fresh_dir(suite_dir / "bld_allele_freq_qc")
+    out = case_dir / "out"
+    result = run_in_dir(
+        binary,
+        [
+            "--bld", freq_in["ld_ref"], "--gwas-summary", freq_in["bld_gwas"],
+            "--beqtl-summary", freq_in["bld_es"], "--out", out,
+        ],
+        log_dir / "bld_allele_freq_qc.log",
+        case_dir,
+    )
+    if (
+        "Total 16 SNPs in common, among which 1 failed in allele check and 2 failed in frequency check."
+        not in result.stdout
+    ):
+        raise AssertionError("bld_allele_freq_qc: unexpected common/allele/freq failure summary")
+    if "13 SNPs are finally included." not in result.stdout:
+        raise AssertionError("bld_allele_freq_qc: expected 13 surviving SNPs after allele/freq checks")
+    bld_rows = read_table(out.with_suffix(".smr"))[1]
+    if any(r["topSNP"] in freq_in["ld_excluded_ids"] for r in bld_rows):
+        raise AssertionError("bld_allele_freq_qc: SNP failing allele/freq QC selected as topSNP")
+
+    # 7. exclude_eqtl_single_probe: absent probe warns without changing output; present probe removes it.
+    e2e_base_dir = fresh_dir(suite_dir / "e2e_exclude_probe_base")
+    base_out = e2e_base_dir / "res"
+    run_in_dir(
+        binary,
+        [
+            "--heidi-off", "--beqtl-summary", freq_in["exp_plain"], "--beqtl-summary", freq_in["out_plain"],
+            "--out", base_out,
+        ],
+        log_dir / "e2e_exclude_probe_base.log",
+        e2e_base_dir,
+    )
+
+    e2e_miss_dir = fresh_dir(suite_dir / "e2e_exclude_missing_probe")
+    miss_out = e2e_miss_dir / "res"
+    miss_res = run_in_dir(
+        binary,
+        [
+            "--heidi-off", "--beqtl-summary", freq_in["exp_plain"], "--beqtl-summary", freq_in["out_plain"],
+            "--exclude-single-exposure-probe", "NO_SUCH_EXP", "--exclude-single-outcome-probe", "NO_SUCH_OUT",
+            "--out", miss_out,
+        ],
+        log_dir / "e2e_exclude_missing_probe.log",
+        e2e_miss_dir,
+    )
+    for prb in ("NO_SUCH_EXP", "NO_SUCH_OUT"):
+        warning = f"WARNING: Can't find probe {prb} in the dataset. Nothing to exclude."
+        if warning not in miss_res.stdout:
+            raise AssertionError(f"e2e_exclude_missing_probe: missing warning {warning!r}")
+    if miss_out.with_suffix(".smr").read_bytes() != base_out.with_suffix(".smr").read_bytes():
+        raise AssertionError("Excluding nonexistent probes must leave .smr results byte-identical")
+
+    e2e_hit_dir = fresh_dir(suite_dir / "e2e_exclude_present_probe")
+    hit_out = e2e_hit_dir / "res"
+    hit_res = run_in_dir(
+        binary,
+        [
+            "--heidi-off", "--beqtl-summary", freq_in["exp_plain"], "--beqtl-summary", freq_in["out_plain"],
+            "--exclude-single-exposure-probe", "EXP2", "--exclude-single-outcome-probe", "OUT1",
+            "--out", hit_out,
+        ],
+        log_dir / "e2e_exclude_present_probe.log",
+        e2e_hit_dir,
+    )
+    for prb in ("EXP2", "OUT1"):
+        if f"{prb} is excluded from the dataset." not in hit_res.stdout:
+            raise AssertionError(f"e2e_exclude_present_probe: missing exclusion message for {prb}")
+    hit_rows = read_table(hit_out.with_suffix(".smr"))[1]
+    if {r["Expo_ID"] for r in hit_rows} != {"EXP1"} or {r["Outco_ID"] for r in hit_rows} != {"OUT2"}:
+        raise AssertionError("Single-probe exclusion removed the wrong exposure/outcome probes")
+
+
 def run_suite(binary, fixtures, suite_dir, log_dir):
     suite_dir = fresh_dir(suite_dir)
     log_dir = fresh_dir(log_dir)
@@ -1846,6 +2336,9 @@ def run_suite(binary, fixtures, suite_dir, log_dir):
     if [stats["rmnum"] for _, stats in qc0_exp["qc_summary"]] != [2, 2] or len(qc0_exp["qc_outliers"]) != 4:
         raise AssertionError("QC method 0 small-sample expectation mismatch")
 
+    # 9. Region extraction windows/chromosomes and allele/frequency QC overloads.
+    run_region_and_freq_qc_scenarios(binary, fixtures, suite_dir, log_dir)
+
     return snapshot_tree(suite_dir)
 
 
@@ -1871,6 +2364,10 @@ def run_negative_checks(binary, fixtures, neg_dir, log_dir):
     copy_besd_triplet(fx["main_dense"], neg_esi_prefix)
     bad_esi_ref = neg_dir / "short_rows.esi"
     write_lines(bad_esi_ref, ["1\trs_bad\t0\t100"])
+
+    qc_region_neg = build_region_qc_inputs(neg_dir / "qc_region_inputs")
+    qc_freq_neg = build_freq_qc_inputs(neg_dir / "qc_freq_inputs")
+    neg_eqtl = qc_region_neg["eqtl"]
 
     # (name, args, required diagnostic); every case expects exit code 1.
     cases = [
@@ -1972,6 +2469,103 @@ def run_negative_checks(binary, fixtures, neg_dir, log_dir):
             ],
             "open failed.",
         ),
+        (
+            "region_cis_probe_not_in_include",
+            [
+                "--query", "1", "--beqtl-summary", neg_eqtl, "--extract-probe", qc_region_neg["p2_list"],
+                "--probe", "P1", "--cis-wind", "50", "--out", neg_dir / "cis_inc_miss",
+            ],
+            "ERROR: Can't find the probe P1. Please check.",
+        ),
+        (
+            "region_cis_probe_unknown",
+            [
+                "--query", "1", "--beqtl-summary", neg_eqtl, "--extract-probe", qc_region_neg["p2_list"],
+                "--probe", "P_UNKNOWN_CIS", "--cis-wind", "50", "--out", neg_dir / "cis_map_miss",
+            ],
+            "ERROR: Can't find the probe P_UNKNOWN_CIS. Please check.",
+        ),
+        (
+            "region_from_snp_missing",
+            [
+                "--query", "1", "--beqtl-summary", neg_eqtl, "--from-snp", "rs_NOT_FROM",
+                "--to-snp", "rs3", "--out", neg_dir / "from_snp_miss",
+            ],
+            "ERROR: Can't find the SNP rs_NOT_FROM in the dataset. Please check.",
+        ),
+        (
+            "region_to_snp_missing",
+            [
+                "--query", "1", "--beqtl-summary", neg_eqtl, "--from-snp", "rs1",
+                "--to-snp", "rs_NOT_TO", "--out", neg_dir / "to_snp_miss",
+            ],
+            "ERROR: Can't find the SNP rs_NOT_TO in the dataset. Please check.",
+        ),
+        (
+            "region_single_probe_missing",
+            ["--query", "1", "--beqtl-summary", neg_eqtl, "--probe", "NO_SINGLE_PRB", "--out", neg_dir / "prb_miss"],
+            "ERROR: Can't find probe NO_SINGLE_PRB. Please check.",
+        ),
+        (
+            "region_from_probe_missing",
+            [
+                "--query", "1", "--beqtl-summary", neg_eqtl, "--from-probe", "NO_FROM_PRB",
+                "--to-probe", "P2", "--out", neg_dir / "from_prb_miss",
+            ],
+            "ERROR: Can't find SNP NO_FROM_PRB in the dataset. Please check.",
+        ),
+        (
+            "region_to_probe_missing",
+            [
+                "--query", "1", "--beqtl-summary", neg_eqtl, "--from-probe", "P1",
+                "--to-probe", "NO_TO_PRB", "--out", neg_dir / "to_prb_miss",
+            ],
+            "ERROR: Can't find SNP NO_TO_PRB in the dataset. Please check.",
+        ),
+        (
+            # Both snp-probe flags run FileExist() during option parsing, so read_snpprblist's
+            # own fopen-failure branch cannot be reached from the CLI.
+            "snp_probe_list_missing_blocked_at_parse",
+            [
+                "--query", "1", "--beqtl-summary", neg_eqtl, "--extract-snp-probe",
+                neg_dir / "missing_snp_probe_list.txt", "--out", neg_dir / "sp_list_miss",
+            ],
+            "Error: can not open the file",
+        ),
+        (
+            "smr_freq_noref_all_fail",
+            [
+                "--heidi-off", "--gwas-summary", qc_freq_neg["gwas_hi"], "--beqtl-summary", qc_freq_neg["eqtl_lo"],
+                "--diff-freq", "0.2", "--out", neg_dir / "smr_nf_allfail",
+            ],
+            "Error: No SNP passed Allele Frequency check",
+        ),
+        (
+            "e2e_freq_noref_all_fail",
+            [
+                "--heidi-off", "--beqtl-summary", qc_freq_neg["eqtl_lo"], "--beqtl-summary", qc_freq_neg["eqtl_hi"],
+                "--diff-freq", "0.2", "--out", neg_dir / "e2e_nf_allfail",
+            ],
+            "Error: No SNP passed Allele Frequency check",
+        ),
+        (
+            "e2e_freq_bref_all_fail",
+            [
+                "--bfile", qc_freq_neg["bfile_mix"], "--beqtl-summary", qc_freq_neg["eqtl_lo"],
+                "--beqtl-summary", qc_freq_neg["eqtl_hi"], "--diff-freq", "0.2",
+                "--out", neg_dir / "e2e_bf_allfail",
+            ],
+            "Error: No SNP passed Allele Frequency check",
+        ),
+        (
+            "smr_freq_prop_threshold_abort",
+            [
+                "--bfile", qc_freq_neg["bfile_mix"], "--gwas-summary", qc_freq_neg["gwas_mix"],
+                "--beqtl-summary", qc_freq_neg["eqtl_mix"], "--diff-freq", "0.2", "--diff-freq-prop", "0.1",
+                "--out", neg_dir / "smr_freq_abort",
+            ],
+            "ERROR: the analysis stopped because more than 10.00% of the SNPs were removed by the allele frequency difference check.",
+        ),
     ]
     for name, args, diagnostic in cases:
         result = run_in_dir(
@@ -1987,6 +2581,37 @@ def run_negative_checks(binary, fixtures, neg_dir, log_dir):
 
     if (neg_dir / "pin_pex_out.besd").exists():
         raise AssertionError("pin < pex invalid combination wrote a BESD before exiting")
+
+    for stem in ("cis_inc_miss", "cis_map_miss", "from_snp_miss", "to_snp_miss", "prb_miss", "from_prb_miss", "to_prb_miss"):
+        if (neg_dir / f"{stem}.txt").exists():
+            raise AssertionError(f"failed region selection unexpectedly wrote {stem}.txt")
+
+    # Every common SNP failed the frequency check (hence paseid empty), recorded in the list before exit.
+    all_snp_ids = {s["id"] for s in qc_region_neg["snps"]}
+    for stem, header in (
+        ("smr_nf_allfail", ["SNP", "Allele", "GWAS", "eQTL"]),
+        ("e2e_nf_allfail", ["SNP", "Allele", "Outcome", "Exposure"]),
+        ("e2e_bf_allfail", ["SNP", "Allele", "ReferencePanel", "GWAS", "eQTL"]),
+    ):
+        list_path = neg_dir / f"{stem}.snp_failed_freq_ck.list"
+        raw_lines = list_path.read_text(encoding="utf-8").splitlines()
+        if not raw_lines or raw_lines[0].split("\t") != header:
+            raise AssertionError(f"{stem}: unexpected failed-freq header {raw_lines[:1]}")
+        _, rows = read_table(list_path)
+        if len(rows) != 16 or {r["SNP"] for r in rows} != all_snp_ids:
+            raise AssertionError(f"{stem}: expected all 16 SNPs in failed-freq list, got {len(rows)}")
+        if (neg_dir / f"{stem}.smr").exists():
+            raise AssertionError(f"{stem}: SMR output written despite frequency-check failure")
+
+    check_failed_freq_list(
+        neg_dir / "smr_freq_abort.snp_failed_freq_ck.list",
+        ["SNP", "Allele", "ReferencePanel", "GWAS", "eQTL"],
+        [
+            {"SNP": "rs0", "Allele": "A", "ReferencePanel": 0.5, "GWAS": -9, "eQTL": 0.2},
+            {"SNP": "rs3", "Allele": "C", "ReferencePanel": 0.6, "GWAS": 0.3, "eQTL": -9},
+        ],
+        "smr_freq_prop_threshold_abort",
+    )
 
 
 def capture_known_issues(binary, fixtures, known_dir):

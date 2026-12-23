@@ -1,6 +1,6 @@
 # SMR CMakeLists.txt
 
-cmake_minimum_required(VERSION 3.16...3.28)
+cmake_minimum_required(VERSION 3.18...3.28)
 
 # Version: src/config.h is the single source of truth
 file(STRINGS "${CMAKE_SOURCE_DIR}/src/config.h" SMR_VERSION_LINE REGEX "#define SMR_VERSION")
@@ -157,4 +157,4 @@ install(FILES resources/smr.png DESTINATION share/icons/hicolor/256x256/apps)
 install(FILES resources/smr.svg DESTINATION share/icons/hicolor/scalable/apps)
 
 # ---- Summary ----
-message(STATUS "smr ${PROJECT_VERSION} | ${CMAKE_BUILD_TYPE} | BLAS: ${SMR_BLAS_BACKEND} | linalg: gcta::linalg(${GCTA_LINALG_MATH_BACKEND}) | mimalloc: ${BUILD_WITH_MIMALLOC} | arch: ${SMR_ARCH_FLAG}")
+message(STATUS "smr ${PROJECT_VERSION} | ${CMAKE_BUILD_TYPE} | BLAS: ${SMR_BLAS_BACKEND} | linalg: ${SMR_GCTA_LINALG_DESCRIPTION} | mimalloc: ${BUILD_WITH_MIMALLOC} | arch: ${SMR_ARCH_FLAG}")

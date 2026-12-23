@@ -1,55 +1,84 @@
-# Resolve and attach the standalone gcta::linalg subproject from GCTA.
+# Resolve the gcta::linalg package for SMR.
 #
-# Discovery order:
-#   1. Explicit -DGCTA_LINALG_SOURCE_DIR=/path/to/GCTA/linalg (or GCTA root)
-#   2. Sibling checkout ${CMAKE_CURRENT_SOURCE_DIR}/../GCTA/linalg
+# SMR links GCTA's linear algebra operator library from the package that
+# GCTA's scripts/linux/package_linalg.sh produces instead of building it from
+# a GCTA source checkout. The package carries the Eigen definitions, the
+# target architecture flag and the math library through gcta::math_abi, so
+# every SMR translation unit that links gcta::linalg compiles against the
+# same interface as the library.
 #
-# Math backend mapping:
-#   - SMR_BLAS_BACKEND=mkl (when MKL was found) -> GCTA_LINALG_MATH_BACKEND=mkl
-#   - SMR_BLAS_BACKEND=openblas or none (or MKL unavailable) -> GCTA_LINALG_MATH_BACKEND=eigen
-#     (on macOS with Accelerate, GCTA_LINALG_MATH_BACKEND=accelerate when SMR_BLAS_BACKEND=mkl)
+# GCTA_LINALG_DIR names the package: the extracted gcta_linalg-<os>-<arch>
+# directory with its mkl/ and eigen/ install trees, one of those trees, or
+# the directory of gcta_linalgConfig.cmake. The tree follows the BLAS backend
+# of this build: SMR_BLAS_BACKEND=mkl links mkl/ when oneMKL was found, every
+# other configuration links eigen/, which needs no math library.
 
 include_guard(GLOBAL)
 
-set(GCTA_LINALG_SOURCE_DIR "" CACHE PATH "Path to GCTA/linalg (or GCTA repository root)")
+set(GCTA_LINALG_DIR "" CACHE PATH
+    "The gcta_linalg package: the extracted gcta_linalg-<os>-<arch> directory, one of its install trees, or the directory of gcta_linalgConfig.cmake")
 
 function(smr_configure_gcta_linalg blas_ok)
-    set(_gcta_linalg_dir "${GCTA_LINALG_SOURCE_DIR}")
-    if(NOT _gcta_linalg_dir)
-        get_filename_component(_sibling_gcta "${CMAKE_SOURCE_DIR}/../GCTA/linalg" ABSOLUTE)
-        if(EXISTS "${_sibling_gcta}/CMakeLists.txt")
-            set(_gcta_linalg_dir "${_sibling_gcta}")
-        endif()
-    elseif(EXISTS "${_gcta_linalg_dir}/linalg/CMakeLists.txt")
-        set(_gcta_linalg_dir "${_gcta_linalg_dir}/linalg")
+    set(_smr_linalg_dir "${GCTA_LINALG_DIR}")
+    if(NOT _smr_linalg_dir)
+        set(_smr_linalg_dir "$ENV{GCTA_LINALG_DIR}")
     endif()
-
-    if(NOT _gcta_linalg_dir OR NOT EXISTS "${_gcta_linalg_dir}/CMakeLists.txt")
+    if(NOT _smr_linalg_dir)
         message(FATAL_ERROR
-            "Could not find GCTA standalone linalg subproject. "
-            "Set -DGCTA_LINALG_SOURCE_DIR=/path/to/GCTA/linalg (checked '${_gcta_linalg_dir}').")
+            "GCTA_LINALG_DIR is not set. Build the gcta::linalg package with scripts/linux/package_linalg.sh in "
+            "the GCTA checkout, extract gcta_linalg-<os>-<arch>.tar.gz and configure with "
+            "-DGCTA_LINALG_DIR=<the extracted directory>.")
     endif()
+    get_filename_component(_smr_linalg_dir "${_smr_linalg_dir}" ABSOLUTE)
 
     if(SMR_BLAS_BACKEND STREQUAL "mkl" AND blas_ok AND NOT APPLE)
-        set(_linalg_math "mkl")
-    elseif(APPLE AND SMR_BLAS_BACKEND STREQUAL "mkl")
-        set(_linalg_math "accelerate")
+        set(_smr_linalg_variant mkl)
     else()
-        set(_linalg_math "eigen")
+        set(_smr_linalg_variant eigen)
     endif()
-    set(GCTA_LINALG_MATH_BACKEND "${_linalg_math}" CACHE STRING
-        "Math backend for standalone gcta_linalg: auto, mkl, accelerate, eigen" FORCE)
 
-    # Keep GCTA's generated headers and objects neatly isolated under build/_deps/gcta_linalg.
-    add_subdirectory("${_gcta_linalg_dir}" "${CMAKE_BINARY_DIR}/_deps/gcta_linalg" EXCLUDE_FROM_ALL)
-    # Propagate SMR's target architecture flags (e.g. -march=x86-64-v3 / AVX2)
-    # to gcta::linalg so Eigen's EIGEN_DEFAULT_ALIGN_BYTES matches across all
-    # translation units in the binary (prevents Eigen::aligned_malloc/free ABI
-    # mismatch when returning Eigen matrices across library boundaries).
-    foreach(_gcta_target gcta_linalg gcta_linalg_cpu gcta_linalg_cuda gcta_linalg_metal gcta_linalg_runtime)
-        if(TARGET "${_gcta_target}")
-            target_link_libraries("${_gcta_target}" PRIVATE smr_arch_options)
-        endif()
-    endforeach()
-    message(STATUS "gcta::linalg: attached from ${_gcta_linalg_dir} (backend=${GCTA_LINALG_MATH_BACKEND})")
+    # The extracted tarball directory holds both install trees.
+    if(IS_DIRECTORY "${_smr_linalg_dir}/${_smr_linalg_variant}")
+        set(_smr_linalg_dir "${_smr_linalg_dir}/${_smr_linalg_variant}")
+    endif()
+    if(EXISTS "${_smr_linalg_dir}/gcta_linalgConfig.cmake")
+        set(_smr_linalg_config_dirs "${_smr_linalg_dir}")
+    else()
+        file(GLOB _smr_linalg_config_dirs "${_smr_linalg_dir}/lib*/cmake/gcta_linalg")
+    endif()
+    list(LENGTH _smr_linalg_config_dirs _smr_linalg_config_count)
+    if(NOT _smr_linalg_config_count EQUAL 1)
+        message(FATAL_ERROR
+            "GCTA_LINALG_DIR '${GCTA_LINALG_DIR}' does not contain the ${_smr_linalg_variant} install tree of "
+            "the gcta_linalg package (one lib/cmake/gcta_linalg directory expected).")
+    endif()
+
+    # find_package remembers the directory of the configuration it found, and
+    # that cached directory comes before every search path: drop it so that
+    # GCTA_LINALG_DIR alone selects the tree.
+    unset(gcta_linalg_DIR CACHE)
+    find_package(gcta_linalg CONFIG REQUIRED HINTS "${_smr_linalg_config_dirs}" NO_DEFAULT_PATH)
+
+    if(NOT gcta_linalg_MATH_BACKEND STREQUAL _smr_linalg_variant)
+        message(FATAL_ERROR
+            "GCTA_LINALG_DIR holds the ${gcta_linalg_MATH_BACKEND} install tree of gcta_linalg, but this build "
+            "(SMR_BLAS_BACKEND=${SMR_BLAS_BACKEND}) links the ${_smr_linalg_variant} tree.")
+    endif()
+    # Eigen types cross the library boundary, so SMR and the package have to
+    # be compiled for the same architecture. The package interface carries its
+    # flag, and a different one would silently replace SMR's own.
+    if(SMR_ARCH_FLAG STREQUAL "none")
+        set(_smr_arch_flag "")
+    else()
+        set(_smr_arch_flag "${SMR_ARCH_FLAG}")
+    endif()
+    if(NOT gcta_linalg_ARCH STREQUAL _smr_arch_flag)
+        message(FATAL_ERROR
+            "The gcta_linalg package was built with '${gcta_linalg_ARCH}' and SMR with '${SMR_ARCH_FLAG}'; "
+            "rebuild the package with GCTA_LINALG_ARCH set accordingly.")
+    endif()
+
+    set(_smr_linalg_description "gcta_linalg ${gcta_linalg_VERSION}, ${_smr_linalg_variant} package")
+    set(SMR_GCTA_LINALG_DESCRIPTION "${_smr_linalg_description}" PARENT_SCOPE)
+    message(STATUS "gcta::linalg: ${_smr_linalg_description} from ${_smr_linalg_config_dirs}")
 endfunction()

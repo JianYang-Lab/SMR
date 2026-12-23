@@ -4,7 +4,7 @@ The SMR software tool was originally developed to implement the SMR & HEIDI meth
 
 ## Requirements
 
-A C++17 compiler, CMake ≥ 3.16, OpenMP, and Python 3 (for running tests; Python standard library only). Dependencies (Eigen, zlib, fmt, spdlog, and optionally mimalloc) are fetched automatically by CMake via CPM — no manual library installation is needed.
+A C++17 compiler, CMake ≥ 3.18, OpenMP, and Python 3 (for running tests; Python standard library only). SMR links the linear algebra library of [GCTA](https://github.com/jianyangqt/gcta) from its `gcta_linalg` CMake package: in a GCTA checkout run `scripts/linux/package_linalg.sh`, extract `gcta_linalg-linux-<arch>.tar.gz` and point `GCTA_LINALG_DIR` at the extracted directory. The package is built for Linux only. Dependencies (Eigen, zlib, fmt, spdlog, and optionally mimalloc) are fetched automatically by CMake via CPM — no manual library installation is needed.
 
 ## Installation
 
@@ -23,7 +23,7 @@ Plain `make` only prints help; `make build` runs `./scripts/local/build.sh -g` (
 #### Using CMake directly
 
 ```shell
-cmake -S . -B build
+cmake -S . -B build -DGCTA_LINALG_DIR=/path/to/gcta_linalg-linux-x86_64
 cmake --build build
 ```
 
@@ -42,6 +42,7 @@ Useful CMake options:
   - `none`: Eigen's native backend (no external BLAS).
 - `-DBUILD_WITH_MKL=ON/OFF` (default `ON`): legacy switch; `OFF` maps `SMR_BLAS_BACKEND` to `none` only when `SMR_BLAS_BACKEND` was not explicitly set.
 - `-DBUILD_WITH_MIMALLOC=ON/OFF` (default `ON`): link mimalloc for faster memory allocation.
+- `-DGCTA_LINALG_DIR=<path>` (or the `GCTA_LINALG_DIR` environment variable; required): the extracted `gcta_linalg-<os>-<arch>` directory of the GCTA package, one of its install trees, or the directory of `gcta_linalgConfig.cmake`. `SMR_BLAS_BACKEND=mkl` links the `mkl` tree when oneMKL is found; every other configuration links the `eigen` tree.
 - `-DSMR_VERBOSE_CONFIGURE=ON`: print extended BLAS configuration diagnostics.
 
 **CPU architecture flags:** CMake automatically adds `-march=x86-64-v3` on `x86_64`/`AMD64` or `-march=armv8.5-a` on `arm64`/`aarch64` when the compiler supports the flag. Binaries built this way require a CPU supporting that ISA level (for example AVX2 on x86-64) and are not portable to older CPUs.
@@ -50,7 +51,7 @@ Useful CMake options:
 
 All helper scripts accept `-f`/`--fresh` (fresh CMake configure) and `-g`/`--generate` (force CMake configure), plus environment variable overrides:
 
-- `scripts/local/build.sh` (Linux/macOS): defaults to `BUILD_TYPE=RelWithDebInfo`, `SMR_BLAS_BACKEND=mkl`, Ninja generator, build dir `build/<BUILD_TYPE>`; on macOS sets `OpenMP_ROOT=/opt/homebrew/opt/libomp`. Example: `SMR_BLAS_BACKEND=openblas ./scripts/local/build.sh -f -g`.
+- `scripts/local/build.sh` (Linux/macOS): defaults to `BUILD_TYPE=RelWithDebInfo`, `SMR_BLAS_BACKEND=mkl`, Ninja generator, build dir `build/<BUILD_TYPE>`; on macOS sets `OpenMP_ROOT=/opt/homebrew/opt/libomp`. `MKL_DIR` and `GCTA_LINALG_DIR` come from the environment. Example: `SMR_BLAS_BACKEND=openblas ./scripts/local/build.sh -f -g`.
 - `scripts/macos/build.sh` (macOS): defaults to `BUILD_TYPE=Release`, `SMR_BLAS_BACKEND=none` (`none|openblas` recommended on macOS), `OpenMP_ROOT=/opt/homebrew/opt/libomp`, build dir `build/<BUILD_TYPE>`. Pass `-p`/`--package` to bundle non-system dylibs with `dylibbundler` and create `smr-<version>-macOS-<arch>.zip` (requires `dylibbundler` and `zip`).
 - `scripts/hpc/build.sh` (HPC clusters): loads `gcc/11.2.0 cmake intelmkl` modules, defaults to `BUILD_TYPE=Release` and `SMR_BLAS_BACKEND=mkl` with `cmake/hpc-toolchain.cmake`; pass `-i`/`--install` to install and build an AppImage (requires `LINUX_DEPLOY_BIN`, `APP_IMAGE_TOOL_BIN`, and `APP_IMAGE_RUNTIME_FILE`).
 
@@ -96,10 +97,10 @@ Set `SMR_REFERENCE_BINARY=/path/to/reference/smr` to make `run_regression.py` (u
 
 ## Coverage
 
-Coverage measurement requires `gcovr`. To build the first-party sources with GCC coverage instrumentation, run all CTest tests, and generate per-file text and JSON reports:
+Coverage measurement requires `gcovr` and the `gcta_linalg` package (`GCTA_LINALG_DIR`), whose `mkl` tree the coverage build links. To build the first-party sources with GCC coverage instrumentation, run all CTest tests, and generate per-file text and JSON reports:
 
 ```shell
-SMR_COVERAGE_REPORT_ONLY=1 bash tests/run_coverage.sh build/Coverage
+SMR_COVERAGE_REPORT_ONLY=1 GCTA_LINALG_DIR=/path/to/gcta_linalg-linux-x86_64 bash tests/run_coverage.sh build/Coverage
 ```
 
 Reports are written under `build/Coverage/coverage/`. The Coverage build directory is recreated by default so stale object/gcov files cannot survive a source move; set `SMR_COVERAGE_CLEAN=0` only for incremental runs where no files were added, removed or renamed. The target for project-owned C++ under `src/` is 95% line coverage; `third_party/` is excluded. During coverage expansion, report-only mode records progress without enforcing the target. Omit it to enforce the floor (override `SMR_COVERAGE_MIN_LINE` or `SMR_COVERAGE_MIN_BRANCH` when needed):

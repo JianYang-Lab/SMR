@@ -15,13 +15,19 @@ if ! command -v gcovr >/dev/null 2>&1; then
     exit 1
 fi
 
+if [[ -z "${GCTA_LINALG_DIR:-}" ]]; then
+    echo "GCTA_LINALG_DIR must name the extracted gcta_linalg package (GCTA's scripts/linux/package_linalg.sh)" >&2
+    exit 1
+fi
+
 if [[ "${clean}" == "1" && -d "${build_dir}" ]]; then
     cmake -E remove_directory "${build_dir}"
 fi
 
 cmake -S "${repo_dir}" -B "${build_dir}" -G Ninja \
     -DCMAKE_BUILD_TYPE=Debug \
-    -DSMR_BLAS_BACKEND=none \
+    -DGCTA_LINALG_DIR="${GCTA_LINALG_DIR}" \
+    -DSMR_BLAS_BACKEND=mkl \
     -DBUILD_WITH_MIMALLOC=OFF \
     -DBUILD_TESTING=ON \
     -DCMAKE_C_FLAGS="--coverage -O0 -g" \

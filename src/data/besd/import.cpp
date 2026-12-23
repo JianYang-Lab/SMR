@@ -8,6 +8,7 @@
 #include "import.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -16,6 +17,7 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <unordered_map>
 
 #include <zlib.h>
 
@@ -30,6 +32,31 @@ using namespace CommFunc;
 
 FILE* techeQTLfile = nullptr;
 namespace SMRDATA {
+
+namespace {
+
+// Locale-independent std::from_chars fast path with exact atof/atoi fallback for
+// tokens it cannot parse identically (leading '+'/whitespace, trailing text, hex,
+// out-of-range, or NaN payload).
+double parse_double(const std::string& text) {
+  const char* first = text.data();
+  const char* last = first + text.size();
+  double value = 0.0;
+  std::from_chars_result result = std::from_chars(first, last, value);
+  if (result.ec == std::errc() && result.ptr == last && value == value) return value;
+  return std::atof(first);
+}
+
+int parse_int(const std::string& text) {
+  const char* first = text.data();
+  const char* last = first + text.size();
+  int value = 0;
+  std::from_chars_result result = std::from_chars(first, last, value);
+  if (result.ec == std::errc() && result.ptr == last) return value;
+  return std::atoi(first);
+}
+
+}  // namespace
 
 bool read_gzip_line(gzFile gzfile, char* buffer) {
   buffer[0] = '\0';
@@ -2383,7 +2410,7 @@ void make_besd_fmat(char* fmatfileName, char* outFileName, bool mateqtlflag, boo
       if (vs_buf[ppos] == "NA" || vs_buf[ppos] == "na") {
         continue;
       }
-      if (atof(vs_buf[ppos].c_str()) < 0) {
+      if (parse_double(vs_buf[ppos]) < 0) {
         printf("ERROR: p-value should be positive in row %ld.\n", lineNum + 2);
         printf("%s\n", buf);
         exit(EXIT_FAILURE);
@@ -2405,10 +2432,10 @@ void make_besd_fmat(char* fmatfileName, char* outFileName, bool mateqtlflag, boo
         if (rschrpos >= 0) {
           std::string chrstrtmp = vs_buf[rschrpos];
           if (has_prefix(vs_buf[rschrpos], "chr") || has_prefix(vs_buf[rschrpos], "CHR")) chrstrtmp.erase(0, 3);
-          rschr.push_back(atoi(chrstrtmp.c_str()));
+          rschr.push_back(parse_int(chrstrtmp));
         } else rschr.push_back(-9);
         if (rsbppos >= 0 && (qtltoolsnflag || qtltoolspflag))
-          rsbp.push_back((atoi(vs_buf[rsbppos].c_str()) + atoi(vs_buf[rsbppos + 1].c_str())) / 2);
+          rsbp.push_back((parse_int(vs_buf[rsbppos]) + parse_int(vs_buf[rsbppos + 1])) / 2);
         else rsbp.push_back(-9);
         rsid = static_cast<int>(esiNum++);
       } else {
@@ -2417,13 +2444,13 @@ void make_besd_fmat(char* fmatfileName, char* outFileName, bool mateqtlflag, boo
       iter = epi_map.find(vs_buf[prbpos]);
       if (iter != epi_map.end()) {
         int idx = iter->second;
-        double betatmp = atof(vs_buf[betapos].c_str());
-        double ptmp = atof(vs_buf[ppos].c_str());
+        double betatmp = parse_double(vs_buf[betapos]);
+        double ptmp = parse_double(vs_buf[ppos]);
         _ttl_rsid[idx].push_back(rsid);
         _ttl_beta[idx].push_back(betatmp);
         if (mateqtlflag) {
           if (vs_buf[t_statpos] != "NA") {
-            double t_stattmp = atof(vs_buf[t_statpos].c_str());
+            double t_stattmp = parse_double(vs_buf[t_statpos]);
             if (t_stattmp != 0) {
               _ttl_se[idx].push_back(calSE(betatmp, t_stattmp));
             } else {
@@ -2445,25 +2472,25 @@ void make_besd_fmat(char* fmatfileName, char* outFileName, bool mateqtlflag, boo
         if (prbchrpos >= 0) {
           std::string chrstrtmp = vs_buf[prbchrpos];
           if (has_prefix(vs_buf[prbchrpos], "chr") || has_prefix(vs_buf[prbchrpos], "CHR")) chrstrtmp.erase(0, 3);
-          prbchr.push_back(atoi(chrstrtmp.c_str()));
+          prbchr.push_back(parse_int(chrstrtmp));
         } else prbchr.push_back(-9);
         if (prbbppos >= 0 && (qtltoolsnflag || qtltoolspflag))
-          prbbp.push_back((atoi(vs_buf[prbbppos].c_str()) + atoi(vs_buf[prbbppos + 1].c_str())) / 2);
+          prbbp.push_back((parse_int(vs_buf[prbbppos]) + parse_int(vs_buf[prbbppos + 1])) / 2);
         else prbbp.push_back(-9);
         if (prbstrandpos >= 0) prbstrand.push_back(vs_buf[prbstrandpos]);
         else prbstrand.emplace_back("NA");
         std::vector<std::uint32_t> rsidtmp;
         rsidtmp.push_back(rsid);
         _ttl_rsid.push_back(rsidtmp);
-        double betatmp = atof(vs_buf[betapos].c_str());
-        double ptmp = atof(vs_buf[ppos].c_str());
+        double betatmp = parse_double(vs_buf[betapos]);
+        double ptmp = parse_double(vs_buf[ppos]);
         std::vector<float> btmp;
         btmp.push_back(betatmp);
         _ttl_beta.push_back(btmp);
         std::vector<float> setmp;
         if (mateqtlflag) {
           if (vs_buf[t_statpos] != "NA") {
-            double t_stattmp = atof(vs_buf[t_statpos].c_str());
+            double t_stattmp = parse_double(vs_buf[t_statpos]);
             if (t_stattmp != 0) {
               setmp.push_back(calSE(betatmp, t_stattmp));
             } else {
@@ -2670,10 +2697,12 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
   long lineNum(0);
   long esiNum(0);
   long epiNum(0);
-  std::map<std::string, int> esi_map;     // esi map, using to store snp uniquely, and index it first show up.
-  std::map<std::string, int> epi_map;     // epi map, using to store prob uniquely, and index it first show up.
-  std::map<std::string, int> rs_prb_map;  // snp_prob conctenated string map, using to check snp_prob uniqueness.
-  std::map<std::string, int>::iterator iter;
+  std::unordered_map<std::string, int> esi_map;     // esi map, using to store snp uniquely, and index it first show up.
+  std::unordered_map<std::string, int> epi_map;     // epi map, using to store prob uniquely, and index it first show up.
+  std::map<std::string, int> rs_prb_map;            // snp_prob conctenated string map, using to check snp_prob uniqueness.
+  esi_map.reserve(65536);
+  epi_map.reserve(65536);
+  std::unordered_map<std::string, int>::iterator iter;
 
   long rsprbmapsize(0);
   while (fgets(buf, MAX_LINE_SIZE, qfile)) {
@@ -2721,7 +2750,7 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
         warningdone1 = true;
       }
     } else {
-      float fq = atof(vs_buf[5].c_str());
+      float fq = parse_double(vs_buf[5]);
       if (fq <= 1e-8 || fq >= 1) {
         printf("ERROR: Allele frequency should be between 0 and 1 in row %ld.\n", lineNum + 2);
         exit(EXIT_FAILURE);
@@ -2732,7 +2761,7 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
     to_upper(vs_buf[1]);
     if (!vs_buf[1].compare("X")) tmpchr = 23;
     else if (!vs_buf[1].compare("Y")) tmpchr = 24;
-    else tmpchr = atoi(vs_buf[1].c_str());
+    else tmpchr = parse_int(vs_buf[1]);
     to_upper(vs_buf[3]);
     to_upper(vs_buf[4]);
     to_upper(vs_buf[5]);
@@ -2751,7 +2780,7 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
       printf("%s\n", buf);
       continue;
     }
-    if (vs_buf[13] != "NA" && atof(vs_buf[13].c_str()) < 0) {
+    if (vs_buf[13] != "NA" && parse_double(vs_buf[13]) < 0) {
       printf("ERROR: p-value should be positive in row %ld.\n", lineNum + 2);
       printf("%s\n", buf);
       exit(EXIT_FAILURE);
@@ -2784,7 +2813,7 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
             vs_buf[0].c_str());
         exit(EXIT_FAILURE);
       }
-      if (atoi(vs_buf[2].c_str()) != esi_bp) {
+      if (parse_int(vs_buf[2]) != esi_bp) {
         printf(
             "ERROR: multiple positions found for the \
                         same SNP %s on Chromosome %s, please check.\n",
@@ -2799,7 +2828,7 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
                         of SNP %s found. Then the sign of beta value \
                         is changed.\n",
             vs_buf[0].c_str());
-        vs_buf[11] = atos(-1.0 * atof(vs_buf[11].c_str()));
+        vs_buf[11] = atos(-1.0 * parse_double(vs_buf[11]));
         std::string a0 = vs_buf[3];
         vs_buf[3] = vs_buf[4];
         vs_buf[4] = a0;
@@ -2817,11 +2846,11 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
       snpinfolst snptmp;
       snptmp.snpchr = tmpchr;
       strcpy2(&snptmp.snprs, vs_buf[0]);
-      snptmp.bp = atoi(vs_buf[2].c_str());
+      snptmp.bp = parse_int(vs_buf[2]);
       strcpy2(&snptmp.a1, vs_buf[3]);
       strcpy2(&snptmp.a2, vs_buf[4]);
       snptmp.gd = 0;
-      snptmp.freq = vs_buf[5] == "NA" ? -9 : atof(vs_buf[5].c_str());
+      snptmp.freq = vs_buf[5] == "NA" ? -9 : parse_double(vs_buf[5]);
       snpiflst.push_back(snptmp);
       esiNum++;
     }
@@ -2829,7 +2858,7 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
     int prbchr = 0;
     if (vs_buf[7] == "X" || vs_buf[7] == "x") prbchr = 23;
     else if (vs_buf[7] == "Y" || vs_buf[7] == "y") prbchr = 24;
-    else prbchr = atoi(vs_buf[7].c_str());
+    else prbchr = parse_int(vs_buf[7]);
 
     // check if prob id have been showed up before, if
     // it is not first time show up, check the consistence
@@ -2848,7 +2877,7 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
             vs_buf[6].c_str());
         exit(EXIT_FAILURE);
       }
-      if (epi_bp != atoi(vs_buf[8].c_str())) {
+      if (epi_bp != parse_int(vs_buf[8])) {
         printf(
             "ERROR: multiple possions found for the same"
             "probe %s.\n",
@@ -2857,9 +2886,9 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
       }
 
       _ttl_rs[idx].emplace_back(vs_buf[0].c_str());
-      _ttl_beta[idx].push_back(atof(vs_buf[11].c_str()));
+      _ttl_beta[idx].push_back(parse_double(vs_buf[11]));
       if (vs_buf[12] != "NA") {
-        _ttl_se[idx].push_back(atof(vs_buf[12].c_str()));
+        _ttl_se[idx].push_back(parse_double(vs_buf[12]));
       } else {
         printf("WARNING: SE is missing (\"NA\") in row %ld.\n", lineNum + 2);
         printf("%s\n", buf);
@@ -2869,7 +2898,7 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
         _ttl_a1[idx].emplace_back(vs_buf[3].c_str());
         _ttl_a2[idx].emplace_back(vs_buf[4].c_str());
         _ttl_chr[idx].push_back(tmpchr);
-        _ttl_bp[idx].push_back(atoi(vs_buf[2].c_str()));
+        _ttl_bp[idx].push_back(parse_int(vs_buf[2]));
       }
       // If the prob is show up first time. add prob id and it's index into
       // epi_map. Create probeinfolist structure and store it's information and
@@ -2881,7 +2910,7 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
       epi_map.insert(std::pair<std::string, int>(vs_buf[6], epiNum));
       strcpy2(&tmpprbinfo.probeId, vs_buf[6]);
       tmpprbinfo.probechr = prbchr;
-      tmpprbinfo.bp = atoi(vs_buf[8].c_str());
+      tmpprbinfo.bp = parse_int(vs_buf[8]);
       strcpy2(&tmpprbinfo.genename, vs_buf[9]);
       tmpprbinfo.orien = vs_buf[10][0];
       tmpprbinfo.gd = 0;
@@ -2894,12 +2923,12 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
       _ttl_rs.push_back(rstmp);
 
       std::vector<float> betatmp;
-      betatmp.push_back(atof(vs_buf[11].c_str()));
+      betatmp.push_back(parse_double(vs_buf[11]));
       _ttl_beta.push_back(betatmp);
 
       std::vector<float> setmp;
       if (vs_buf[12] != "NA") {
-        setmp.push_back(atof(vs_buf[12].c_str()));
+        setmp.push_back(parse_double(vs_buf[12]));
       } else {
         printf("WARNING: SE is missing (\"NA\") in row %ld.\n", lineNum + 2);
         printf("%s\n", buf);
@@ -2918,7 +2947,7 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
         chrtmp.push_back(tmpchr);
         _ttl_chr.push_back(chrtmp);
         std::vector<int> bptmp;
-        bptmp.push_back(atoi(vs_buf[2].c_str()));
+        bptmp.push_back(parse_int(vs_buf[2]));
         _ttl_bp.push_back(bptmp);
       }
 
@@ -3002,7 +3031,7 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
         fprintf(stderr, "Malloc failed\n");
         exit(-1);
       }
-      std::map<std::string, int>::iterator iter;
+      std::unordered_map<std::string, int>::iterator iter;
       double disp = 0;
       for (int j = 0; j < epiNum; j++) {
         progress(j, disp, static_cast<int>(epiNum));  // show program progress, don't mind.
@@ -3073,7 +3102,7 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
       std::uint64_t valNum = 0;
       cols[0] = 0;
 
-      std::map<std::string, int>::iterator iter;
+      std::unordered_map<std::string, int>::iterator iter;
       for (int j = 0; j < epiNum; j++) {
         int pkey = prbiflst[j].gd;
         std::uint64_t real_num = _ttl_beta[pkey].size();
@@ -3145,7 +3174,7 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
     std::vector<float> val;
     cols[0] = 0;
 
-    std::map<std::string, int>::iterator iter;
+    std::unordered_map<std::string, int>::iterator iter;
 
     // log file
     FILE* logfile = nullptr;

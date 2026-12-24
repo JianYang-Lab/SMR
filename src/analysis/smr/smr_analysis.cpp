@@ -1,4 +1,5 @@
 #include "analysis/smr/smr_analysis.hpp"
+#include "analysis/smr/wald_ratio.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -248,16 +249,10 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
     // SMR test (Zhu et al. 2016, Nat Genet 48:481-487, doi:10.1038/ng.3538):
     // b_SMR = b_zy / b_zx (Wald ratio at the top cis-eQTL), se_SMR by the first-order
     // delta method, and T_SMR = (b_SMR/se_SMR)^2 ~ chi2(1) below.
-    double bxy_val = byzt / bxzt;
-    double sexy_val = -9;
-    if (sampleoverlap) {
-      sexy_val = sqrt(seyzt * seyzt / (bxzt * bxzt) + sexzt * sexzt * byzt * byzt / (bxzt * bxzt * bxzt * bxzt) -
-                      2 * theta * seyzt * sexzt * byzt / (bxzt * bxzt * bxzt));
-    } else {
-      sexy_val = sqrt((seyzt * seyzt * bxzt * bxzt + sexzt * sexzt * byzt * byzt) / (bxzt * bxzt * bxzt * bxzt));
-    }
-    double chisqxy = bxy_val * bxy_val / (sexy_val * sexy_val);
-    double pxy_val = pchisq(chisqxy, 1);  //   double pxy=chi_prob(1,chisqxy); //works
+    const SmrEstimate smr_estimate = compute_smr_estimate(byzt, seyzt, bxzt, sexzt, theta, sampleoverlap);
+    double bxy_val = smr_estimate.effect_;
+    double sexy_val = smr_estimate.standard_error_;
+    double pxy_val = smr_estimate.p_value_;
 
     SmrResult currlt;
     if (smr) {
@@ -477,16 +472,10 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* 
     // SMR test (Zhu et al. 2016, Nat Genet 48:481-487, doi:10.1038/ng.3538):
     // b_SMR = b_zy / b_zx (Wald ratio at the top cis-eQTL), se_SMR by the first-order
     // delta method, and T_SMR = (b_SMR/se_SMR)^2 ~ chi2(1) below.
-    double bxy_val = byzt / bxzt;
-    double sexy_val = -9;
-    if (sampleoverlap) {
-      sexy_val = sqrt(seyzt * seyzt / (bxzt * bxzt) + sexzt * sexzt * byzt * byzt / (bxzt * bxzt * bxzt * bxzt) -
-                      2 * theta * seyzt * sexzt * byzt / (bxzt * bxzt * bxzt));
-    } else {
-      sexy_val = sqrt((seyzt * seyzt * bxzt * bxzt + sexzt * sexzt * byzt * byzt) / (bxzt * bxzt * bxzt * bxzt));
-    }
-    double chisqxy = bxy_val * bxy_val / (sexy_val * sexy_val);
-    double pxy_val = pchisq(chisqxy, 1);  //   double pxy=chi_prob(1,chisqxy); //works
+    const SmrEstimate smr_estimate = compute_smr_estimate(byzt, seyzt, bxzt, sexzt, theta, sampleoverlap);
+    double bxy_val = smr_estimate.effect_;
+    double sexy_val = smr_estimate.standard_error_;
+    double pxy_val = smr_estimate.p_value_;
 
     if (smr) {
       outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + smrwk.rs_[maxid] +

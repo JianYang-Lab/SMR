@@ -83,13 +83,17 @@ smr_add_module(smr_data_summary SOURCES
     src/data/summary/qc_filter.cpp)
 target_link_libraries(smr_data_summary PUBLIC smr_plink smr_infra spdlog::spdlog fmt::fmt)
 
+smr_add_module(smr_analysis_meta SOURCES
+    src/analysis/meta_analysis.cpp)
+target_link_libraries(smr_analysis_meta PUBLIC smr_infra gcta::linalg)
+
 smr_add_module(smr_besd SOURCES
     src/data/besd/import.cpp
     src/data/besd/meta.cpp
     src/data/besd/query.cpp
     src/data/besd/transform.cpp
     src/data/besd/update.cpp)
-target_link_libraries(smr_besd PUBLIC smr_data_summary smr_plink smr_infra gcta::linalg zlib)
+target_link_libraries(smr_besd PUBLIC smr_analysis_meta smr_data_summary smr_plink smr_infra gcta::linalg zlib)
 
 smr_add_module(smr_analysis_smr SOURCES
     src/analysis/heidi/heidi_test.cpp

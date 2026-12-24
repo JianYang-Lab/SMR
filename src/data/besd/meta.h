@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "analysis/meta_analysis.h"
+
 namespace smr {
 
 struct smr_probeinfo {

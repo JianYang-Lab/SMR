@@ -17,6 +17,7 @@
 #include "infra/comm_func.hpp"
 #include "infra/mmap_read.hpp"
 #include "infra/runtime_context.hpp"
+#include "reporting/smr_report.hpp"
 
 using namespace comm_func;
 
@@ -176,21 +177,28 @@ void run_smr(const SmrRequest& request) {
   }
 
   std::vector<SmrResult> smrrlts;
-  if (request.b_file_name_)
-    smr_heidi_func(smrrlts, request.out_file_name_, &bdata, &gdata, &esdata, request.cis_itvl_, request.heidioff_flag_,
+  SmrReportWriter report_writer;
+  SmrReportWriter* report_writer_ptr = nullptr;
+  if (request.out_file_name_ != nullptr) {
+    report_writer.open(request.out_file_name_, request.ref_snp_ || targetLstflg);
+    report_writer_ptr = &report_writer;
+  }
+  if (request.b_file_name_) {
+    smr_heidi_func(smrrlts, report_writer_ptr, &bdata, &gdata, &esdata, request.cis_itvl_, request.heidioff_flag_,
                    request.heidiskipthresh_, request.ref_snp_, request.p_hetero_, request.ld_prune_, request.m_hetero_,
                    request.p_smr_, request.threshpsmrest_, request.new_het_mth_, request.opt_slct_flag_, request.ld_min_,
                    request.opt_hetero_, request.sampleoverlap_, request.pmecs_, request.minsnpcor_, prb_snp, targetLstflg,
                    runtime, analysis_options);
-  else {
-    smr_heidi_func(smrrlts, request.out_file_name_, &ldinfo, bld, &gdata, &esdata, request.cis_itvl_,
+  } else {
+    smr_heidi_func(smrrlts, report_writer_ptr, &ldinfo, bld, &gdata, &esdata, request.cis_itvl_,
                    request.heidioff_flag_, request.heidiskipthresh_, request.ref_snp_, request.p_hetero_,
                    request.ld_prune_, request.m_hetero_, request.p_smr_, request.threshpsmrest_, request.new_het_mth_,
                    request.opt_slct_flag_, request.ld_min_, request.opt_hetero_, request.sampleoverlap_, request.pmecs_,
                    request.minsnpcor_, prb_snp, targetLstflg, runtime, analysis_options);
-    if (bld) {
-      fclose(bld);
-    }
+  }
+  if (report_writer_ptr != nullptr) report_writer.close();
+  if (bld) {
+    fclose(bld);
   }
 }
 

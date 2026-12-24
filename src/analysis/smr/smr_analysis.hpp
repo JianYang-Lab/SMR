@@ -16,13 +16,14 @@ namespace smr {
 
 struct AnalysisOptions;
 struct RuntimeContext;
+struct SmrReportWriter;
 
-void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData* bdata, GwasData* gdata, EqtlData* esdata,
+void smr_heidi_func(std::vector<SmrResult>& smrrlts, SmrReportWriter* writer, BedData* bdata, GwasData* gdata, EqtlData* esdata,
                     int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP, double p_hetero,
                     double ld_top, int m_hetero, double p_smr, double threshpsmrest, bool new_het_mtd, bool opt,
                     double ld_min, int opt_hetero, bool sampleoverlap, double pmecs, int minCor,
                     std::unordered_map<std::string, std::string>& prb_snp, bool targetLstFlg, const RuntimeContext& runtime, const AnalysisOptions& analysis_options);
-void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* ldinfo, FILE* ldfptr, GwasData* gdata,
+void smr_heidi_func(std::vector<SmrResult>& smrrlts, SmrReportWriter* writer, LdData* ldinfo, FILE* ldfptr, GwasData* gdata,
                     EqtlData* esdata, int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP,
                     double p_hetero, double ld_top, int m_hetero, double p_smr, double threshpsmrest,
                     bool new_heidi_mth, bool opt, double ld_min, int opt_hetero, bool sampleoverlap, double pmecs,

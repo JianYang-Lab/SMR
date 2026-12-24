@@ -11,6 +11,7 @@
 #include "data/summary/epi_esi_reader.hpp"
 #include "data/summary/gwas_reader.hpp"
 #include "infra/runtime_context.hpp"
+#include "reporting/smr_report.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -1693,10 +1694,10 @@ bool test_smr_heidi_func_memory_and_reporting() {
   smr::AnalysisOptions analysis_options;
   std::vector<smr::SmrResult> results;
 
-  auto run_analysis = [&](std::vector<smr::SmrResult>& output_results, char* output_name, const char* ref_snp,
+  auto run_analysis = [&](std::vector<smr::SmrResult>& output_results, smr::SmrReportWriter* writer, const char* ref_snp,
                           bool heidi_off, double p_smr, double heidi_skip, bool sample_overlap, int min_cor) {
     std::unordered_map<std::string, std::string> probe_snp;
-    smr::smr_heidi_func(output_results, output_name, &bdata, &gdata, &esdata, 1, heidi_off, heidi_skip, ref_snp, 0.05,
+    smr::smr_heidi_func(output_results, writer, &bdata, &gdata, &esdata, 1, heidi_off, heidi_skip, ref_snp, 0.05,
                         0.9, 3, p_smr, 0.05, true, false, 0.0, 20, sample_overlap, 0.001, min_cor, probe_snp, false,
                         runtime, analysis_options);
   };
@@ -1730,9 +1731,13 @@ bool test_smr_heidi_func_memory_and_reporting() {
   const std::string path = prefix + ".smr";
   std::remove(path.c_str());
   std::vector<smr::SmrResult> file_results;
-  std::string file_diagnostic = capture_stdout([&]() {
-    run_analysis(file_results, const_cast<char*>(prefix.c_str()), nullptr, true, 0.05, 0.05, false, 2);
+  smr::SmrReportWriter writer;
+  capture_stdout([&]() {
+    writer.open(prefix.c_str(), false);
+    run_analysis(file_results, &writer, nullptr, true, 0.05, 0.05, false, 2);
   });
+  const std::string close_diagnostic = capture_stdout([&]() { writer.close(); });
+  ok &= check_int("smr_heidi_func file write count", writer.write_count(), 1);
   std::string header;
   std::string row;
   std::string extra;
@@ -1750,8 +1755,8 @@ bool test_smr_heidi_func_memory_and_reporting() {
                    row.find("probe0\t1\tgene0\t1500\trs3\t1\t1500") == 0, true);
   ok &= check_bool("smr_heidi_func file HEIDI off NA", row.find("\tNA\tNA") != std::string::npos, true);
 #if defined(__linux__)
-  ok &= check_bool("smr_heidi_func file diagnostic",
-                   file_diagnostic.find("Results of 1 probes have been saved in file " + path) != std::string::npos,
+  ok &= check_bool("smr_heidi_func close diagnostic",
+                   close_diagnostic.find("Results of 1 probes have been saved in file " + path) != std::string::npos,
                    true);
 #endif
 

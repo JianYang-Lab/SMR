@@ -106,7 +106,7 @@ int get_num_probes(EqtlData* esdata, double p_smr, int cis_itvl) {
 
   return numprb;
 }
-void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData* bdata, GwasData* gdata, EqtlData* esdata,
+void smr_heidi_func(std::vector<SmrResult>& smrrlts, SmrReportWriter* writer, BedData* bdata, GwasData* gdata, EqtlData* esdata,
                     int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP, double p_hetero,
                     double ld_top, int m_hetero, double p_smr, double threshpsmrest, bool new_heidi_mth, bool opt,
                     double ld_min, int opt_hetero, bool sampleoverlap, double pmecs, int minCor,
@@ -114,20 +114,8 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
   std::uint64_t probNum = esdata->include_.size();
   double thresh_heidi = chi_val(1, p_hetero), theta = 0;
   VectorXd zsxz;
-  FILE* smr = nullptr;
-  long write_count = 0, noSNPprb = 0, noSNPprbPassthresh = 0;
-  std::string outstr = "";
-  std::string smrfile = "";
-  if (outFileName != nullptr) {
-    smrfile = std::string(outFileName) + ".smr";
-    smr = fopen(smrfile.c_str(), "w");
-    if (!(smr)) {
-      printf("ERROR: open error %s\n", smrfile.c_str());
-      exit(1);
-    }
-    outstr = make_smr_report_header(refSNP || targetLstFlg);
-    fputs_checked(outstr.c_str(), smr);
-  } else {
+  long noSNPprb = 0, noSNPprbPassthresh = 0;
+  if (writer == nullptr) {
     smrrlts.clear();
   }
   int numsigprobe = get_num_probes(esdata, p_smr, cis_itvl);
@@ -250,7 +238,7 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
 
     SmrResult currlt;
     SmrReportRow report_row;
-    if (smr) {
+    if (writer != nullptr) {
       report_row = {probename, probechr, probegene, probebp, smrwk.rs_[maxid], smrwk.snpchrom_[maxid],
                     smrwk.bpsnp_[maxid], smrwk.allele1_[maxid], smrwk.allele2_[maxid], smrwk.freq_[maxid],
                     smrwk.byz_[maxid], smrwk.seyz_[maxid], smrwk.pyz_[maxid], smrwk.bxz_[maxid],
@@ -280,13 +268,8 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
     }
 
     if (heidioffFlag || pxy_val > heidiskipthresh) {
-      if (smr) {
-        outstr = format_smr_report_row(report_row);
-        if (fputs_checked(outstr.c_str(), smr)) {
-          printf("ERROR: in writing file %s .\n", smrfile.c_str());
-          exit(EXIT_FAILURE);
-        }
-        write_count++;
+      if (writer != nullptr) {
+        writer->write_row(report_row);
       } else {
         currlt.p_het_ = -9;
         currlt.nsnp_ = -9;
@@ -309,15 +292,10 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
                                   sampleoverlap, theta, runtime.num_threads_, analysis_options.max_num_ld_);
         } else pdev = heidi_test(bdata, &smrwk, maxid, ld_top, thresh_heidi, m_hetero, nsnp, runtime.num_threads_);
       }
-      if (smr) {
+      if (writer != nullptr) {
         report_row.p_het_ = pdev;
         report_row.nsnp_ = nsnp;
-        outstr = format_smr_report_row(report_row);
-        if (fputs_checked(outstr.c_str(), smr)) {
-          printf("ERROR: in writing file %s .\n", smrfile.c_str());
-          exit(EXIT_FAILURE);
-        }
-        write_count++;
+        writer->write_row(report_row);
       } else {
         currlt.p_het_ = pdev;
         currlt.nsnp_ = static_cast<int>(nsnp);
@@ -325,14 +303,11 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
       }
     }
   }
-  if (smr) {
-    printf("Results of %ld probes have been saved in file %s.\n", write_count, smrfile.c_str());
-    fclose(smr);
-  } else {
+  if (writer == nullptr) {
     if (!runtime.mute_) printf("Results of %ld probes have been returned.\n", smrrlts.size());
   }
 }
-void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* ldinfo, FILE* ldfptr, GwasData* gdata,
+void smr_heidi_func(std::vector<SmrResult>& smrrlts, SmrReportWriter* writer, LdData* ldinfo, FILE* ldfptr, GwasData* gdata,
                     EqtlData* esdata, int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP,
                     double p_hetero, double ld_top, int m_hetero, double p_smr, double threshpsmrest,
                     bool new_heidi_mth, bool opt, double ld_min, int opt_hetero, bool sampleoverlap, double pmecs,
@@ -343,20 +318,7 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* 
   MatrixXd _X, _LD, _LD_heidi, _X_heidi;
   std::unordered_map<std::string, std::string>::iterator iter;
   std::unordered_map<std::string, int>::iterator iter2;
-  FILE* smr = nullptr;
-  long write_count = 0, noSNPprb = 0, noSNPprbPassthresh = 0;
-  std::string outstr = "";
-  std::string smrfile = "";
-  if (outFileName != nullptr) {
-    smrfile = std::string(outFileName) + ".smr";
-    smr = fopen(smrfile.c_str(), "w");
-    if (!(smr)) {
-      printf("ERROR: open error %s\n", smrfile.c_str());
-      exit(1);
-    }
-    outstr = make_smr_report_header(refSNP || targetLstFlg);
-    fputs_checked(outstr.c_str(), smr);
-  }
+  long noSNPprb = 0, noSNPprbPassthresh = 0;
   int numsigprobe = get_num_probes(esdata, p_smr, cis_itvl);
   SmrWorkspace smrwk;
   printf("\nPerforming SMR analysis (SMR and HEIDI tests) for %d probes (with at least a cis-eQTL at p < %0.2e)... \n",
@@ -466,7 +428,7 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* 
     double pxy_val = smr_estimate.p_value_;
 
     SmrReportRow report_row;
-    if (smr) {
+    if (writer != nullptr) {
       report_row = {probename, probechr, probegene, probebp, smrwk.rs_[maxid], smrwk.snpchrom_[maxid],
                     smrwk.bpsnp_[maxid], smrwk.allele1_[maxid], smrwk.allele2_[maxid], smrwk.freq_[maxid],
                     smrwk.byz_[maxid], smrwk.seyz_[maxid], smrwk.pyz_[maxid], smrwk.bxz_[maxid],
@@ -474,13 +436,8 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* 
     }
 
     if (heidioffFlag || pxy_val > threshpsmrest) {
-      if (smr) {
-        outstr = format_smr_report_row(report_row);
-        if (fputs_checked(outstr.c_str(), smr)) {
-          printf("ERROR: in writing file %s .\n", smrfile.c_str());
-          exit(EXIT_FAILURE);
-        }
-        write_count++;
+      if (writer != nullptr) {
+        writer->write_row(report_row);
       }
     } else {
       long nsnp = -9;
@@ -489,21 +446,12 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* 
         pdev = heidi_test_ref_new(ldinfo, ldfptr, &smrwk, ld_top, thresh_heidi, m_hetero, nsnp, static_cast<int>(maxid),
                                   ld_min, opt_hetero, sampleoverlap, theta, runtime.num_threads_, analysis_options.max_num_ld_);
       }
-      if (smr) {
+      if (writer != nullptr) {
         report_row.p_het_ = pdev;
         report_row.nsnp_ = nsnp;
-        outstr = format_smr_report_row(report_row);
-        if (fputs_checked(outstr.c_str(), smr)) {
-          printf("ERROR: in writing file %s .\n", smrfile.c_str());
-          exit(EXIT_FAILURE);
-        }
-        write_count++;
+        writer->write_row(report_row);
       }
     }
-  }
-  if (smr) {
-    printf("Results of %ld probes have been saved in file %s.\n", write_count, smrfile.c_str());
-    fclose(smr);
   }
 }
 void slct_trans_per_prb(std::vector<int>& slct_idx, std::vector<int>& regionChr, std::vector<long>& snpNumPerRegion,

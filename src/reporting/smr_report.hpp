@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdio>
+#include <cstdlib>
 #include <string>
 
 #include "infra/comm_func.hpp"
@@ -54,5 +56,44 @@ inline std::string format_smr_report_row(const SmrReportRow& row) {
               (row.nsnp_ > 0 ? comm_func::atos(row.nsnp_ + 1) : "NA") + '\n';
     return output;
 }
+
+class SmrReportWriter {
+public:
+    SmrReportWriter() = default;
+    SmrReportWriter(const SmrReportWriter&) = delete;
+    SmrReportWriter& operator=(const SmrReportWriter&) = delete;
+
+    void open(const char* out_file_name, bool target_snp) {
+        file_name_ = std::string(out_file_name) + ".smr";
+        file_ = std::fopen(file_name_.c_str(), "w");
+        if (file_ == nullptr) {
+            std::printf("ERROR: open error %s\n", file_name_.c_str());
+            std::exit(1);
+        }
+        const std::string header = make_smr_report_header(target_snp);
+        comm_func::fputs_checked(header.c_str(), file_);
+    }
+
+    void write_row(const SmrReportRow& row) {
+        const std::string output = format_smr_report_row(row);
+        if (comm_func::fputs_checked(output.c_str(), file_)) {
+            std::printf("ERROR: in writing file %s .\n", file_name_.c_str());
+            std::exit(EXIT_FAILURE);
+        }
+        ++write_count_;
+    }
+
+    void close() {
+        std::printf("Results of %ld probes have been saved in file %s.\n", write_count_, file_name_.c_str());
+        std::fclose(file_);
+    }
+
+    long write_count() const { return write_count_; }
+
+private:
+    FILE* file_ = nullptr;
+    std::string file_name_;
+    long write_count_ = 0;
+};
 
 }  // namespace smr

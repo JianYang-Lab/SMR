@@ -1,4 +1,5 @@
 #include "SMR_data.hpp"
+#include "analysis/analysis_options.hpp"
 #include "analysis/heidi/heidi_test.hpp"
 #include "analysis/heidi/ld_covariance.hpp"
 #include "analysis/smr/smr_analysis.hpp"
@@ -9,16 +10,23 @@
 #include "data/genotype/ld_matrix.hpp"
 #include "data/summary/epi_esi_reader.hpp"
 #include "data/summary/gwas_reader.hpp"
+#include "infra/runtime_context.hpp"
 
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <fstream>
+#include <functional>
 #include <iostream>
 #include <map>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <vector>
+
+#if defined(__linux__)
+#include <unistd.h>
+#endif
 
 FILE* techeQTLfile = nullptr;
 
@@ -353,6 +361,45 @@ smr::info4trans make_trans_snp(const char* rs, const char* a1, const char* a2, i
   snp.se_ = se;
   return snp;
 }
+
+#if defined(__linux__)
+std::string capture_stdout(const std::function<void()>& action) {
+  std::fflush(stdout);
+  int pipe_fds[2];
+  if (pipe(pipe_fds) != 0) throw std::runtime_error("stdout pipe failed");
+  const int saved_stdout = dup(STDOUT_FILENO);
+  if (saved_stdout == -1) {
+    close(pipe_fds[0]);
+    close(pipe_fds[1]);
+    throw std::runtime_error("stdout dup failed");
+  }
+  if (dup2(pipe_fds[1], STDOUT_FILENO) == -1) {
+    close(saved_stdout);
+    close(pipe_fds[0]);
+    close(pipe_fds[1]);
+    throw std::runtime_error("stdout dup2 failed");
+  }
+  close(pipe_fds[1]);
+  action();
+  std::fflush(stdout);
+  dup2(saved_stdout, STDOUT_FILENO);
+  close(saved_stdout);
+
+  std::string output;
+  char buffer[512];
+  ssize_t count = 0;
+  while ((count = read(pipe_fds[0], buffer, sizeof(buffer))) > 0) {
+    output.append(buffer, static_cast<std::size_t>(count));
+  }
+  close(pipe_fds[0]);
+  return output;
+}
+#else
+std::string capture_stdout(const std::function<void()>& action) {
+  action();
+  return {};
+}
+#endif
 
 std::vector<SmrExpected> dense_bounds_expected(double freq1, double freq3, double freq4) {
   return {
@@ -1636,6 +1683,114 @@ bool test_max_zsmr_id() {
   return ok;
 }
 
+bool test_smr_heidi_func_memory_and_reporting() {
+  bool ok = true;
+  smr::EqtlData esdata = make_dense_fill_eqtl();
+  esdata.val_num_ = 0;
+  smr::GwasData gdata = make_fill_gwas();
+  smr::BedData bdata = make_fill_binfo();
+  smr::RuntimeContext runtime;
+  smr::AnalysisOptions analysis_options;
+  std::vector<smr::SmrResult> results;
+
+  auto run_analysis = [&](std::vector<smr::SmrResult>& output_results, char* output_name, const char* ref_snp,
+                          bool heidi_off, double p_smr, double heidi_skip, bool sample_overlap, int min_cor) {
+    std::unordered_map<std::string, std::string> probe_snp;
+    smr::smr_heidi_func(output_results, output_name, &bdata, &gdata, &esdata, 1, heidi_off, heidi_skip, ref_snp, 0.05,
+                        0.9, 3, p_smr, 0.05, true, false, 0.0, 20, sample_overlap, 0.001, min_cor, probe_snp, false,
+                        runtime, analysis_options);
+  };
+
+  std::string memory_diagnostic = capture_stdout([&]() {
+    run_analysis(results, nullptr, nullptr, true, 0.05, 0.05, false, 2);
+  });
+  double baseline_se = 0.0;
+  ok &= check_int("smr_heidi_func memory result count", results.size(), 1);
+  if (results.size() == 1) {
+    const smr::SmrResult& result = results.front();
+    const double expected_b = 4.5 / 0.75;
+    const double expected_se = std::sqrt((0.125 * 0.125 * 0.75 * 0.75 + 0.25 * 0.25 * 4.5 * 4.5) /
+                                         (0.75 * 0.75 * 0.75 * 0.75));
+    const double expected_p = std::erfc(std::sqrt(expected_b * expected_b / (expected_se * expected_se) / 2.0));
+    baseline_se = expected_se;
+    ok &= check_bool("smr_heidi_func memory top SNP", result.probe_id_ == "probe0" && result.snp_ == "rs3", true);
+    ok &= check_double_tol("smr_heidi_func Wald b", result.b_smr_, expected_b, 1e-9);
+    ok &= check_double_tol("smr_heidi_func Wald se", result.se_smr_, expected_se, 1e-6);
+    ok &= check_double_tol("smr_heidi_func Wald p", result.p_smr_, expected_p, 1e-6);
+    ok &= check_double_tol("smr_heidi_func eQTL p", result.p_eqtl_, std::erfc(3.0 / std::sqrt(2.0)), 1e-6);
+    ok &= check_double("smr_heidi_func HEIDI off p", result.p_het_, -9.0);
+    ok &= check_int("smr_heidi_func HEIDI off nsnp", result.nsnp_, -9);
+  }
+#if defined(__linux__)
+  ok &= check_bool("smr_heidi_func memory diagnostic",
+                   memory_diagnostic.find("Results of 1 probes have been returned.") != std::string::npos, true);
+#endif
+
+  const std::string prefix = "smr_numeric_direct_report";
+  const std::string path = prefix + ".smr";
+  std::remove(path.c_str());
+  std::vector<smr::SmrResult> file_results;
+  std::string file_diagnostic = capture_stdout([&]() {
+    run_analysis(file_results, const_cast<char*>(prefix.c_str()), nullptr, true, 0.05, 0.05, false, 2);
+  });
+  std::string header;
+  std::string row;
+  std::string extra;
+  {
+    std::ifstream input(path);
+    std::getline(input, header);
+    std::getline(input, row);
+    const bool has_extra_row = static_cast<bool>(std::getline(input, extra));
+    ok &= check_bool("smr_heidi_func file one row", has_extra_row, false);
+  }
+  std::remove(path.c_str());
+  ok &= check_bool("smr_heidi_func file mode has no memory rows", file_results.empty(), true);
+  ok &= check_bool("smr_heidi_func file header", header.find("topSNP") != std::string::npos, true);
+  ok &= check_bool("smr_heidi_func file top SNP",
+                   row.find("probe0\t1\tgene0\t1500\trs3\t1\t1500") == 0, true);
+  ok &= check_bool("smr_heidi_func file HEIDI off NA", row.find("\tNA\tNA") != std::string::npos, true);
+#if defined(__linux__)
+  ok &= check_bool("smr_heidi_func file diagnostic",
+                   file_diagnostic.find("Results of 1 probes have been saved in file " + path) != std::string::npos,
+                   true);
+#endif
+
+  runtime.mute_ = true;
+  run_analysis(results, nullptr, "rs1", true, 0.05, 0.05, false, 2);
+  ok &= check_int("smr_heidi_func target result count", results.size(), 1);
+  if (results.size() == 1) {
+    ok &= check_bool("smr_heidi_func target SNP", results.front().snp_ == "rs1", true);
+    ok &= check_double_tol("smr_heidi_func target Wald b", results.front().b_smr_, 10.0, 1e-9);
+  }
+
+  run_analysis(results, nullptr, nullptr, false, 0.05, 0.0, false, 2);
+  ok &= check_int("smr_heidi_func HEIDI skip result count", results.size(), 1);
+  if (results.size() == 1) {
+    ok &= check_double("smr_heidi_func HEIDI skip p", results.front().p_het_, -9.0);
+    ok &= check_int("smr_heidi_func HEIDI skip nsnp", results.front().nsnp_, -9);
+  }
+
+  run_analysis(results, nullptr, nullptr, true, 1e-45, 0.05, false, 2);
+  ok &= check_bool("smr_heidi_func p_SMR early return", results.empty(), true);
+  run_analysis(results, nullptr, "rs_missing", true, 0.05, 0.05, false, 2);
+  ok &= check_bool("smr_heidi_func missing target early return", results.empty(), true);
+  run_analysis(results, nullptr, nullptr, true, 0.05, 0.05, true, 100);
+  ok &= check_bool("smr_heidi_func sample-overlap minCor early return", results.empty(), true);
+
+  // Keep two null SNPs with distinct z scores so the overlap correlation is defined.
+  gdata.seyz_[1] = 2.5;
+  esdata.bxz_[0][0] = 0.125;
+  run_analysis(results, nullptr, nullptr, true, 0.05, 0.05, true, 2);
+  ok &= check_int("smr_heidi_func sample-overlap result count", results.size(), 1);
+  if (results.size() == 1) {
+    ok &= check_bool("smr_heidi_func sample-overlap finite Wald",
+                     std::isfinite(results.front().se_smr_) && std::isfinite(results.front().p_smr_), true);
+    ok &= check_bool("smr_heidi_func sample-overlap changes se",
+                     std::fabs(results.front().se_smr_ - baseline_se) > 1e-6, true);
+  }
+  return ok;
+}
+
 bool test_comp_equal_branches() {
   bool ok = true;
   smr::probeinfolst p1{};
@@ -1774,6 +1929,7 @@ int main() {
   failures += !test_heidi_binfo_helpers();
   failures += !test_slct_trans_per_prb();
   failures += !test_max_zsmr_id();
+  failures += !test_smr_heidi_func_memory_and_reporting();
   failures += !test_comp_equal_branches();
   failures += !test_allele_check_binfo_gwas_eqtl();
   failures += !test_allele_check_ldinfo_gwas_eqtl();

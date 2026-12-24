@@ -74,5 +74,14 @@ struct SmrRequest {
 };
 
 void run_smr(const SmrRequest& request);
+void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, char* eqtlFileName, double maf,
+                      char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero,
+                      double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
+                      char* problst2exclde, double p_trans, char* refSNP, bool heidioffFlag, int cis_itvl,
+                      int trans_itvl, char* genelistName, int chr, int prbchr, const char* prbname, char* fromprbname,
+                      char* toprbname, int prbWind, int fromprbkb, int toprbkb, bool prbwindFlag, char* genename,
+                      int snpchr, char* snprs, char* fromsnprs, char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb,
+                      bool snpwindFlag, bool cis_flag, double threshpsmrest, bool new_het_mth, double p_smr, bool opt,
+                      double ld_min, double afthresh, double percenthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options);
 
 }  // namespace smr

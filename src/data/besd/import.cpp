@@ -121,6 +121,16 @@ int split_qfile_tokens(const char* line, std::array<std::string_view, 14>& token
   return count;
 }
 
+bool has_strict_esi_order(const std::vector<snpinfolst>& snpinfo) {
+  for (std::size_t index = 1; index < snpinfo.size(); ++index) {
+    const auto& previous = snpinfo[index - 1];
+    const auto& current = snpinfo[index];
+    if (previous.snpchr_ > current.snpchr_) return false;
+    if (previous.snpchr_ == current.snpchr_ && previous.bp_ >= current.bp_) return false;
+  }
+  return true;
+}
+
 }  // namespace
 
 bool read_gzip_line(gzFile gzfile, char* buffer) {
@@ -3026,7 +3036,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
   //  by chromosome bp location.
   printf("\nGenerating the .esi file...\n");
   snpinfolst* esiptr = &snpiflst[0];
-  qsort(esiptr, esiNum, sizeof(snpinfolst), comp_esi);
+  if (!has_strict_esi_order(snpiflst)) qsort(esiptr, esiNum, sizeof(snpinfolst), comp_esi);
   // clean epi_map and esi_map for next use.
   epi_map.clear();
   esi_map.clear();
@@ -3268,7 +3278,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
 
       // resort the snp list
       snpinfolst* sortptr = &snpinfoperprb[0];
-      qsort(sortptr, snpinfoperprb.size(), sizeof(snpinfolst), comp_esi);
+      if (!has_strict_esi_order(snpinfoperprb)) qsort(sortptr, snpinfoperprb.size(), sizeof(snpinfolst), comp_esi);
 
       probeinfolst prbifo = prbiflst[j];
       std::vector<int> slct_idx;

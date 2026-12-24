@@ -89,8 +89,6 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
   const bool need_ld = !heidioffFlag || ssmrflag;
   if (need_ld && bFileName == nullptr)
     throw std::runtime_error("Error: please input Plink file for SMR analysis by the flag --bfile.");
-  if (eqtlFileName == nullptr)
-    throw std::runtime_error("Error: please input eQTL summary data for SMR analysis by the flag --eqtl-summary.");
   if (refSNP != nullptr) heidiFlag = true;
   if (problstName != nullptr)
     std::cout << "WARNING: --extract-probe works when the probes are used as either exposures dataset or outcomes.\n"
@@ -191,10 +189,7 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
         "Expo_ID\tExpo_Chr\tExpo_Gene\tExpo_bp\tOutco_ID\tOutco_Chr\tOutco_Gene\tOutco_bp\ttopSNP\ttopSNP_chr\ttopSNP_"
         "bp\tA1\tA2\tFreq\tb_Outco\tse_Outco\tp_Outco\tb_Expo\tse_Expo\tp_Expo\tb_SMR\tse_SMR\tp_SMR\tp_HEIDI\tnsnp_"
         "HEIDI\n";
-  if (fputs_checked(outstr.c_str(), smr)) {
-    printf("ERROR: in writing file %s .\n", smrfile.c_str());
-    exit(EXIT_FAILURE);
-  }
+  fputs_checked(outstr.c_str(), smr);
 
   std::vector<int> includebk = esdata._include;
   // Precompute dense O(1) lookup from raw outcome SNP index -> filtered index

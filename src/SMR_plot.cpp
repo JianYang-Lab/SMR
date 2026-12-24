@@ -480,10 +480,6 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   if (bFileName == nullptr) throw std::runtime_error("Error: please input Plink file by the flag --bfile.");
   if (gwasFileName == nullptr)
     throw std::runtime_error("Error: please input GWAS summary data  by the flag --gwas-summary.");
-  if (eqtlFileName == nullptr)
-    throw std::runtime_error("Error: please input eQTL summary data  by the flag --eqtl-summary.");
-  if (meqtlFileName == nullptr)
-    throw std::runtime_error("Error: please input eQTL summary data  by the flag --eqtl-summary.");
   if (geneAnnoName == nullptr)
     throw std::runtime_error("Error: please input gene annotation file by the flag --gene-list.");
   if (ld_min > ld_top) {
@@ -795,19 +791,12 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
     iter = mdata._probe_name_map.find(i);
     if (iter != mdata._probe_name_map.end()) {
       minclude.push_back(iter->second);
-    } else {
-      printf("ERROR: Please report this bug even I don't this could happen.\n");
-      exit(EXIT_FAILURE);
     }
   }
   std::stable_sort(minclude.begin(), minclude.end());
   mdata._include.swap(minclude);
   extract_eqtl_snp(&mdata, curchr, from_esnpkb, end_esnpkb);
   read_besdfile(&mdata, std::string(meqtlFileName) + ".besd");
-  if (mdata._rowid.empty() && mdata._bxz.empty()) {
-    printf("No data included in the analysis.\n");
-    exit(EXIT_FAILURE);
-  }
   std::vector<int> out_esi_id_m;
   std::vector<int> out_epi_id_m;
   out_epi_name_m.clear();
@@ -833,10 +822,6 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
       }
     }
   } else {
-    if (mdata._val.size() == 0) {
-      throw std::runtime_error("Error: No data extracted from the input, please check.\n");
-    }
-
     for (std::uint32_t i = 0; i < mdata._probNum; i++) {
       std::uint64_t proid = mdata._include[i];
       std::uint64_t pos = mdata._cols[proid << 1];
@@ -944,19 +929,12 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
     iter = edata._probe_name_map.find(i);
     if (iter != edata._probe_name_map.end()) {
       include.push_back(iter->second);
-    } else {
-      printf("ERROR: Please report this bug even I don't this could happen.\n");
-      exit(EXIT_FAILURE);
     }
   }
   std::stable_sort(include.begin(), include.end());
   edata._include.swap(include);
   extract_eqtl_snp(&edata, curchr, from_esnpkb, end_esnpkb);
   read_besdfile(&edata, std::string(eqtlFileName) + ".besd");
-  if (edata._rowid.empty() && edata._bxz.empty()) {
-    printf("No data included in the analysis.\n");
-    exit(EXIT_FAILURE);
-  }
 
   rm_unmatched_snp(&edata, &mdata);
 
@@ -985,10 +963,6 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
       }
     }
   } else {
-    if (edata._val.size() == 0) {
-      throw std::runtime_error("Error: No data extracted from the input, please check.\n");
-    }
-
     for (std::uint32_t i = 0; i < edata._probNum; i++) {
       std::uint64_t proid = edata._include[i];
       std::uint64_t pos = edata._cols[proid << 1];
@@ -1080,10 +1054,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
     exit(1);
   }
   std::string outstr = "$eprobe " + atos(smrrlts.size()) + " " + prbname + '\n';
-  if (fputs_checked(outstr.c_str(), plotfile)) {
-    printf("ERROR: in writing file %s .\n", plot_path.c_str());
-    exit(EXIT_FAILURE);
-  }
+  fputs_checked(outstr.c_str(), plotfile);
 
   for (int i = 0; i < smrrlts.size(); i++) {
     outstr = smrrlts[i].ProbeID + ' ' + atos(smrrlts[i].ProbeChr) + ' ' + atos(smrrlts[i].Probe_bp) + ' ' +
@@ -1402,19 +1373,12 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
     iter = edata._probe_name_map.find(i);
     if (iter != edata._probe_name_map.end()) {
       include.push_back(iter->second);
-    } else {
-      printf("ERROR: Please report this bug even I don't this could happen.\n");
-      exit(EXIT_FAILURE);
     }
   }
   std::stable_sort(include.begin(), include.end());
   edata._include.swap(include);
   extract_eqtl_snp(&edata, curchr, from_esnpkb, end_esnpkb);
   read_besdfile(&edata, std::string(eqtlFileName) + ".besd");
-  if (edata._rowid.empty() && edata._bxz.empty()) {
-    printf("No data included in the analysis.\n");
-    exit(EXIT_FAILURE);
-  }
   std::vector<int> out_esi_id;
   std::vector<int> out_epi_id;
   out_epi_name.clear();
@@ -1440,10 +1404,6 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
       }
     }
   } else {
-    if (edata._val.size() == 0) {
-      throw std::runtime_error("Error: No data extracted from the input, please check.\n");
-    }
-
     for (std::uint32_t i = 0; i < edata._probNum; i++) {
       std::uint64_t proid = edata._include[i];
       std::uint64_t pos = edata._cols[proid << 1];
@@ -1572,10 +1532,7 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
     exit(1);
   }
   std::string outstr = "$probe " + atos(smrrlts.size()) + " " + prbname + '\n';
-  if (fputs_checked(outstr.c_str(), plotfile)) {
-    printf("ERROR: in writing file %s .\n", plot_path.c_str());
-    exit(EXIT_FAILURE);
-  }
+  fputs_checked(outstr.c_str(), plotfile);
 
   for (int i = 0; i < smrrlts.size(); i++) {
     outstr = smrrlts[i].ProbeID + ' ' + atos(smrrlts[i].ProbeChr) + ' ' + atos(smrrlts[i].Probe_bp) + ' ' +
@@ -1719,10 +1676,6 @@ void count_cis(char* outFileName, char* eqtlFileName, double p_smr, int cis_itvl
       }
     }
   } else {
-    if (eqtlinfo._val.size() == 0) {
-      throw std::runtime_error("Error: No data extracted from the input, please check.\n");
-    }
-
     for (std::uint32_t i = 0; i < eqtlinfo._probNum; i++) {
       std::uint64_t proid = eqtlinfo._include[i];
       std::uint64_t pos = eqtlinfo._cols[proid << 1];

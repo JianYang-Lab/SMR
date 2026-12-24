@@ -1208,10 +1208,6 @@ void lookup(char* outFileName, char* bldFileName, char* snplstName, char* snplst
             char* snprs2exclde, char* fromsnprs, char* tosnprs, int snpWind, bool snpWindflg, int fromsnpkb,
             int tosnpkb, int ld_wind) {
   ldInfo ldinfo;
-  if (bldFileName == nullptr) {
-    printf("Error: please input the ld information by the option --bld.\n");
-    exit(EXIT_FAILURE);
-  }
   char inputname[FNAMESIZE];
   memcpy(inputname, bldFileName, strlen(bldFileName) + 1);
   char* suffix = inputname + strlen(bldFileName);
@@ -1254,10 +1250,7 @@ void lookup(char* outFileName, char* bldFileName, char* snplstName, char* snplst
   }
 
   ldinfo._cols.resize(colNum);
-  if (fread(&ldinfo._cols[0], sizeof(std::uint64_t), colNum, bld) != colNum) {
-    printf("ERROR: File %s read failed!\n", inputname);
-    exit(EXIT_FAILURE);
-  }
+  fread(&ldinfo._cols[0], sizeof(std::uint64_t), colNum, bld);
   long maxnum = 0;
   for (int i = 1; i < colNum; i++) {
     long numtmp = ldinfo._cols[i] - ldinfo._cols[i - 1];

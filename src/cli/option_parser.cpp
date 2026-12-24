@@ -22,7 +22,7 @@
 #include "data/besd/query.h"
 #include "data/besd/transform.h"
 #include "data/besd/update.h"
-#include "SMR_plot.hpp"
+#include "workflows/plot_workflow.hpp"
 #include "data/genotype/ld_matrix.hpp"
 #include "config.h"
 

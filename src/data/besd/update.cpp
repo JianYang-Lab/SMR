@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "infra/comm_func.hpp"
+#include "data/summary/text_parse.hpp"
 #include "SMR_data.hpp"
 #include "infra/string_utils.hpp"
 
@@ -342,6 +343,92 @@ void update_esifile(char* eqtlFileName, char* s_esiFileName) {
   write_esi(std::string(eqtlFileName), &eqtlinfo);
   printf("%d of %llu SNPs are updated.\n", hit, static_cast<unsigned long long>(eqtlinfo._snpNum));
 }
+
+void update_freq(char* eqtlFileName, char* frqfile) {
+  eqtlInfo eqtlinfo;
+  if (eqtlFileName == nullptr)
+    throw std::runtime_error(
+        "Error: please input eQTL summary data for updating allele frequency information by the flag --eqtl-summary.");
+
+  read_esifile(&eqtlinfo, std::string(eqtlFileName) + ".esi");
+  std::ifstream frq(frqfile);
+  if (!frq) throw std::runtime_error("Error: can not open the file [" + std::string(frqfile) + "] to read.");
+  std::cout << "Reading allele frequency information from [" + std::string(frqfile) + "]." << std::endl;
+  FILE* fsnpfptr = fopen((std::string(frqfile) + ".unmatched.snp.list").c_str(), "w");
+  if (!(fsnpfptr)) {
+    printf("Error: Failed to open unmatched SNP log file.\n");
+    exit(EXIT_FAILURE);
+  }
+
+  std::vector<std::string> vs_buf;
+  std::unordered_map<std::string, int>::iterator iter;
+  char buf[MAX_LINE_SIZE];
+  int lineNum(0);
+  int fsnpNum(0);
+  int falleleNum(0);
+  int hitNum(0);
+  while (!frq.eof()) {
+    frq.getline(buf, MAX_LINE_SIZE);
+    if (buf[0] != '\0') {
+      vs_buf.clear();
+      int col_num = split_string(buf, vs_buf, ", \t\n");
+      if (col_num != 4) {
+        printf("ERROR: column number is not correct in row %d!\n", lineNum + 1);
+        exit(EXIT_FAILURE);
+      }
+      if (is_na(vs_buf[0]) || vs_buf[0] == "0") {
+        printf("ERROR: SNP name is \"NA\" in row %d.\n", lineNum + 1);
+        exit(EXIT_FAILURE);
+      }
+      if (is_na(vs_buf[3])) {
+        printf("ERROR: frequency of the effect allele is \"NA\" in row %d.\n", lineNum + 1);
+        exit(EXIT_FAILURE);
+      }
+      if (atof(vs_buf[3].c_str()) >= 1 || atof(vs_buf[3].c_str()) <= 0) {
+        printf("ERROR: frequency should be between (0 , 1) in row %d.\n", lineNum + 1);
+        exit(EXIT_FAILURE);
+      }
+      iter = eqtlinfo._snp_name_map.find(vs_buf[0]);
+      if (iter != eqtlinfo._snp_name_map.end()) {
+        int snpidx = iter->second;
+        if (eqtlinfo._esi_allele1[snpidx] == vs_buf[1] && eqtlinfo._esi_allele2[snpidx] == vs_buf[2]) {
+          eqtlinfo._esi_freq[snpidx] = atof(vs_buf[3].c_str());
+          hitNum++;
+        } else if (eqtlinfo._esi_allele1[snpidx] == vs_buf[2] && eqtlinfo._esi_allele2[snpidx] == vs_buf[1]) {
+          eqtlinfo._esi_freq[snpidx] = 1 - atof(vs_buf[3].c_str());
+          hitNum++;
+        } else {
+          falleleNum++;
+          std::string logstr = vs_buf[0] + '\t' + "failedAlleleCheck" + '\n';
+          fputs(logstr.c_str(), fsnpfptr);
+        }
+
+      } else {
+        fsnpNum++;
+        std::string logstr = vs_buf[0] + '\t' + "failedSNPMatch" + '\n';
+        fputs(logstr.c_str(), fsnpfptr);
+      }
+      lineNum++;
+    }
+  }
+  fclose(fsnpfptr);
+  frq.close();
+  std::cout << lineNum << " SNPs to be included from [" + std::string(frqfile) + "]." << std::endl;
+  printf("%d SNPs hitted, %d SNPs failed in SNP match and %d SNPs failed in allele check.\n", hitNum, fsnpNum,
+         falleleNum);
+
+  std::string esifile = std::string(eqtlFileName) + ".esi";
+  std::ofstream smr(esifile.c_str());
+  if (!smr) throw std::runtime_error("Error: can not open the ESI file " + esifile + " to save!");
+  for (int i = 0; i < eqtlinfo._snpNum; i++) {
+    smr << eqtlinfo._esi_chr[i] << '\t' << eqtlinfo._esi_rs[i] << '\t' << eqtlinfo._esi_gd[i] << '\t'
+        << eqtlinfo._esi_bp[i] << '\t' << eqtlinfo._esi_allele1[i] << '\t' << eqtlinfo._esi_allele2[i] << '\t'
+        << eqtlinfo._esi_freq[i] << '\n';
+  }
+  smr.close();
+  std::cout << eqtlinfo._snpNum << " SNPs have been saved in the file [" + esifile + "]." << std::endl;
+}
+
 
 ///////////////////////////////////////////////////////////////////////////////
 //                       SMR with shared GWAS and xQTL                       //

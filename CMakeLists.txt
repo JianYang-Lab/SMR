@@ -77,6 +77,8 @@ target_link_libraries(smr_plink PUBLIC smr_infra gcta::linalg)
 smr_add_module(smr_data_summary SOURCES
     src/data/besd/reader.cpp
     src/data/summary/annotation.cpp
+    src/data/summary/epi_esi_reader.cpp
+    src/data/summary/gwas_reader.cpp
     src/data/summary/qc_filter.cpp)
 target_link_libraries(smr_data_summary PUBLIC smr_plink smr_infra spdlog::spdlog fmt::fmt)
 
@@ -101,7 +103,7 @@ target_link_libraries(smr_analysis_multi PUBLIC smr_analysis_smr smr_data_summar
 
 smr_add_module(smr_workflows SOURCES
     src/workflows/e2e_workflow.cpp
-    src/SMR_plot.cpp)
+    src/workflows/plot_workflow.cpp)
 target_link_libraries(smr_workflows PUBLIC smr_analysis_multi smr_analysis_smr smr_data_summary smr_plink smr_infra gcta::linalg)
 
 smr_add_module(smr_cli SOURCES src/cli/option_parser.cpp)

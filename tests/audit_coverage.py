@@ -47,20 +47,6 @@ EXEMPT_LINES = {
         "neighbouring lines execute (inlined fmt::println and multi-line string literals)",
         [(52, 53), (104, 104), (117, 117), (502, 502), (568, 568), (816, 816), (872, 872), (944, 944)],
     ),
-    "src/analysis/smr_heidi.cpp": (
-        "the in-memory output branches (smr/outFileName == nullptr) of the ldInfo and "
-        "trans overloads are dead: their only callers pass a non-null outFileName and "
-        "fopen-or-exit keeps the FILE* non-null. The rest are contradicted invariants "
-        "(_valNum == _val.size() after read_besdfile, _include restricted to prb_snp "
-        "keys, the first small buffered fputs cannot fail, exact .bld size checks, "
-        "contradictory nested size() guards, trans region SNP counts always >= 1)",
-        [
-            (1312, 1313), (1375, 1376), (1413, 1414), (1622, 1623), (1626, 1626),
-            (1658, 1659), (1756, 1775), (1787, 1789), (1807, 1809), (1817, 1817),
-            (1934, 1935), (2401, 2401), (2472, 2473), (2476, 2476), (2613, 2614),
-            (2656, 2675), (2690, 2692), (2712, 2714), (2726, 2726),
-        ],
-    ),
 }
 
 

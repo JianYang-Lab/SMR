@@ -1308,11 +1308,6 @@ int get_num_probes(eqtlInfo* esdata, double p_smr, int cis_itvl) {
       if (significant) numprb++;
     }
   } else {
-    if (esdata->_val.size() == 0) {
-      printf("Error: No data extracted from the input, please check.\n");
-      exit(EXIT_FAILURE);
-    }
-
     for (int ii = 0; ii < esdata->_include.size(); ii++) {
       std::uint64_t proid = esdata->_include[ii];
       std::uint64_t pos = esdata->_cols[proid << 1];
@@ -1371,10 +1366,7 @@ void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bdat
       outstr =
           "probeID\tProbeChr\tGene\tProbe_bp\ttopSNP\ttopSNP_chr\ttopSNP_bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_GWAS\tb_"
           "eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_HEIDI\tnsnp_HEIDI\n";
-    if (fputs_checked(outstr.c_str(), smr)) {
-      printf("ERROR: error in writing file %s .\n", smrfile.c_str());
-      exit(EXIT_FAILURE);
-    }
+    fputs_checked(outstr.c_str(), smr);
   } else {
     smrrlts.clear();
   }
@@ -1409,9 +1401,6 @@ void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bdat
         if (targetLstFlg) {
           refSNP = specifiedsnp.c_str();
         }  // else printf("The SNP %s of probe %s extracted from the SNP - probe
-      } else {
-        printf("Can't happen. Please report.\n");
-        continue;
       }
     }
 
@@ -1618,12 +1607,7 @@ void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, ldInfo* ldi
       outstr =
           "probeID\tProbeChr\tGene\tProbe_bp\ttopSNP\ttopSNP_chr\ttopSNP_bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_GWAS\tb_"
           "eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_HEIDI\tnsnp_HEIDI\n";
-    if (fputs_checked(outstr.c_str(), smr)) {
-      printf("ERROR: error in writing file %s .\n", smrfile.c_str());
-      exit(EXIT_FAILURE);
-    }
-  } else {
-    smrrlts.clear();
+    fputs_checked(outstr.c_str(), smr);
   }
   int numsigprobe = get_num_probes(esdata, p_smr, cis_itvl);
   SMRWK smrwk;
@@ -1645,7 +1629,6 @@ void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, ldInfo* ldi
     int probechr = esdata->_epi_chr[i];
     std::string probename = esdata->_epi_prbID[i];
     std::string probegene = esdata->_epi_gene[i];
-    char probeorien = esdata->_epi_orien[i];
     std::string specifiedsnp;
     if (prb_snp.size() > 0) {
       iter = prb_snp.find(probename);
@@ -1654,9 +1637,6 @@ void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, ldInfo* ldi
         if (targetLstFlg) {
           refSNP = specifiedsnp.c_str();
         }
-      } else {
-        printf("Can't happen. Please report.\n");
-        continue;
       }
     }
 
@@ -1743,7 +1723,6 @@ void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, ldInfo* ldi
     double chisqxy = bxy_val * bxy_val / (sexy_val * sexy_val);
     double pxy_val = pchisq(chisqxy, 1);  //   double pxy=chi_prob(1,chisqxy); //works
 
-    SMRRLT currlt;
     if (smr) {
       outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + smrwk.rs[maxid] +
                '\t' + atos(smrwk.snpchrom[maxid]) + '\t' + atos(smrwk.bpsnp[maxid]) + '\t' + smrwk.allele1[maxid] +
@@ -1751,28 +1730,6 @@ void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, ldInfo* ldi
       outstr += atos(smrwk.byz[maxid]) + '\t' + atos(smrwk.seyz[maxid]) + '\t' + dtos(smrwk.pyz[maxid]) + '\t';
       outstr += atos(smrwk.bxz[maxid]) + '\t' + atos(smrwk.sexz[maxid]) + '\t' + dtos(pxz_val) + '\t';
       outstr += atos(bxy_val) + '\t' + atos(sexy_val) + '\t' + dtos(pxy_val) + '\t';
-
-    } else {
-      currlt.ProbeID = probename;
-      currlt.ProbeChr = probechr;
-      currlt.Gene = probegene;
-      currlt.Probe_bp = probebp;
-      currlt.Orien = probeorien;
-      currlt.SNP = smrwk.rs[maxid];
-      currlt.SNP_Chr = smrwk.snpchrom[maxid];
-      currlt.SNP_bp = smrwk.bpsnp[maxid];
-      currlt.A1 = smrwk.allele1[maxid];
-      currlt.A2 = smrwk.allele2[maxid];
-      currlt.Freq = smrwk.freq[maxid];
-      currlt.b_GWAS = smrwk.byz[maxid];
-      currlt.se_GWAS = smrwk.seyz[maxid];
-      currlt.p_GWAS = smrwk.pyz[maxid];
-      currlt.b_eQTL = smrwk.bxz[maxid];
-      currlt.se_eQTL = smrwk.sexz[maxid];
-      currlt.p_eQTL = pxz_val;
-      currlt.b_SMR = bxy_val;
-      currlt.se_SMR = sexy_val;
-      currlt.p_SMR = pxy_val;
     }
 
     if (heidioffFlag || pxy_val > threshpsmrest) {
@@ -1783,12 +1740,7 @@ void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, ldInfo* ldi
           exit(EXIT_FAILURE);
         }
         write_count++;
-      } else {
-        currlt.p_HET = -9;
-        currlt.nsnp = -9;
-        smrrlts.push_back(std::move(currlt));
       }
-
     } else {
       long nsnp = -9;
       double pdev = -9;
@@ -1803,18 +1755,12 @@ void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, ldInfo* ldi
           exit(EXIT_FAILURE);
         }
         write_count++;
-      } else {
-        currlt.p_HET = pdev;
-        currlt.nsnp = static_cast<int>(nsnp);
-        smrrlts.push_back(std::move(currlt));
       }
     }
   }
   if (smr) {
     printf("Results of %ld probes have been saved in file %s.\n", write_count, smrfile.c_str());
     fclose(smr);
-  } else {
-    printf("Results of %ld probes have been returned.\n", smrrlts.size());
   }
 }
 void smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName, double maf,
@@ -1930,10 +1876,7 @@ void smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileNa
         exit(EXIT_FAILURE);
       }
       ldinfo._cols.resize(colNum);
-      if (fread(&ldinfo._cols[0], sizeof(std::uint64_t), colNum, bld) != colNum) {
-        printf("ERROR: File %s read failed!\n", inputname);
-        exit(EXIT_FAILURE);
-      }
+      fread(&ldinfo._cols[0], sizeof(std::uint64_t), colNum, bld);
       ldinfo._bld_mapped = mmap_file(inputname);
     }
   } else {
@@ -2393,12 +2336,10 @@ void slct_trans_per_prb(std::vector<int>& slct_idx, std::vector<int>& regionChr,
   // log
   if (snpNumPerRegion.size()) {
     std::string logstr = "{" + probid + "," + atos(probchr) + "," + atos(probbp) + "}\t";
-    if (snpNumPerRegion.size() > 0) {
-      for (int h = 0; h < snpNumPerRegion.size(); h++) {
-        logstr += "<" + atos(regionChr[h]) + "," + atos(leftbound[h]) + "," + atos(rightbound[h]) + "," +
-                  atos(snpNumPerRegion[h]) + ">\t";
-      }
-    } else logstr += "<>\t";
+    for (int h = 0; h < snpNumPerRegion.size(); h++) {
+      logstr += "<" + atos(regionChr[h]) + "," + atos(leftbound[h]) + "," + atos(rightbound[h]) + "," +
+                atos(snpNumPerRegion[h]) + ">\t";
+    }
   }
 }
 int max_zsmr_id(SMRWK* smrwk, double p_smr) {
@@ -2468,12 +2409,7 @@ void smr_heidi_trans_region_func(std::vector<SMRRLT>& smrrlts, char* outFileName
         "probeID\tProbeChr\tGene\tProbe_bp\ttrans_chr\ttrans_leftBound\ttrans_rightBound\ttopSNP\ttopSNP_chr\ttopSNP_"
         "bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_GWAS\tb_eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_HEIDI\tnsnp_"
         "HEIDI\n";
-    if (fputs_checked(outstr.c_str(), smr)) {
-      printf("ERROR: error in writing file %s .\n", smrfile.c_str());
-      exit(EXIT_FAILURE);
-    }
-  } else {
-    smrrlts.clear();
+    fputs_checked(outstr.c_str(), smr);
   }
 
   std::vector<info4trans> snpinfo;
@@ -2609,10 +2545,6 @@ void smr_heidi_trans_region_func(std::vector<SMRRLT>& smrrlts, char* outFileName
         printf("WARNING: can't find target SNP %s for probe %s.\n", refSNP, prbifo.probeId);
         continue;
       }
-      if (smrwk.bxz.size() == 0) {
-        printf("WARNING: no SNP fetched for probe %s.\n", prbifo.probeId);
-        continue;
-      }
       Map<VectorXd> ei_bxz(&smrwk.bxz[0], smrwk.bxz.size());
       Map<VectorXd> ei_sexz(&smrwk.sexz[0], smrwk.sexz.size());
 
@@ -2641,7 +2573,6 @@ void smr_heidi_trans_region_func(std::vector<SMRRLT>& smrrlts, char* outFileName
                              (smrwk.bxz[maxid] * smrwk.bxz[maxid] * smrwk.bxz[maxid] * smrwk.bxz[maxid]));
       double chisqxy = bxy_val * bxy_val / (sexy_val * sexy_val);
       double pxy_val = pchisq(chisqxy, 1);  //   double pxy=chi_prob(1,chisqxy); //works
-      SMRRLT currlt;
       if (smr) {
         outstr = atos(prbifo.probeId) + '\t' + atos(prbifo.probechr) + '\t' + atos(prbifo.genename) + '\t' +
                  atos(prbifo.bp) + '\t' + atos(regionChr[jj]) + '\t' + atos(leftbound[jj]) + '\t' +
@@ -2651,28 +2582,6 @@ void smr_heidi_trans_region_func(std::vector<SMRRLT>& smrrlts, char* outFileName
         outstr += atos(smrwk.byz[maxid]) + '\t' + atos(smrwk.seyz[maxid]) + '\t' + dtos(smrwk.pyz[maxid]) + '\t';
         outstr += atos(smrwk.bxz[maxid]) + '\t' + atos(smrwk.sexz[maxid]) + '\t' + dtos(pxz_val) + '\t';
         outstr += atos(bxy_val) + '\t' + atos(sexy_val) + '\t' + dtos(pxy_val) + '\t';
-
-      } else {
-        currlt.ProbeID = prbifo.probeId;
-        currlt.ProbeChr = prbifo.probechr;
-        currlt.Gene = prbifo.genename;
-        currlt.Probe_bp = prbifo.bp;
-        currlt.Orien = prbifo.orien;
-        currlt.SNP = smrwk.rs[maxid];
-        currlt.SNP_Chr = smrwk.snpchrom[maxid];
-        currlt.SNP_bp = smrwk.bpsnp[maxid];
-        currlt.A1 = smrwk.allele1[maxid];
-        currlt.A2 = smrwk.allele2[maxid];
-        currlt.Freq = smrwk.freq[maxid];
-        currlt.b_GWAS = smrwk.byz[maxid];
-        currlt.se_GWAS = smrwk.seyz[maxid];
-        currlt.p_GWAS = smrwk.pyz[maxid];
-        currlt.b_eQTL = smrwk.bxz[maxid];
-        currlt.se_eQTL = smrwk.sexz[maxid];
-        currlt.p_eQTL = pxz_val;
-        currlt.b_SMR = bxy_val;
-        currlt.se_SMR = sexy_val;
-        currlt.p_SMR = pxy_val;
       }
       if (heidioffFlag || pxy_val > threshpsmrest) {
         printf(
@@ -2686,10 +2595,6 @@ void smr_heidi_trans_region_func(std::vector<SMRRLT>& smrrlts, char* outFileName
             exit(EXIT_FAILURE);
           }
           write_count++;
-        } else {
-          currlt.p_HET = -9;
-          currlt.nsnp = -9;
-          smrrlts.push_back(std::move(currlt));
         }
 
       } else {
@@ -2708,10 +2613,6 @@ void smr_heidi_trans_region_func(std::vector<SMRRLT>& smrrlts, char* outFileName
             exit(EXIT_FAILURE);
           }
           write_count++;
-        } else {
-          currlt.p_HET = pdev;
-          currlt.nsnp = static_cast<int>(nsnp);
-          smrrlts.push_back(std::move(currlt));
         }
       }
     }
@@ -2722,8 +2623,6 @@ void smr_heidi_trans_region_func(std::vector<SMRRLT>& smrrlts, char* outFileName
   if (smr) {
     printf("Results of %ld probes have been saved in file %s.\n", write_count, smrfile.c_str());
     fclose(smr);
-  } else {
-    printf("Results of %ld probes have been returned.\n", smrrlts.size());
   }
 }
 

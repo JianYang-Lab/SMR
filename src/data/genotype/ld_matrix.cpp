@@ -586,6 +586,10 @@ void ld_esi_man(LdData* ldinfo, char* snplstName, char* snplst2exclde, int chr, 
   if (snprs2exclde != nullptr) exclude_ld_esi_snps(ldinfo, snprs2exclde);
 }
 
+std::uint64_t bld_data_offset(std::uint64_t snp_count) {
+  return RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + (snp_count + 1) * sizeof(std::uint64_t);
+}
+
 BldHeader read_bld_header(FILE* file) {
   BldHeader header;
   header.fields_.resize(RESERVEDUNITS);
@@ -597,8 +601,7 @@ BldLayout read_bld_layout(FILE* file, std::uint64_t snp_count) {
   BldLayout layout;
   layout.value_count_ = readuint64(file);
   layout.column_count_ = snp_count + 1;
-  layout.data_offset_ = RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) +
-                        layout.column_count_ * sizeof(std::uint64_t);
+  layout.data_offset_ = bld_data_offset(snp_count);
   const std::uint64_t cur_pos = ftell(file);
   fseek(file, 0L, SEEK_END);
   const std::uint64_t size_file = ftell(file);
@@ -611,33 +614,24 @@ BldLayout read_bld_layout(FILE* file, std::uint64_t snp_count) {
   return layout;
 }
 
+BldReader::BldReader(LdData* ldinfo, FILE* file)
+    : ldinfo_(ldinfo),
+      file_(file),
+      data_offset_(bld_data_offset(ldinfo->snp_num_)),
+      use_mmap_(ldinfo->bld_mapped_.valid()),
+      mapped_size_(use_mmap_ ? ldinfo->bld_mapped_.size() : 0) {}
+
 void fetch_ld_by_id(LdData* ldinfo, FILE* ldfprt, std::vector<std::uint32_t>& curId, int sid, std::vector<float>& ld) {
   ld.resize(curId.size());
   int testid = ldinfo->esi_include_[curId[sid]];
-  const std::uint64_t valSTART =
-      RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + (ldinfo->snp_num_ + 1) * sizeof(std::uint64_t);
-  const bool use_mmap = ldinfo->bld_mapped_.valid();
-  const std::size_t mapped_size = use_mmap ? ldinfo->bld_mapped_.size() : 0;
+  BldReader reader(ldinfo, ldfprt);
   for (std::size_t i = 0; i < curId.size(); ++i) {
     const int toid = ldinfo->esi_include_[curId[i]];
     if (testid == toid) {
       ld[i] = 1.0f;
       continue;
     }
-    const std::uint64_t elem_offset = (testid > toid)
-                                          ? (ldinfo->cols_[toid] + static_cast<std::uint64_t>(testid - toid - 1))
-                                          : (ldinfo->cols_[testid] + static_cast<std::uint64_t>(toid - testid - 1));
-    const std::uint64_t byte_offset = elem_offset * sizeof(float) + valSTART;
-    if (use_mmap && elem_offset <= (mapped_size - valSTART) / sizeof(float) &&
-        byte_offset + sizeof(float) <= mapped_size) {
-      ld[i] = ldinfo->bld_mapped_.read_from<float>(static_cast<std::size_t>(byte_offset));
-    } else {
-      if (fseek(ldfprt, static_cast<long>(byte_offset), SEEK_SET) != 0) {
-        printf("ERROR: File seek failed!\n");
-        exit(EXIT_FAILURE);
-      }
-      ld[i] = readfloat(ldfprt);
-    }
+    ld[i] = reader.read(testid, toid);
   }
 }
 

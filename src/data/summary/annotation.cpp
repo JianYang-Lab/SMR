@@ -21,7 +21,7 @@ using namespace string_utils;
 
 namespace smr {
 
-void rm_unmatched_snp(gwasData* gdata, eqtlInfo* esdata) {
+void rm_unmatched_snp(GwasData* gdata, EqtlData* esdata) {
   std::cout << "Checking the consistency of SNP alleles between GWAS summary data and eQTL summary data..."
             << std::endl;
   // get the common SNPs
@@ -78,7 +78,7 @@ void rm_unmatched_snp(gwasData* gdata, eqtlInfo* esdata) {
             << " SNPs left in eQTL summary dtaset." << std::endl;
 }
 
-void rm_unmatched_snp(eqtlInfo* etrait, eqtlInfo* esdata) {
+void rm_unmatched_snp(EqtlData* etrait, EqtlData* esdata) {
   std::vector<int> id_unmatched_esd;
   std::vector<int> id_unmatched_etrait;
   // get the common SNPs
@@ -221,7 +221,7 @@ void read_geneAnno(std::string gAnno_file, std::vector<std::string>& gene_name, 
   std::cout << "Physical positions of " << gene_name.size() << " genes have been include." << std::endl;
 }
 
-void sbat_read_snpset(bInfo* bdata, char* snpset_file, std::vector<std::string>& set_name, std::vector<int>& gene_chr,
+void sbat_read_snpset(BedData* bdata, char* snpset_file, std::vector<std::string>& set_name, std::vector<int>& gene_chr,
                       std::vector<int>& gene_bp1, std::vector<int>& gene_bp2,
                       std::vector<std::vector<std::string>>& snpset) {
   std::ifstream in_snpset(snpset_file);

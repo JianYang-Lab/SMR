@@ -34,13 +34,13 @@ extern int MAX_NUM_LD;
 
 namespace smr {
 
-void init_smr_wk(SMRWK* smrwk) {
+void init_smr_wk(SmrWorkspace* smrwk) {
   smrwk->bxz.clear(), smrwk->sexz.clear(), smrwk->curId.clear(), smrwk->rs.clear(), smrwk->snpchrom.clear(),
       smrwk->byz.clear();
   smrwk->seyz.clear(), smrwk->pyz.clear(), smrwk->bpsnp.clear(), smrwk->allele1.clear(), smrwk->allele2.clear(),
       smrwk->freq.clear(), smrwk->zxz.clear();
 }
-std::pair<int, int> dense_snp_window(const eqtlInfo* esdata, int chromosome, std::int64_t lower_bp,
+std::pair<int, int> dense_snp_window(const EqtlData* esdata, int chromosome, std::int64_t lower_bp,
                                              std::int64_t upper_bp) {
   const int count = static_cast<int>(esdata->_esi_chr.size());
   if (!esdata->_esi_position_sorted) return {0, count};
@@ -77,7 +77,7 @@ std::pair<int, int> dense_snp_window(const eqtlInfo* esdata, int chromosome, std
   }
   return {begin, left};
 }
-long fill_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP, int lowerbp,
+long fill_smr_wk(BedData* bdata, GwasData* gdata, EqtlData* esdata, SmrWorkspace* smrwk, const char* refSNP, int lowerbp,
                  int upperbp, bool heidioffFlag) {
   int i = smrwk->cur_prbidx;
   long maxid = -9;
@@ -143,7 +143,7 @@ long fill_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, 
   }
   return maxid;
 }
-long fill_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP, int cis_itvl,
+long fill_smr_wk(BedData* bdata, GwasData* gdata, EqtlData* esdata, SmrWorkspace* smrwk, const char* refSNP, int cis_itvl,
                  bool heidioffFlag) {
   int i = smrwk->cur_prbidx;
   long maxid = -9;
@@ -285,17 +285,17 @@ long fill_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, 
 
   return maxid;
 }
-long fill_smr_wk_bounds(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP,
+long fill_smr_wk_bounds(LdData* ldinfo, GwasData* gdata, EqtlData* esdata, SmrWorkspace* smrwk, const char* refSNP,
                          std::int64_t lowerbp, std::int64_t upperbp, bool heidioffFlag);
 
-long fill_smr_wk(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP, int cis_itvl,
+long fill_smr_wk(LdData* ldinfo, GwasData* gdata, EqtlData* esdata, SmrWorkspace* smrwk, const char* refSNP, int cis_itvl,
                  bool heidioffFlag) {
   const int probe_index = smrwk->cur_prbidx;
   const auto probe_bp = static_cast<std::int64_t>(esdata->_epi_bp[probe_index]);
   return fill_smr_wk_bounds(ldinfo, gdata, esdata, smrwk, refSNP, probe_bp - cis_itvl, probe_bp + cis_itvl,
                             heidioffFlag);
 }
-long fill_smr_wk_bounds(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP,
+long fill_smr_wk_bounds(LdData* ldinfo, GwasData* gdata, EqtlData* esdata, SmrWorkspace* smrwk, const char* refSNP,
                          std::int64_t lowerbp, std::int64_t upperbp, bool heidioffFlag) {
   int i = smrwk->cur_prbidx;
   long maxid = -9;
@@ -433,7 +433,7 @@ long fill_smr_wk_bounds(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK
 
   return maxid;
 }
-long fill_trans_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, std::vector<int>& topTransRowid,
+long fill_trans_smr_wk(BedData* bdata, GwasData* gdata, EqtlData* esdata, SmrWorkspace* smrwk, std::vector<int>& topTransRowid,
                        std::vector<int>& topTransBP, std::vector<int>& topTransChr, const char* refSNP, int cis_itvl,
                        int trans_itvl, bool heidioffFlag, int tridx) {
   int i = smrwk->cur_prbidx;
@@ -524,7 +524,7 @@ long fill_trans_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* s
   }
   return maxid;
 }
-long fill_trans_smr_wk(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, std::vector<int>& topTransRowid,
+long fill_trans_smr_wk(LdData* ldinfo, GwasData* gdata, EqtlData* esdata, SmrWorkspace* smrwk, std::vector<int>& topTransRowid,
                        std::vector<int>& topTransBP, std::vector<int>& topTransChr, const char* refSNP, int cis_itvl,
                        int trans_itvl, bool heidioffFlag, int tridx) {
   int i = smrwk->cur_prbidx;
@@ -615,7 +615,7 @@ long fill_trans_smr_wk(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK*
   }
   return maxid;
 }
-int max_zsmr_id(SMRWK* smrwk, double p_smr) {
+int max_zsmr_id(SmrWorkspace* smrwk, double p_smr) {
   printf("selecting candidiate instrument ...\n");
   std::vector<int> z_candid;
   for (int i = 0; i < smrwk->bxz.size(); i++) {

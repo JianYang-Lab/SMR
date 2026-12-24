@@ -234,7 +234,7 @@ float bxy_mltheter_so(VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd&
 
   return (pdev);
 }
-double heidi_test(bInfo* bdata, SMRWK* smrwk, long maxid, double ld_top, double threshold, int m_hetero, long& nsnp) {
+double heidi_test(BedData* bdata, SmrWorkspace* smrwk, long maxid, double ld_top, double threshold, int m_hetero, long& nsnp) {
   VectorXd ld_v;
   MatrixXd _X;
   std::vector<int> sn_ids;
@@ -280,7 +280,7 @@ double heidi_test(bInfo* bdata, SMRWK* smrwk, long maxid, double ld_top, double 
 
   return pdev;
 }
-void update_snidx(SMRWK* smrwk, std::vector<int>& sn_ids, int max_snp_slct, std::string forwhat) {
+void update_snidx(SmrWorkspace* smrwk, std::vector<int>& sn_ids, int max_snp_slct, std::string forwhat) {
   if (sn_ids.size() > max_snp_slct) {
     auto cmp = [&](int a, int b) { return fabs(smrwk->zxz[a]) > fabs(smrwk->zxz[b]); };
     std::nth_element(sn_ids.begin(), sn_ids.begin() + max_snp_slct, sn_ids.end(), cmp);
@@ -288,7 +288,7 @@ void update_snidx(SMRWK* smrwk, std::vector<int>& sn_ids, int max_snp_slct, std:
     std::sort(sn_ids.begin(), sn_ids.end(), cmp);
   }
 }
-void extract_smrwk(SMRWK* smrwk, std::vector<int>& sn_ids, SMRWK* smrwk2) {
+void extract_smrwk(SmrWorkspace* smrwk, std::vector<int>& sn_ids, SmrWorkspace* smrwk2) {
   smrwk2->init(smrwk->cur_chr, smrwk->cur_prbidx, sn_ids.size());
   for (int sn_id : sn_ids) {
     smrwk2->bxz.push_back(smrwk->bxz[sn_id]);
@@ -345,7 +345,7 @@ void rm_cor_sbat(const MatrixXd& R, double R_cutoff, int m, std::vector<int>& rm
   rm_ID1.assign(removed.begin(), removed.end());
   std::sort(rm_ID1.begin(), rm_ID1.end());
 }
-void update_smrwk(SMRWK* smrwk, std::vector<int>& sn_ids) {
+void update_smrwk(SmrWorkspace* smrwk, std::vector<int>& sn_ids) {
   std::vector<double> byz, seyz, bxz, sexz, zxz, freq, pyz;
   std::vector<std::uint32_t> curId;
   std::vector<int> bpsnp, snpchrom;
@@ -394,7 +394,7 @@ void update_smrwk(SMRWK* smrwk, std::vector<int>& sn_ids) {
   smrwk->allele1.swap(allele1);
   smrwk->allele2.swap(allele2);
 }
-void update_smrwk_x(SMRWK* smrwk, std::vector<int>& sn_ids, MatrixXd& X) {
+void update_smrwk_x(SmrWorkspace* smrwk, std::vector<int>& sn_ids, MatrixXd& X) {
   std::vector<double> byz, seyz, bxz, sexz, zxz, freq, pyz;
   std::vector<std::uint32_t> curId;
   std::vector<int> bpsnp, snpchrom;
@@ -449,7 +449,7 @@ void update_smrwk_x(SMRWK* smrwk, std::vector<int>& sn_ids, MatrixXd& X) {
 // New HEIDI procedure (default, --heidi-mtd 1): select SNPs by eQTL threshold,
 // prune by LD against the top SNP (ld_top / ld_min), and test heterogeneity on
 // the remaining top-m SNPs (Zhu et al. 2016; SMR documentation).
-double heidi_test_new(bInfo* bdata, SMRWK* smrwk, double ldr2_top, double threshold, int m_hetero, long& nsnp,
+double heidi_test_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, double threshold, int m_hetero, long& nsnp,
                       double ld_min, int opt_hetero, bool sampleoverlap, double theta) {
   // the new method would calcualte maxid after each filtering
   VectorXd ld_v;
@@ -464,7 +464,7 @@ double heidi_test_new(bInfo* bdata, SMRWK* smrwk, double ldr2_top, double thresh
   }
   update_snidx(smrwk, sn_ids, MAX_NUM_LD, "LD pruning");
 
-  SMRWK smrwk_heidi;
+  SmrWorkspace smrwk_heidi;
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
   long maxid_heidi = max_abs_id(smrwk_heidi.zxz);
 
@@ -547,7 +547,7 @@ double heidi_test_new(bInfo* bdata, SMRWK* smrwk, double ldr2_top, double thresh
 
   return pdev;
 }
-double heidi_test_ref_new(bInfo* bdata, SMRWK* smrwk, double ldr2_top, double threshold, int m_hetero, long& nsnp,
+double heidi_test_ref_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, double threshold, int m_hetero, long& nsnp,
                           int refid, double ld_min, int opt_hetero, bool sampleoverlap, double theta) {
   // refid is the id in smrwk for the target eQTL
   VectorXd ld_v;
@@ -564,7 +564,7 @@ double heidi_test_ref_new(bInfo* bdata, SMRWK* smrwk, double ldr2_top, double th
   update_snidx(smrwk, sn_ids, MAX_NUM_LD, "LD pruning");
 
   if (std::find(sn_ids.begin(), sn_ids.end(), refid) == sn_ids.end()) sn_ids.push_back(refid);
-  SMRWK smrwk_heidi;
+  SmrWorkspace smrwk_heidi;
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
   long refid_heidi = std::find(smrwk_heidi.rs.begin(), smrwk_heidi.rs.end(), refrs) - smrwk_heidi.rs.begin();
 
@@ -643,7 +643,7 @@ double heidi_test_ref_new(bInfo* bdata, SMRWK* smrwk, double ldr2_top, double th
 
   return pdev;
 }
-double heidi_test_ref_new(ldInfo* ldinfo, FILE* ldfptr, SMRWK* smrwk, double ldr2_top, double threshold, int m_hetero,
+double heidi_test_ref_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, double ldr2_top, double threshold, int m_hetero,
                           long& nsnp, int refid, double ld_min, int opt_hetero, bool sampleoverlap, double theta) {
   std::vector<int> sn_ids;
   std::string refrs = smrwk->rs[refid];
@@ -658,7 +658,7 @@ double heidi_test_ref_new(ldInfo* ldinfo, FILE* ldfptr, SMRWK* smrwk, double ldr
   update_snidx(smrwk, sn_ids, MAX_NUM_LD, "LD pruning");
   if (std::find(sn_ids.begin(), sn_ids.end(), refid) == sn_ids.end()) sn_ids.push_back(refid);
 
-  SMRWK smrwk_heidi;
+  SmrWorkspace smrwk_heidi;
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
   long refid_heidi = std::find(smrwk_heidi.rs.begin(), smrwk_heidi.rs.end(), refrs) - smrwk_heidi.rs.begin();
 
@@ -738,7 +738,7 @@ double heidi_test_ref_new(ldInfo* ldinfo, FILE* ldfptr, SMRWK* smrwk, double ldr
   else pdev = bxy_hetero3(_byz, _bxz, _seyz, _sexz, _zsxz, C, &nsnp);
   return pdev;
 }
-double heidi_test_new(ldInfo* ldinfo, FILE* ldfptr, SMRWK* smrwk, double ldr2_top, double threshold, int m_hetero,
+double heidi_test_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, double ldr2_top, double threshold, int m_hetero,
                       long& nsnp, double ld_min, int opt_hetero, bool sampleoverlap, double theta) {
   std::vector<int> sn_ids;
   double pthres = pchisq(threshold, 1);
@@ -750,7 +750,7 @@ double heidi_test_new(ldInfo* ldinfo, FILE* ldfptr, SMRWK* smrwk, double ldr2_to
   }
   update_snidx(smrwk, sn_ids, MAX_NUM_LD, "LD pruning");
 
-  SMRWK smrwk_heidi;
+  SmrWorkspace smrwk_heidi;
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
   long maxid_heidi = max_abs_id(smrwk_heidi.zxz);
 

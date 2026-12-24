@@ -28,7 +28,7 @@ void smr_multiple_snp_v2(char* outFileName, char* bFileName, char* bldFileName, 
                         bool sampleoverlap, double pmecs, int minCor, double ld_top_multi, double afthresh,
                         double percenthresh, bool enableGwasComments);
 void smr_multiple_snp_for_each_chr(
-    const char* outFileName, char* bFileName, const char* bldFileName, gwasData gdata, const char* eqtlFileName,
+    const char* outFileName, char* bFileName, const char* bldFileName, GwasData gdata, const char* eqtlFileName,
     MappedFile besd_mapped, double maf, char* indilstName, char* snplstName, char* problstName, bool bFlag,
     double p_hetero, double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
     char* problst2exclde, double p_smr, char* refSNP, bool heidioffFlag, double heidiskipthresh, int cis_itvl,
@@ -37,7 +37,7 @@ void smr_multiple_snp_for_each_chr(
     char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* setlstName,
     char* geneAnnoFileName, int expanWind, double ld_min, double threshpsmrest, bool sampleoverlap, double pmecs,
     int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments);
-void init_smr_wk(SMRWK* smrwk);
-long fill_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP, int cis_itvl,
+void init_smr_wk(SmrWorkspace* smrwk);
+long fill_smr_wk(BedData* bdata, GwasData* gdata, EqtlData* esdata, SmrWorkspace* smrwk, const char* refSNP, int cis_itvl,
                  bool heidioffFlag);
 }  // namespace smr

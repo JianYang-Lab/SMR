@@ -9,13 +9,13 @@
 
 namespace smr {
 
-void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bdata, gwasData* gdata, eqtlInfo* esdata,
+void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData* bdata, GwasData* gdata, EqtlData* esdata,
                     int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP, double p_hetero,
                     double ld_top, int m_hetero, double p_smr, double threshpsmrest, bool new_het_mtd, bool opt,
                     double ld_min, int opt_hetero, bool sampleoverlap, double pmecs, int minCor,
                     std::unordered_map<std::string, std::string>& prb_snp, bool targetLstFlg);
-void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, ldInfo* ldinfo, FILE* ldfptr, gwasData* gdata,
-                    eqtlInfo* esdata, int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP,
+void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* ldinfo, FILE* ldfptr, GwasData* gdata,
+                    EqtlData* esdata, int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP,
                     double p_hetero, double ld_top, int m_hetero, double p_smr, double threshpsmrest,
                     bool new_heidi_mth, bool opt, double ld_min, int opt_hetero, bool sampleoverlap, double pmecs,
                     int minCor, std::unordered_map<std::string, std::string>& prb_snp, bool targetLstFlg);

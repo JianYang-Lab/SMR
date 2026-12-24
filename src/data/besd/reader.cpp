@@ -45,7 +45,7 @@ void progress_print(float progress) {
   std::cout.flush();
 }
 
-void update_epi(eqtlInfo* eqtlinfo) {
+void update_epi(EqtlData* eqtlinfo) {
   eqtlinfo->_probNum = eqtlinfo->_include.size();
 
   std::vector<int> chr_buf, gd_buf, bp_buf, start, end;
@@ -98,7 +98,7 @@ void update_epi(eqtlInfo* eqtlinfo) {
   }
 }
 
-void update_esi(eqtlInfo* eqtlinfo) {
+void update_esi(EqtlData* eqtlinfo) {
   eqtlinfo->_esi_position_sorted = false;
   eqtlinfo->_snpNum = eqtlinfo->_esi_include.size();
 
@@ -182,7 +182,7 @@ int shown(const std::string& besdfile) {
   return ss;
 }
 
-void read_besd_file(eqtlInfo* eqtlinfo, const std::string& besdfile, bool prtscr) {
+void read_besd_file(EqtlData* eqtlinfo, const std::string& besdfile, bool prtscr) {
   if (eqtlinfo->_include.empty()) throw std::runtime_error("Error: No probe is retained for analysis.");
   if (eqtlinfo->_esi_include.empty()) throw std::runtime_error("Error: No SNP is retained for analysis.");
   bool sorted = std::is_sorted(eqtlinfo->_esi_include.begin(), eqtlinfo->_esi_include.end()) &&
@@ -685,7 +685,7 @@ void read_besd_file(eqtlInfo* eqtlinfo, const std::string& besdfile, bool prtscr
   eqtlinfo->detect_esi_position_order();
 }
 
-void filter_probe_null(eqtlInfo* eqtlinfo) {
+void filter_probe_null(EqtlData* eqtlinfo) {
   std::vector<std::string> nullprobes;
   nullprobes.reserve(eqtlinfo->_probNum);
   std::cout << "\nfiltering out the probes with no value..." << std::endl;
@@ -745,7 +745,7 @@ void make_full_besd(char* outFileName, char* eqtlFileName, char* snplstName, cha
                     int chr, int prbchr, char* prbname, char* fromprbname, char* toprbname, int prbWind, int fromprbkb,
                     int toprbkb, bool prbwindFlag, char* genename, int snpchr, char* snprs, char* fromsnprs,
                     char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, int addn) {
-  eqtlInfo eqtlinfo;
+  EqtlData eqtlinfo;
 
   std::cout << std::endl << "Reading eQTL summary data..." << std::endl;
   if (eqtlFileName != nullptr) {
@@ -947,7 +947,7 @@ void free_probelist(std::vector<probeinfolst2>& a) {
 }
 
 
-void read_besd_file_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
+void read_besd_file_mmap(EqtlData* eqtlinfo, MappedFile mapped, bool prtscr) {
   if (eqtlinfo->_include.empty()) throw std::runtime_error("Error: No probe is retained for analysis.");
   if (eqtlinfo->_esi_include.empty()) throw std::runtime_error("Error: No SNP is retained for analysis.");
   bool sorted = std::is_sorted(eqtlinfo->_esi_include.begin(), eqtlinfo->_esi_include.end()) &&

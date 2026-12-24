@@ -9,8 +9,8 @@
 namespace smr {
 
 bool is_na(const std::string& val);
-void update_epi(eqtlInfo* eqtlinfo);
-void update_esi(eqtlInfo* eqtlinfo);
-void filter_probe_null(eqtlInfo* eqtlinfo);
+void update_epi(EqtlData* eqtlinfo);
+void update_esi(EqtlData* eqtlinfo);
+void filter_probe_null(EqtlData* eqtlinfo);
 
 }  // namespace smr

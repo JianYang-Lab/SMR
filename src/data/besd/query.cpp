@@ -26,7 +26,7 @@ using namespace distributions;
 using namespace string_utils;
 
 namespace smr {
-void get_thres_sets(eqtlInfo* eqtlinfo, std::vector<std::string>& prbIds, std::vector<float>& beta,
+void get_thres_sets(EqtlData* eqtlinfo, std::vector<std::string>& prbIds, std::vector<float>& beta,
                     std::vector<float>& se, std::vector<std::string>& rs, float thres) {
   // pchisq(z^2, 1) is the upper-tail survival function and decreases monotonically with z^2,
   // so pval < thres is only possible above chi_val(1, thres). chi_val is a numerical inverse,
@@ -120,7 +120,7 @@ void est_effect_splsize(char* eqtlsmaslstName, char* eqtlFileName, char* snplstN
     if (smasNames.size() == 0)
       throw std::runtime_error("No eqtl summary file list in [ " + std::string(eqtlsmaslstName) + " ]");
     for (const auto& smasName : smasNames) {
-      eqtlInfo eqtlinfo;
+      EqtlData eqtlinfo;
       read_esi_file(&eqtlinfo, smasName + ".esi");
       if (snplstName != nullptr) extract_eqtl_snp(&eqtlinfo, snplstName);
       if (snplst2exclde != nullptr) exclude_eqtl_snp(&eqtlinfo, snplst2exclde);
@@ -136,7 +136,7 @@ void est_effect_splsize(char* eqtlsmaslstName, char* eqtlFileName, char* snplstN
     }
 
   } else if (eqtlFileName != nullptr) {
-    eqtlInfo eqtlinfo;
+    EqtlData eqtlinfo;
     read_esi_file(&eqtlinfo, std::string(eqtlFileName) + ".esi");
     if (snplstName != nullptr) extract_eqtl_snp(&eqtlinfo, snplstName);
     if (snplst2exclde != nullptr) exclude_eqtl_snp(&eqtlinfo, snplst2exclde);
@@ -179,7 +179,7 @@ void est_effect_splsize(char* eqtlsmaslstName, char* eqtlFileName, char* snplstN
 
 void make_cojo(char* outFileName, char* eqtlFileName, char* snplstName, char* snplst2exclde, char* problstName,
                char* problst2exclde, char* genelistName, bool bFlag) {
-  eqtlInfo eqtlinfo;
+  EqtlData eqtlinfo;
   std::cout << std::endl << "Reading eQTL summary data..." << std::endl;
   if (eqtlFileName != nullptr) {
     read_esi_file(&eqtlinfo, std::string(eqtlFileName) + ".esi");
@@ -288,7 +288,7 @@ void lookup(char* outFileName, char* eqtlFileName, char* snplstName, char* probl
   }
 
   std::unordered_map<std::string, std::string> prb_snp;
-  eqtlInfo eqtlinfo;
+  EqtlData eqtlinfo;
 
   std::cout << std::endl << "Reading eQTL summary data..." << std::endl;
   // eqtlFileName if prefix of eqtl summary data. it contain epi, esi and besd file.

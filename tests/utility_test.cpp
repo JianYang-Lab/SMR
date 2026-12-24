@@ -260,7 +260,7 @@ void test_mmap_fstat_failure() {
 #endif
 
 void test_binfo_is_x() {
-  smr::bInfo bdata{};
+  smr::BedData bdata{};
   bdata._autosome_num = 22;
   check(!bdata.is_x(0), "is_x zero false");
   check(!bdata.is_x(1), "is_x chr1 false");

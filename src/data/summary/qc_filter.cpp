@@ -31,7 +31,7 @@ namespace smr {
 
 bool is_na(const std::string& val);
 
-void free_gwas_data(gwasData* gdata) {
+void free_gwas_data(GwasData* gdata) {
   gdata->snpName.clear();
   gdata->allele_1.clear();
   gdata->allele_2.clear();
@@ -74,7 +74,7 @@ void read_snp_prb_list(std::string snpprblistfile, std::vector<std::string>& prb
   printf("%d SNP - probe pairs have been read from %s.\n", line_idx, snpprblistfile.c_str());
 }
 
-void extract_targets(eqtlInfo* eqtlinfo, const std::string& snpprblistfile,
+void extract_targets(EqtlData* eqtlinfo, const std::string& snpprblistfile,
                      std::unordered_map<std::string, std::string>& prb_snp) {
   std::vector<std::string> prblist;
   read_snp_prb_list(snpprblistfile, prblist, prb_snp);
@@ -89,7 +89,7 @@ void extract_targets(eqtlInfo* eqtlinfo, const std::string& snpprblistfile,
   std::cout << eqtlinfo->_include.size() << " probes are extracted from [" + snpprblistfile + "]." << std::endl;
 }
 
-void extract_eqtl_by_chr(eqtlInfo* eqtlinfo, int snpchr) {
+void extract_eqtl_by_chr(EqtlData* eqtlinfo, int snpchr) {
   for (auto it = eqtlinfo->_esi_include.begin(); it != eqtlinfo->_esi_include.end();) {
     if (eqtlinfo->_esi_chr[*it] != snpchr) {
       it = eqtlinfo->_esi_include.erase(it);
@@ -102,7 +102,7 @@ void extract_eqtl_by_chr(eqtlInfo* eqtlinfo, int snpchr) {
   fmt::println("{} SNPs are extracted from chromosome [{}].", esi_size, snpchr);
 }
 
-void extract_epi_by_chr(eqtlInfo* eqtlinfo, int prbchr) {
+void extract_epi_by_chr(EqtlData* eqtlinfo, int prbchr) {
   for (auto it = eqtlinfo->_include.begin(); it != eqtlinfo->_include.end();) {
     if (eqtlinfo->_epi_chr[*it] != prbchr) {
       it = eqtlinfo->_include.erase(it);
@@ -115,7 +115,7 @@ void extract_epi_by_chr(eqtlInfo* eqtlinfo, int prbchr) {
   fmt::println("{} probes are extracted from chromosome [{}].", epi_size, prbchr);
 }
 
-void extract_eqtl_snp(eqtlInfo* eqtlinfo, const std::string& snplstName) {
+void extract_eqtl_snp(EqtlData* eqtlinfo, const std::string& snplstName) {
   std::vector<std::string> snplist;
   std::string msg = "SNPs";
   read_msg_list(snplstName, snplist, msg);
@@ -137,7 +137,7 @@ void extract_eqtl_snp(eqtlInfo* eqtlinfo, const std::string& snplstName) {
   std::cout << eqtlinfo->_esi_include.size() << " SNPs are extracted from [" + snplstName + "]." << std::endl;
 }
 
-void extract_eqtl_snp(eqtlInfo* eqtlinfo, const std::string& snporprb, int Wind, const std::string& msg) {
+void extract_eqtl_snp(EqtlData* eqtlinfo, const std::string& snporprb, int Wind, const std::string& msg) {
   std::string logstr;
 
   int bp = -9;
@@ -187,7 +187,7 @@ void extract_eqtl_snp(eqtlInfo* eqtlinfo, const std::string& snporprb, int Wind,
   std::cout << eqtlinfo->_esi_include.size()
             << " SNPs are extracted from the region: " + atos(Wind) + " Kb around [" + snporprb + "]." << std::endl;
 }
-void extract_eqtl_single_snp(eqtlInfo* eqtlinfo, const std::string& snprs) {
+void extract_eqtl_single_snp(EqtlData* eqtlinfo, const std::string& snprs) {
   std::string logstr;
   const auto snp_it = eqtlinfo->_snp_name_map.find(snprs);
   if (snp_it == eqtlinfo->_snp_name_map.end()) {
@@ -200,7 +200,7 @@ void extract_eqtl_single_snp(eqtlInfo* eqtlinfo, const std::string& snprs) {
   eqtlinfo->_esi_include.push_back(static_cast<int>(idx));
   std::cout << snprs << " is extracted. " << std::endl;
 }
-void extract_eqtl_snp(eqtlInfo* eqtlinfo, const std::string& fromsnprs, const std::string& tosnprs) {
+void extract_eqtl_snp(EqtlData* eqtlinfo, const std::string& fromsnprs, const std::string& tosnprs) {
   std::string logstr;
   long fromidx = std::find(eqtlinfo->_esi_rs.begin(), eqtlinfo->_esi_rs.end(), fromsnprs) - eqtlinfo->_esi_rs.begin();
   if (fromidx == eqtlinfo->_esi_rs.size()) {
@@ -243,7 +243,7 @@ void extract_eqtl_snp(eqtlInfo* eqtlinfo, const std::string& fromsnprs, const st
   std::cout << eqtlinfo->_esi_include.size() << " SNPs are extracted from SNP " + fromsnprs + " to SNP " + tosnprs + "."
             << std::endl;
 }
-void extract_eqtl_snp(eqtlInfo* eqtlinfo, int chr, int fromsnpkb, int tosnpkb) {
+void extract_eqtl_snp(EqtlData* eqtlinfo, int chr, int fromsnpkb, int tosnpkb) {
   int fromsnpbp = fromsnpkb * 1000;
   int tosnpbp = tosnpkb * 1000;
 
@@ -267,7 +267,7 @@ void extract_eqtl_snp(eqtlInfo* eqtlinfo, int chr, int fromsnpkb, int tosnpkb) {
             << std::endl;
 }
 
-void exclude_eqtl_snp(eqtlInfo* eqtlinfo, const std::string& snplstName) {
+void exclude_eqtl_snp(EqtlData* eqtlinfo, const std::string& snplstName) {
   std::vector<std::string> snplist;
   std::vector<std::string> mapstr;
   std::vector<int> tmp;
@@ -288,7 +288,7 @@ void exclude_eqtl_snp(eqtlInfo* eqtlinfo, const std::string& snplstName) {
             << eqtlinfo->_esi_include.size() << " SNPs remaining." << std::endl;
 }
 
-void read_epistartend(eqtlInfo* eqtlinfo, char* prbseqregion) {
+void read_epistartend(EqtlData* eqtlinfo, char* prbseqregion) {
   std::vector<std::string> problist;
   std::vector<int> start;
   std::vector<int> end;
@@ -342,7 +342,7 @@ void read_epistartend(eqtlInfo* eqtlinfo, char* prbseqregion) {
   fclose(epifile);
 }
 
-void extract_prob(eqtlInfo* eqtlinfo, const std::string& problstName) {
+void extract_prob(EqtlData* eqtlinfo, const std::string& problstName) {
   std::vector<std::string> problist;
   std::string msg = "probes";
   read_msg_list(problstName, problist, msg);
@@ -357,7 +357,7 @@ void extract_prob(eqtlInfo* eqtlinfo, const std::string& problstName) {
   std::cout << eqtlinfo->_include.size() << " probes are extracted from [" + problstName + "]." << std::endl;
 }
 
-void extract_prob_by_gene(eqtlInfo* eqtlinfo, const std::string& genelistName) {
+void extract_prob_by_gene(EqtlData* eqtlinfo, const std::string& genelistName) {
   std::vector<std::string> genelist;
   std::string msg = "genes";
   read_msg_list(genelistName, genelist, msg);
@@ -390,7 +390,7 @@ void extract_prob_by_gene(eqtlInfo* eqtlinfo, const std::string& genelistName) {
   std::cout << eqtlinfo->_include.size() << " probes are extracted from [" + genelistName + "]." << std::endl;
 }
 
-void extract_prob(eqtlInfo* eqtlinfo, const std::string& prbname, int prbWind) {
+void extract_prob(EqtlData* eqtlinfo, const std::string& prbname, int prbWind) {
   std::string logstr;
   const auto probe_it = eqtlinfo->_probe_name_map.find(prbname);
   if (probe_it == eqtlinfo->_probe_name_map.end()) {
@@ -418,7 +418,7 @@ void extract_prob(eqtlInfo* eqtlinfo, const std::string& prbname, int prbWind) {
             << " probes are extracted from the region: " + atos(prbWind) + " Kb around [" + prbname + "]." << std::endl;
 }
 
-void extract_eqtl_single_probe(eqtlInfo* eqtlinfo, const std::string& prbname, bool prtscr) {
+void extract_eqtl_single_probe(EqtlData* eqtlinfo, const std::string& prbname, bool prtscr) {
   std::string logstr;
   const auto probe_it = eqtlinfo->_probe_name_map.find(prbname);
   if (probe_it == eqtlinfo->_probe_name_map.end()) {
@@ -433,7 +433,7 @@ void extract_eqtl_single_probe(eqtlInfo* eqtlinfo, const std::string& prbname, b
   if (prtscr) std::cout << prbname << " is extracted. " << std::endl;
 }
 
-void extract_eqtl_prob(eqtlInfo* eqtlinfo, const std::string& fromprbname, const std::string& toprbname) {
+void extract_eqtl_prob(EqtlData* eqtlinfo, const std::string& fromprbname, const std::string& toprbname) {
   std::string logstr;
   const auto from_it = eqtlinfo->_probe_name_map.find(fromprbname);
   if (from_it == eqtlinfo->_probe_name_map.end()) {
@@ -480,7 +480,7 @@ void extract_eqtl_prob(eqtlInfo* eqtlinfo, const std::string& fromprbname, const
             << " probes are extracted from probe : " + fromprbname + " to probe " + toprbname + "." << std::endl;
 }
 
-void extract_eqtl_prob(eqtlInfo* eqtlinfo, int chr, int fromprbkb, int toprbkb) {
+void extract_eqtl_prob(EqtlData* eqtlinfo, int chr, int fromprbkb, int toprbkb) {
   int fromprbbp = fromprbkb * 1000;
   int toprbbp = toprbkb * 1000;
 
@@ -500,7 +500,7 @@ void extract_eqtl_prob(eqtlInfo* eqtlinfo, int chr, int fromprbkb, int toprbkb) 
   fmt::println("{} probes are extracted from probe BP: {}Kb to probe BP: {}Kb.", probs_len, fromprbkb, toprbkb);
 }
 
-void extract_prob_by_single_gene(eqtlInfo* eqtlinfo, const std::string& genename) {
+void extract_prob_by_single_gene(EqtlData* eqtlinfo, const std::string& genename) {
   std::vector<int> newIcld;
   for (int i = 0; i < eqtlinfo->_include.size(); i++) {
     int tmpint = eqtlinfo->_include[i];
@@ -512,7 +512,7 @@ void extract_prob_by_single_gene(eqtlInfo* eqtlinfo, const std::string& genename
             << std::endl;
 }
 
-void exclude_prob(eqtlInfo* eqtlinfo, const std::string& problstName) {
+void exclude_prob(EqtlData* eqtlinfo, const std::string& problstName) {
   std::vector<std::string> problist;
   std::vector<std::string> mappro;
   std::vector<int> tmp;
@@ -533,7 +533,7 @@ void exclude_prob(eqtlInfo* eqtlinfo, const std::string& problstName) {
             << eqtlinfo->_include.size() << " probes remaining." << std::endl;
 }
 
-void exclude_eqtl_single_probe(eqtlInfo* eqtlinfo, std::string prbname) {
+void exclude_eqtl_single_probe(EqtlData* eqtlinfo, std::string prbname) {
   std::string logstr;
   std::vector<int> newIcld;
   for (int i = 0; i < eqtlinfo->_include.size(); i++) {
@@ -552,7 +552,7 @@ void exclude_eqtl_single_probe(eqtlInfo* eqtlinfo, std::string prbname) {
   }
 }
 
-void allele_check(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata) {
+void allele_check(BedData* bdata, GwasData* gdata, EqtlData* esdata) {
   // get the common SNPs
   std::vector<std::string> slctSNPs;
   std::vector<std::string> b_snp_name;
@@ -674,7 +674,7 @@ bool freq_ck_fail(double bfrq, double gfrq, double efrq, double freqthresh) {
   }
   return fail;
 }
-void allele_check(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, double maf, double& freqthresh,
+void allele_check(LdData* ldinfo, GwasData* gdata, EqtlData* esdata, double maf, double& freqthresh,
                   double& percenthresh) {
   printf(
       "Checking the consistency of the alleles of each SNP between pairwise data sets (including the GWAS summary "
@@ -802,7 +802,7 @@ void allele_check(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, double maf,
   printf("%ld SNPs are finally included.\n", gdata->_include.size());
 }
 
-void allele_check(gwasData* gdata, eqtlInfo* esdata) {
+void allele_check(GwasData* gdata, EqtlData* esdata) {
   // get the common SNPs
   std::vector<std::string> slctSNPs;
   std::vector<std::string> cmmnSNPs;
@@ -858,7 +858,7 @@ void allele_check(gwasData* gdata, eqtlInfo* esdata) {
   printf("%ld SNPs are included after allele check.\n", gdata->_include.size());
 }
 
-void allele_check(eqtlInfo* etrait, eqtlInfo* esdata) {
+void allele_check(EqtlData* etrait, EqtlData* esdata) {
   // get the common SNPs
   std::vector<std::string> slctSNPs;
   std::vector<std::string> cmmnSNPs;
@@ -928,7 +928,7 @@ void allele_check(eqtlInfo* etrait, eqtlInfo* esdata) {
   printf("%ld SNPs are included after allele check. \n", etrait->_esi_include.size());
 }
 
-void allele_check(bInfo* bdata, eqtlInfo* etrait, eqtlInfo* esdata) {
+void allele_check(BedData* bdata, EqtlData* etrait, EqtlData* esdata) {
   // get the common SNPs
   std::vector<std::string> slctSNPs;
   std::vector<std::string> b_snp_name;
@@ -1073,7 +1073,7 @@ void allele_check(bInfo* bdata, eqtlInfo* etrait, eqtlInfo* esdata) {
   for (const auto& [snp, _] : id_map_buf) bdata->_snp_name_map.erase(snp);
 }
 
-void update_gwas(gwasData* gdata) {
+void update_gwas(GwasData* gdata) {
   bool hasBP = false;
   if (gdata->snpBp.size() > 0) hasBP = true;
   std::vector<int> snpBp;
@@ -1126,7 +1126,7 @@ void update_gwas(gwasData* gdata) {
 }
 
 
-void update_geIndx(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata) {
+void update_geIndx(BedData* bdata, GwasData* gdata, EqtlData* esdata) {
   std::vector<int> tmpIdx1;
   std::vector<int> tmpIdx2;
   for (int i : bdata->_include) {
@@ -1138,7 +1138,7 @@ void update_geIndx(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata) {
   gdata->_include = tmpIdx1;
   esdata->_esi_include = tmpIdx2;
 }
-double freq_check(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, double& freqthresh, double& percenthresh) {
+double freq_check(BedData* bdata, GwasData* gdata, EqtlData* esdata, double& freqthresh, double& percenthresh) {
   printf(
       "Checking the consistency of allele frequency of each SNP between pairwise data sets (including the GWAS summary "
       "data, the eQTL summary data and the LD reference data).\n");
@@ -1222,7 +1222,7 @@ double freq_check(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, double& freqt
   fclose(tmpfile);
   return prop;
 }
-double freq_check(gwasData* gdata, eqtlInfo* esdata, double& freqthresh, double& percenthresh) {
+double freq_check(GwasData* gdata, EqtlData* esdata, double& freqthresh, double& percenthresh) {
   printf(
       "Checking the consistency of allele frequency of each SNP between pairwise data sets (including the GWAS summary "
       "data and the eQTL summary data).\n");
@@ -1279,7 +1279,7 @@ double freq_check(gwasData* gdata, eqtlInfo* esdata, double& freqthresh, double&
   fclose(tmpfile);
   return prop;
 }
-double freq_check(bInfo* bdata, eqtlInfo* etrait, eqtlInfo* esdata, double& freqthresh, double& percenthresh) {
+double freq_check(BedData* bdata, EqtlData* etrait, EqtlData* esdata, double& freqthresh, double& percenthresh) {
   printf(
       "Checking the consistency of allele frequency of each SNP between pairwise data sets (including the outcome eQTL "
       "summary data, the exposure eQTL summary data and the LD reference data).\n");
@@ -1362,7 +1362,7 @@ double freq_check(bInfo* bdata, eqtlInfo* etrait, eqtlInfo* esdata, double& freq
   fclose(tmpfile);
   return prop;
 }
-double freq_check(eqtlInfo* etrait, eqtlInfo* esdata, double& freqthresh, double& percenthresh) {
+double freq_check(EqtlData* etrait, EqtlData* esdata, double& freqthresh, double& percenthresh) {
   printf(
       "Checking the consistency of allele frequency of each SNP between pairwise data sets (including the outcome eQTL "
       "summary data and the exposure eQTL summary data).\n");
@@ -1419,7 +1419,7 @@ double freq_check(eqtlInfo* etrait, eqtlInfo* esdata, double& freqthresh, double
   fclose(tmpfile);
   return prop;
 }
-void update_geIndx(bInfo* bdata, eqtlInfo* etrait, eqtlInfo* esdata) {
+void update_geIndx(BedData* bdata, EqtlData* etrait, EqtlData* esdata) {
   std::vector<int> tmpIdx1;
   std::vector<int> tmpIdx2;
   for (int i : bdata->_include) {
@@ -1464,7 +1464,7 @@ void read_smas_list(std::vector<std::string>& smasNames, const std::string& eqtl
 }
 
 
-void esi_man(eqtlInfo* eqtlinfo, char* snplstName, int chr, int snpchr, char* snprs, char* fromsnprs, char* tosnprs,
+void esi_man(EqtlData* eqtlinfo, char* snplstName, int chr, int snpchr, char* snprs, char* fromsnprs, char* tosnprs,
              int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, int cis_itvl,
              const char* prbname) {
   std::string logstr;
@@ -1521,7 +1521,7 @@ void esi_man(eqtlInfo* eqtlinfo, char* snplstName, int chr, int snpchr, char* sn
   }
 }
 
-void epi_man(eqtlInfo* eqtlinfo, char* problstName, char* genelistName, int chr, int prbchr, const char* prbname,
+void epi_man(EqtlData* eqtlinfo, char* problstName, char* genelistName, int chr, int prbchr, const char* prbname,
              char* fromprbname, char* toprbname, int prbWind, int fromprbkb, int toprbkb, bool prbwindFlag,
              char* genename) {
   std::string logstr;

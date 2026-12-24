@@ -36,9 +36,9 @@ void combine_esi(std::vector<snpinfolst>& snpinfo, std::vector<std::string>& sma
   if (genouni) f2r = 1;
 
   for (int i = 0; i < f2r; i++) {
-    eqtlInfo etmp;
+    EqtlData etmp;
     std::string esifile = smasNames[i] + ".esi";
-    // the eqtlInfo structure contain esi and epi date, and for this momment only esi date was filled.
+    // the EqtlData structure contain esi and epi date, and for this momment only esi date was filled.
     read_esi_file(&etmp, esifile);
 
     for (int j = 0; j < etmp._snpNum; j++) {
@@ -80,7 +80,7 @@ void combine_epi(std::vector<probeinfolst2>& probeinfo, std::vector<std::string>
   std::map<std::string, int> prbbp_map;
   std::map<std::string, int>::iterator iter;
   for (const auto& smasName : smasNames) {
-    eqtlInfo etmp;
+    EqtlData etmp;
     std::string epifile = smasName + ".epi";
     read_epi_file(&etmp, epifile);
     for (int j = 0; j < etmp._probNum; j++) {
@@ -127,7 +127,7 @@ void combine_epi(std::vector<probeinfolst2>& probeinfo, std::vector<std::string>
 std::uint64_t countNotNullNum(std::vector<std::string>& smasNames, int& densefnum, int& sparsefnum) {
   std::uint64_t count = 0;
   for (const auto& smasName : smasNames) {
-    eqtlInfo etmp;
+    EqtlData etmp;
     std::string besdfile = smasName + ".besd";
     FILE* fptr = fopen(besdfile.c_str(), "rb");
     if (!fptr) {
@@ -201,7 +201,7 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
   }
   bool prtscr = false;
   std::map<std::string, int>::iterator iter;
-  eqtlInfo eqtlinfo;
+  EqtlData eqtlinfo;
   int ssck = -9;
   double dis = 0;
   for (int j = 0; j < epiNum; j++) {
@@ -351,7 +351,7 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
   long prbperloop = bsize / sizeperprb;
   bool prtscr = false;
   std::unordered_map<std::string, int>::iterator iter;
-  eqtlInfo eqtlinfo;
+  EqtlData eqtlinfo;
   read_esi_file(&eqtlinfo, std::string(probeinfo[0].besdpath[0]) + ".esi", prtscr);
   if (esiNum != eqtlinfo._snpNum) {
     printf("ERROR: the SNPs in the .esi files are not consistent. Please disable --geno-uni and have another try.\n");
@@ -620,7 +620,7 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
   std::uint32_t ft2save = SPARSE_FILE_TYPE_3;
   bool prtscr = false;
 
-  eqtlInfo etmp;
+  EqtlData etmp;
   printf("Reading besd files....\n");
   int ssck = -9;
   double dis = 0;
@@ -1125,7 +1125,7 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
   std::uint32_t ft2save = SPARSE_FILE_TYPE_3;
   bool prtscr = false;
 
-  eqtlInfo etmp;
+  EqtlData etmp;
   read_esi_file(&etmp, std::string(probeinfo[0].besdpath[0]) + ".esi", prtscr);
   if (esiNum != etmp._snpNum) {
     printf("ERROR: The SNPs in your .esi files are not in consistency, please disable --geno-uni, then have a try.\n");
@@ -1471,7 +1471,7 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
   std::vector<snpinfolst> snpinfo;
   int ssck = -9;
   double disp = 0;
-  eqtlInfo eqtlinfo;
+  EqtlData eqtlinfo;
 
   for (int j = 0; j < epiNum; j++) {
     progress(j, disp, static_cast<int>(epiNum));
@@ -1694,7 +1694,7 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
   cis_itvl = cis_itvl * 1000;
   trans_itvl = trans_itvl * 1000;
   std::vector<snpinfolst> snpinfo;
-  eqtlInfo eqtlinfo;
+  EqtlData eqtlinfo;
 
   read_esi_file(&eqtlinfo, std::string(probeinfo[0].besdpath[0]) + ".esi", prtscr);
   int ssck = -9;
@@ -2210,7 +2210,7 @@ float est_sample_size(float freq, float beta, float se) {
 }
 
 void get_snpinfo_cur_prb_sparse(std::vector<snpinfolst>& snpinfo, FILE* fptr, std::uint64_t pid, std::uint64_t* ptr,
-                                std::uint64_t rowSTART, std::uint64_t valSTART, eqtlInfo* etmp,
+                                std::uint64_t rowSTART, std::uint64_t valSTART, EqtlData* etmp,
                                 std::map<int, int>& _incld_id_map, bool qcflag, bool rmTechnicaleQTL, bool& techHit,
                                 double pTech, double pinsnp, double pexsnp) {
   std::uint64_t pos = *(ptr + (pid << 1));       // BETA START
@@ -2404,7 +2404,7 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
            pinsnp, pexsnp);
     exit(EXIT_FAILURE);
   }
-  eqtlInfo etmp;
+  EqtlData etmp;
   bool rmTechnicaleQTL = false;
   bool techHit = false;
   if (extract_cis_only) printf("Only cis information would be extracted.\n");

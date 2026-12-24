@@ -108,7 +108,7 @@ void sbat_calcu_lambda(MatrixXd& X, VectorXd& eigenval, VectorXd& eigenvalxy, in
   eigenvalxy.resize(0);
 }
 
-void sbat_calcu_lambda(ldInfo* ldinfo, FILE* ldfptr, std::vector<std::uint32_t>& curId, VectorXd& eigenval,
+void sbat_calcu_lambda(LdData* ldinfo, FILE* ldfptr, std::vector<std::uint32_t>& curId, VectorXd& eigenval,
                        VectorXd& eigenvalxy, int& snp_count, double sbat_ld_cutoff, std::vector<int>& sub_indx,
                        std::vector<double>& zxz4smr, std::vector<double>& zyz4smr) {
   int m = snp_count;
@@ -150,7 +150,7 @@ void sbat_calcu_lambda(ldInfo* ldinfo, FILE* ldfptr, std::vector<std::uint32_t>&
   eigenvalxy.resize(0);
 }
 
-int smr_setbased_test(bInfo* bdata, std::vector<std::uint32_t>& slctId, std::vector<double>& slct_bxz,
+int smr_setbased_test(BedData* bdata, std::vector<std::uint32_t>& slctId, std::vector<double>& slct_bxz,
                       std::vector<double>& slct_sexz, std::vector<double>& slct_byz, std::vector<double>& slct_seyz,
                       double p_smr, double ld_top, double& set_pval_smr, double& set_pval_gwas, double& set_pval_eqtl,
                       std::vector<std::string>& snp4msmr) {
@@ -220,7 +220,7 @@ int smr_setbased_test(bInfo* bdata, std::vector<std::uint32_t>& slctId, std::vec
   return snp_count;
 }
 
-int smr_setbased_test(ldInfo* ldinfo, FILE* ldfptr, eqtlInfo* esdata, std::vector<std::uint32_t>& slctId,
+int smr_setbased_test(LdData* ldinfo, FILE* ldfptr, EqtlData* esdata, std::vector<std::uint32_t>& slctId,
                       std::vector<double>& slct_bxz, std::vector<double>& slct_sexz, std::vector<double>& slct_byz,
                       std::vector<double>& slct_seyz, double p_smr, double ld_top, double& set_pval_smr,
                       double& set_pval_gwas, double& set_pval_eqtl, std::vector<std::string>& snp4msmr) {
@@ -287,7 +287,7 @@ int smr_setbased_test(ldInfo* ldinfo, FILE* ldfptr, eqtlInfo* esdata, std::vecto
   return snp_count;
 }
 
-void ssmr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bdata, gwasData* gdata, eqtlInfo* esdata,
+void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData* bdata, GwasData* gdata, EqtlData* esdata,
                      int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP, double p_hetero,
                      double ld_top, int m_hetero, double p_smr, double threshpsmrest, double ld_min, int opt_hetero,
                      int expanWind, bool sampleoverlap, double pmecs, int minCor, double ld_top_multi) {
@@ -313,7 +313,7 @@ void ssmr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bda
   smrrlts.clear();
 
   std::map<std::string, int>::iterator iter;
-  SMRWK smrwk;
+  SmrWorkspace smrwk;
   for (int ii = 0; ii < esdata->_include.size(); ii++) {
     progr1 = 1.0 * ii / esdata->_include.size();
     if (progr1 - progr0 - 0.05 > 1e-6 || ii + 1 == esdata->_include.size()) {
@@ -484,7 +484,7 @@ void ssmr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bda
     } else {
       printf("skip HEIDI test for probe %s\n", probename.c_str());
     }
-    SMRRLT currlt;
+    SmrResult currlt;
     currlt.ProbeID = probename;
     currlt.ProbeChr = probechr;
     currlt.Gene = probegene;
@@ -513,7 +513,7 @@ void ssmr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bda
   free_gwas_data(gdata);
 }
 static void smr_multiple_snp_core(
-    gwasData& gdata, const char* outFileName, char* bFileName, const char* bldFileName, const char* eqtlFileName,
+    GwasData& gdata, const char* outFileName, char* bFileName, const char* bldFileName, const char* eqtlFileName,
     const MappedFile* besd_mapped, bool perf_trace, double maf, char* indilstName, char* snplstName, char* problstName,
     bool bFlag, double p_hetero, double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
     char* problst2exclde, double p_smr, char* refSNP, bool heidioffFlag, double heidiskipthresh, int cis_itvl,
@@ -536,7 +536,7 @@ void smr_multiple_snp(char* outFileName, char* bFileName, char* bldFileName, cha
   if (gwasFileName == nullptr)
     throw std::runtime_error("Error: please input GWAS summary data for SMR analysis by the flag --gwas-summary.");
 
-  gwasData gdata;
+  GwasData gdata;
 
   long int readGwasStart = time(nullptr);
 
@@ -578,7 +578,7 @@ void smr_multiple_snp_v2(char* outFileName, char* bFileName, char* bldFileName, 
     exit(EXIT_FAILURE);
   }
 
-  gwasData gdata;
+  GwasData gdata;
   MappedFile shared_besd_mapped;
 
   // read GWAS
@@ -652,7 +652,7 @@ void smr_multiple_snp_v2(char* outFileName, char* bFileName, char* bldFileName, 
 }
 
 static void smr_multiple_snp_core(
-    gwasData& gdata, const char* outFileName, char* bFileName, const char* bldFileName, const char* eqtlFileName,
+    GwasData& gdata, const char* outFileName, char* bFileName, const char* bldFileName, const char* eqtlFileName,
     const MappedFile* besd_mapped, bool perf_trace, double maf, char* indilstName, char* snplstName, char* problstName,
     bool bFlag, double p_hetero, double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
     char* problst2exclde, double p_smr, char* refSNP, bool heidioffFlag, double heidiskipthresh, int cis_itvl,
@@ -664,10 +664,10 @@ static void smr_multiple_snp_core(
   double theta = 0;
   setNbThreads(thread_num);
 
-  bInfo bdata;
-  ldInfo ldinfo;
+  BedData bdata;
+  LdData ldinfo;
   FILE* bld = nullptr;
-  eqtlInfo esdata;
+  EqtlData esdata;
   double threshold = chi_val(1, p_hetero);
   if (ld_min > ld_top) {
     printf("ERROR: --ld-min %f is larger than --ld-top %f.\n", ld_min, ld_top);
@@ -889,7 +889,7 @@ static void smr_multiple_snp_core(
   fputs(outstr.c_str(), smr);
   long write_count = 0;
   std::unordered_map<std::string, int>::iterator iter;
-  SMRWK smrwk;
+  SmrWorkspace smrwk;
 
   long int calSMRStart = time(nullptr);
 
@@ -1333,7 +1333,7 @@ static void smr_multiple_snp_core(
 }
 
 void smr_multiple_snp_for_each_chr(
-    const char* outFileName, char* bFileName, const char* bldFileName, gwasData gdata, const char* eqtlFileName,
+    const char* outFileName, char* bFileName, const char* bldFileName, GwasData gdata, const char* eqtlFileName,
     MappedFile besd_mapped, double maf, char* indilstName, char* snplstName, char* problstName, bool bFlag,
     double p_hetero, double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
     char* problst2exclde, double p_smr, char* refSNP, bool heidioffFlag, double heidiskipthresh, int cis_itvl,

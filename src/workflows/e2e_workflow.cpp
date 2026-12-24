@@ -82,9 +82,9 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
   }
   bool targetLstflg = false;
   std::unordered_map<std::string, std::string> prb_snp;
-  eqtlInfo etrait;
-  eqtlInfo esdata;
-  bInfo bdata;
+  EqtlData etrait;
+  EqtlData esdata;
+  BedData bdata;
   bool heidiFlag = false;
 
   const bool need_ld = !heidioffFlag || ssmrflag;
@@ -200,7 +200,7 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
     outcome_snp_to_filtered[etrait._esi_include[idx]] = static_cast<int>(idx);
   }
   const std::size_t num_outcome_snps = etrait._esi_include.size();
-  gwasData gdata;
+  GwasData gdata;
   gdata.allele_1.resize(num_outcome_snps);
   gdata.allele_2.resize(num_outcome_snps);
   gdata.byz.resize(num_outcome_snps);
@@ -281,7 +281,7 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
       }
       if (esdata._include.size() == 0) continue;
     }
-    std::vector<SMRRLT> smrrlts;
+    std::vector<SmrResult> smrrlts;
     mute = true;
     if (ssmrflag)
       ssmr_heidi_func(smrrlts, nullptr, &bdata, &gdata, &esdata, cis_itvl, heidioffFlag, heidiskipthresh, refSNP,

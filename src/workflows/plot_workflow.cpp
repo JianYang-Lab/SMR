@@ -41,7 +41,7 @@ extern int MAX_NUM_LD;
 
 namespace smr {
 
-void psudoclone(eqtlInfo* eqtlinfo, eqtlInfo* eqtlinfo2) {
+void psudoclone(EqtlData* eqtlinfo, EqtlData* eqtlinfo2) {
   eqtlinfo2->_epi_bp = eqtlinfo->_epi_bp;
   eqtlinfo2->_epi_chr = eqtlinfo->_epi_chr;
   eqtlinfo2->_epi_prbID = eqtlinfo->_epi_prbID;
@@ -63,7 +63,7 @@ void psudoclone(eqtlInfo* eqtlinfo, eqtlInfo* eqtlinfo2) {
   eqtlinfo2->_probNum = eqtlinfo->_probNum;
   eqtlinfo2->_valNum = eqtlinfo->_valNum;
 }
-void psudoclone(gwasData* gdata, gwasData* gdata2) {
+void psudoclone(GwasData* gdata, GwasData* gdata2) {
   gdata2->snpName = gdata->snpName;
   gdata2->snpBp = gdata->snpBp;
   gdata2->allele_1 = gdata->allele_1;
@@ -76,7 +76,7 @@ void psudoclone(gwasData* gdata, gwasData* gdata2) {
   gdata2->_include = gdata->_include;
   gdata2->snpNum = gdata->snpNum;
 }
-void psudoclone(bInfo* bdata, bInfo* bdata2) {
+void psudoclone(BedData* bdata, BedData* bdata2) {
   bdata2->_chr = bdata->_chr;
   bdata2->_snp_name = bdata->_snp_name;
   bdata2->_snp_name_map = bdata->_snp_name_map;
@@ -102,7 +102,7 @@ void psudoclone(bInfo* bdata, bInfo* bdata2) {
   bdata2->_autosome_num = bdata->_autosome_num;
 }
 
-double heidi_test_new_plot(bInfo* bdata, SMRWK* smrwk, std::vector<int>& ldnperprb, std::vector<std::string>& ldrs,
+double heidi_test_new_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>& ldnperprb, std::vector<std::string>& ldrs,
                            std::vector<double>& outld, long maxid, double ldr2_top, double threshold, int m_hetero,
                            long& nsnp, double threshpheidiest, double ld_min, int opt_hetero, bool sampleoverlap,
                            double theta) {
@@ -118,7 +118,7 @@ double heidi_test_new_plot(bInfo* bdata, SMRWK* smrwk, std::vector<int>& ldnperp
   }
   update_snidx(smrwk, sn_ids, MAX_NUM_LD, "LD pruning");
 
-  SMRWK smrwk_heidi;
+  SmrWorkspace smrwk_heidi;
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
   long maxid_heidi = max_abs_id(smrwk_heidi.zxz);
 
@@ -214,7 +214,7 @@ double heidi_test_new_plot(bInfo* bdata, SMRWK* smrwk, std::vector<int>& ldnperp
 
   return pdev;
 }
-double heidi_test_plot(bInfo* bdata, SMRWK* smrwk, std::vector<int>& ldnperprb, std::vector<std::string>& ldrs,
+double heidi_test_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>& ldnperprb, std::vector<std::string>& ldrs,
                        std::vector<double>& outld, long maxid, double ld_top, double threshold, int m_hetero,
                        long& nsnp, double threshpheidiest) {
   VectorXd ld_v;
@@ -273,9 +273,9 @@ double heidi_test_plot(bInfo* bdata, SMRWK* smrwk, std::vector<int>& ldnperprb, 
   return pdev;
 }
 
-void smr_heidi_plot(std::vector<SMRRLT>& smrrlts, std::vector<int>& ldprbid, std::vector<std::string>& ldprb,
+void smr_heidi_plot(std::vector<SmrResult>& smrrlts, std::vector<int>& ldprbid, std::vector<std::string>& ldprb,
                     std::vector<int>& ldnperprb, std::vector<std::string>& ldrs, std::vector<double>& outld,
-                    bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, int cis_itvl, bool heidioffFlag,
+                    BedData* bdata, GwasData* gdata, EqtlData* esdata, int cis_itvl, bool heidioffFlag,
                     const char* refSNP, double p_hetero, double ld_top, int m_hetero, double p_smr,
                     double threshpsmrest, double threshpheidiest, double ld_min, bool new_heidi_mth, int opt_hetero,
                     bool sampleoverlap, double pmecs, int minCor) {
@@ -287,7 +287,7 @@ void smr_heidi_plot(std::vector<SMRRLT>& smrrlts, std::vector<int>& ldprbid, std
   MatrixXd _X, _LD, _LD_heidi, _X_heidi;
 
   smrrlts.clear();
-  SMRWK smrwk;
+  SmrWorkspace smrwk;
   std::cout << std::endl << "Performing SMR analysis (SMR and HEIDI tests)..... " << std::endl;
   float progr0 = 0.0, progr1;
   progress_print(progr0);
@@ -363,7 +363,7 @@ void smr_heidi_plot(std::vector<SMRRLT>& smrrlts, std::vector<int>& ldprbid, std
     double chisqxy = bxy_val * bxy_val / (sexy_val * sexy_val);
     double pxy_val = pchisq(chisqxy, 1);  //   double pxy=chi_prob(1,chisqxy); //works
 
-    SMRRLT currlt;
+    SmrResult currlt;
 
     currlt.ProbeID = probename;
     currlt.ProbeChr = probechr;
@@ -421,7 +421,7 @@ void smr_heidi_plot(std::vector<SMRRLT>& smrrlts, std::vector<int>& ldprbid, std
   printf("Results of %ld probes have been returned.\n", smrrlts.size());
 }
 
-void get_eTrait(gwasData* gdata, eqtlInfo* edata, int eTraitIdx) {
+void get_eTrait(GwasData* gdata, EqtlData* edata, int eTraitIdx) {
   gdata->allele_1.clear();
   gdata->allele_2.clear();
   gdata->byz.clear();
@@ -510,10 +510,10 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   std::unordered_map<std::string, int>::iterator iter;
   for (int i = 0; i < gene_anno_genename.size(); i++) gene_anno_map.emplace(gene_anno_genename[i], i);
 
-  eqtlInfo edata;
-  eqtlInfo mdata;
-  bInfo bdata;
-  gwasData gdata;
+  EqtlData edata;
+  EqtlData mdata;
+  BedData bdata;
+  GwasData gdata;
   read_epi_file(&edata, std::string(eqtlFileName) + ".epi");
   extract_prob(&edata, prbname, prbWind);
 
@@ -587,10 +587,10 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
 
   // eSMR begins
   printf("\nPerforming SMR test the and HEIDI test ...\n");
-  eqtlInfo edata_clone;
-  eqtlInfo mdata_clone;
-  bInfo bdata_clone;
-  gwasData gdata_clone;
+  EqtlData edata_clone;
+  EqtlData mdata_clone;
+  BedData bdata_clone;
+  GwasData gdata_clone;
   psudoclone(&edata, &edata_clone);
   psudoclone(&gdata, &gdata_clone);
   psudoclone(&bdata, &bdata_clone);
@@ -620,7 +620,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
     exit(EXIT_FAILURE);
   }
 
-  std::vector<SMRRLT> smrrlts;
+  std::vector<SmrResult> smrrlts;
   smr_heidi_func(smrrlts, nullptr, &bdata_clone, &gdata_clone, &edata_clone, cis_itvl, false, heidiskipthresh, refSNP,
                  p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mtd, opt, ld_min, opt_hetero, sampleoverlap,
                  pmecs, minCor, prb_snp, targetLstFlg);
@@ -667,7 +667,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
     exit(EXIT_FAILURE);
   }
 
-  std::vector<SMRRLT> msmrrlts;
+  std::vector<SmrResult> msmrrlts;
   smr_heidi_func(msmrrlts, nullptr, &bdata_clone, &gdata_clone, &mdata_clone, cis_itvl, false, heidiskipthresh, refSNP,
                  p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mtd, opt, ld_min, opt_hetero, sampleoverlap,
                  pmecs, minCor, prb_snp, targetLstFlg);
@@ -726,7 +726,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
     exit(EXIT_FAILURE);
   }
 
-  std::vector<SMRRLT> e2msmrrlts;
+  std::vector<SmrResult> e2msmrrlts;
   // eqtl ld info
   std::vector<int> ldprbid;
   std::vector<std::string> ldprb;
@@ -1223,9 +1223,9 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
   std::unordered_map<std::string, int>::iterator iter;
   for (int i = 0; i < gene_anno_genename.size(); i++) gene_anno_map.emplace(gene_anno_genename[i], i);
 
-  eqtlInfo edata;
-  bInfo bdata;
-  gwasData gdata;
+  EqtlData edata;
+  BedData bdata;
+  GwasData gdata;
   read_epi_file(&edata, std::string(eqtlFileName) + ".epi");
   extract_prob(&edata, prbname, prbWind);
 
@@ -1290,10 +1290,10 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
 
   // eSMR begins
   printf("\nPerforming SMR test the and HEIDI test ...\n");
-  eqtlInfo edata_clone;
-  eqtlInfo mdata_clone;
-  bInfo bdata_clone;
-  gwasData gdata_clone;
+  EqtlData edata_clone;
+  EqtlData mdata_clone;
+  BedData bdata_clone;
+  GwasData gdata_clone;
   psudoclone(&edata, &edata_clone);
   psudoclone(&gdata, &gdata_clone);
   psudoclone(&bdata, &bdata_clone);
@@ -1322,7 +1322,7 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
     exit(EXIT_FAILURE);
   }
 
-  std::vector<SMRRLT> smrrlts;
+  std::vector<SmrResult> smrrlts;
   // eqtl ld info
   std::vector<int> ldprbid;
   std::vector<std::string> ldprb;
@@ -1619,7 +1619,7 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
 void count_cis(char* outFileName, char* eqtlFileName, double p_smr, int cis_itvl) {
   std::string logstr;
 
-  eqtlInfo eqtlinfo;
+  EqtlData eqtlinfo;
   std::cout << std::endl << "Reading eQTL summary data..." << std::endl;
   if (eqtlFileName != nullptr) {
     read_epi_file(&eqtlinfo, std::string(eqtlFileName) + ".epi");
@@ -1750,7 +1750,7 @@ void count_cis(char* outFileName, char* eqtlFileName, double p_smr, int cis_itvl
 void count_trans(char* outFileName, char* eqtlFileName, double transThres, long cis_itvl, long trans_itvl) {
   std::string logstr;
 
-  eqtlInfo eqtlinfo;
+  EqtlData eqtlinfo;
   std::cout << std::endl << "Reading eQTL summary data..." << std::endl;
   if (eqtlFileName != nullptr) {
     read_epi_file(&eqtlinfo, std::string(eqtlFileName) + ".epi");

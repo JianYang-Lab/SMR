@@ -4,7 +4,7 @@
 
 namespace smr {
 
-struct gwasData;
-void read_gwas_data(gwasData* gdata, char* gwasFileName, bool enableGwasComments);
+struct GwasData;
+void read_gwas_data(GwasData* gdata, char* gwasFileName, bool enableGwasComments);
 
 }  // namespace smr

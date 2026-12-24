@@ -45,7 +45,7 @@ namespace smr {
 // ldWind is in Kb (converted to bp here). SNPs are sorted by (chr, bp). A single forward
 // pointer p tracks the first SNP not within the current window, moving monotonically:
 // for SNP i, ldnum_i = p - i - 1. Cost is O(n + total partners).
-int get_ld_layout(bInfo* bdata, int ldWind, std::vector<std::uint64_t>& cols) {
+int get_ld_layout(BedData* bdata, int ldWind, std::vector<std::uint64_t>& cols) {
   int p = 0;
   const std::int64_t window = static_cast<std::int64_t>(ldWind) * 1000;
   int maxldnum = 0;
@@ -123,7 +123,7 @@ void ld_report(char* outFileName, char* bFileName, char* indilstName, char* indi
     printf("Please specify --r or --r2 \n");
     exit(EXIT_FAILURE);
   }
-  bInfo bdata;
+  BedData bdata;
   std::vector<std::uint64_t> cols;
   read_fam_file(&bdata, std::string(bFileName) + ".fam");
   if (indilstName != nullptr) keep_indi(&bdata, indilstName);
@@ -281,7 +281,7 @@ void ld_report(char* outFileName, char* bFileName, char* indilstName, char* indi
   printf("LD information is saved in the binary file %s.\n", bldname.c_str());
 }
 
-void read_ld_esi_file(ldInfo* ldinfo, char* esiFileName) {
+void read_ld_esi_file(LdData* ldinfo, char* esiFileName) {
   std::vector<std::string> strlist;
   std::uint32_t line_idx = 0;
   int colnum = 7;
@@ -384,7 +384,7 @@ void read_ld_esi_file(ldInfo* ldinfo, char* esiFileName) {
   printf("%lu SNPs to be included from  %s .\n", ldinfo->_snpNum, esiFileName);
 }
 
-void extract_ld_esi_by_chr(ldInfo* ldinfo, int snpchr) {
+void extract_ld_esi_by_chr(LdData* ldinfo, int snpchr) {
   std::vector<int> newIcld;
   ldinfo->_snp_name_map.clear();
   for (int i = 0; i < ldinfo->_esi_include.size(); i++) {
@@ -398,7 +398,7 @@ void extract_ld_esi_by_chr(ldInfo* ldinfo, int snpchr) {
   printf("%ld SNPs are extracted from chromosome %d. \n", ldinfo->_esi_include.size(), snpchr);
 }
 
-void extract_ld_esi_snps(ldInfo* ldinfo, std::string snplstName) {
+void extract_ld_esi_snps(LdData* ldinfo, std::string snplstName) {
   std::vector<std::string> snplist;
   std::string msg = "SNPs";
   read_msg_list(snplstName, snplist, msg);
@@ -406,7 +406,7 @@ void extract_ld_esi_snps(ldInfo* ldinfo, std::string snplstName) {
   printf("%ld SNPs are extracted from %s.\n", ldinfo->_esi_include.size(), snplstName.c_str());
 }
 
-void extract_ld_esi_snps(ldInfo* ldinfo, std::string snp, int Wind) {
+void extract_ld_esi_snps(LdData* ldinfo, std::string snp, int Wind) {
   int bp = -9;
   int chr = -9;
   std::map<std::string, int>::iterator iter;
@@ -443,7 +443,7 @@ void extract_ld_esi_snps(ldInfo* ldinfo, std::string snp, int Wind) {
          snp.c_str());
 }
 
-void extract_ld_esi_single_snp(ldInfo* ldinfo, std::string snprs) {
+void extract_ld_esi_single_snp(LdData* ldinfo, std::string snprs) {
   std::map<std::string, int>::iterator iter;
   iter = ldinfo->_snp_name_map.find(snprs);
   if (iter == ldinfo->_snp_name_map.end()) {
@@ -458,7 +458,7 @@ void extract_ld_esi_single_snp(ldInfo* ldinfo, std::string snprs) {
   printf("SNP %s is extracted.\n", snprs.c_str());
 }
 
-void extract_ld_esi_snps(ldInfo* ldinfo, std::string fromsnprs, std::string tosnprs) {
+void extract_ld_esi_snps(LdData* ldinfo, std::string fromsnprs, std::string tosnprs) {
   std::map<std::string, int>::iterator iter;
   iter = ldinfo->_snp_name_map.find(fromsnprs);
   if (iter == ldinfo->_snp_name_map.end()) {
@@ -497,7 +497,7 @@ void extract_ld_esi_snps(ldInfo* ldinfo, std::string fromsnprs, std::string tosn
          tosnprs.c_str());
 }
 
-void extract_ld_esi_snps(ldInfo* ldinfo, int chr, int fromsnpkb, int tosnpkb) {
+void extract_ld_esi_snps(LdData* ldinfo, int chr, int fromsnpkb, int tosnpkb) {
   int fromsnpbp = fromsnpkb * 1000;
   int tosnpbp = tosnpkb * 1000;
 
@@ -521,7 +521,7 @@ void extract_ld_esi_snps(ldInfo* ldinfo, int chr, int fromsnpkb, int tosnpkb) {
          fromsnpkb, tosnpkb, chr);
 }
 
-void exclude_ld_esi_snp(ldInfo* ldinfo, std::string snplstName) {
+void exclude_ld_esi_snp(LdData* ldinfo, std::string snplstName) {
   std::vector<std::string> snplist;
   std::string msg = "SNPs";
   read_msg_list(snplstName, snplist, msg);
@@ -531,14 +531,14 @@ void exclude_ld_esi_snp(ldInfo* ldinfo, std::string snplstName) {
          snplstName.c_str(), ldinfo->_esi_include.size());
 }
 
-void exclude_ld_esi_snps(ldInfo* ldinfo, std::string snprs2exclde) {
+void exclude_ld_esi_snps(LdData* ldinfo, std::string snprs2exclde) {
   std::vector<std::string> snplist;
   snplist.push_back(snprs2exclde);
   update_map_rm(snplist, ldinfo->_snp_name_map, ldinfo->_esi_include);
   printf("SNP %s are excluded and there are %ld probe remaining.\n", snprs2exclde.c_str(), ldinfo->_esi_include.size());
 }
 
-void ld_esi_man(ldInfo* ldinfo, char* snplstName, char* snplst2exclde, int chr, char* snprs, char* fromsnprs,
+void ld_esi_man(LdData* ldinfo, char* snplstName, char* snplst2exclde, int chr, char* snprs, char* fromsnprs,
                 char* tosnprs, int snpWind, bool snpwindFlag, int fromsnpkb, int tosnpkb, char* snprs2exclde) {
   std::string logstr;
   int flags4snp = 0;
@@ -586,7 +586,7 @@ void ld_esi_man(ldInfo* ldinfo, char* snplstName, char* snplst2exclde, int chr, 
   if (snprs2exclde != nullptr) exclude_ld_esi_snps(ldinfo, snprs2exclde);
 }
 
-void fetch_ld_by_id(ldInfo* ldinfo, FILE* ldfprt, std::vector<std::uint32_t>& curId, int sid, std::vector<float>& ld) {
+void fetch_ld_by_id(LdData* ldinfo, FILE* ldfprt, std::vector<std::uint32_t>& curId, int sid, std::vector<float>& ld) {
   ld.resize(curId.size());
   int testid = ldinfo->_esi_include[curId[sid]];
   const std::uint64_t valSTART =
@@ -619,7 +619,7 @@ void fetch_ld_by_id(ldInfo* ldinfo, FILE* ldfprt, std::vector<std::uint32_t>& cu
 void lookup(char* outFileName, char* bldFileName, char* snplstName, char* snplst2exclde, int chr, char* snprs,
             char* snprs2exclde, char* fromsnprs, char* tosnprs, int snpWind, bool snpWindflg, int fromsnpkb,
             int tosnpkb, int ld_wind) {
-  ldInfo ldinfo;
+  LdData ldinfo;
   char inputname[FNAMESIZE];
   memcpy(inputname, bldFileName, strlen(bldFileName) + 1);
   char* suffix = inputname + strlen(bldFileName);

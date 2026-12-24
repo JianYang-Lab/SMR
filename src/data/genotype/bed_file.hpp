@@ -20,7 +20,7 @@ using namespace Eigen;
 namespace smr {
 // PLINK binary genotype data (bed/bim/fam) in Struct-of-Arrays layout:
 // every vector below is indexed by SNP index k or individual index i.
-struct bInfo {
+struct BedData {
   // bim file
   int _autosome_num;      // number of autosomes (22 for human); 1..22 = autosomes, 23 = X, 24 = Y, 25 = XY, 26 = MT
   std::vector<int> _chr;  // chromosome code per SNP (PLINK coding above)
@@ -79,23 +79,23 @@ struct bInfo {
   bool is_x(int chr) const { return chr == _autosome_num + 1; }
 };
 
-void filter_snp_maf(bInfo* bdata, double maf);
-void calcu_mu(bInfo* bdata, bool ssq_flag = false);
-void read_fam_file(bInfo* bdata, const std::string& famfile);
-void update_bim(bInfo* bdata, std::vector<int>& rsnp);
-void update_fam(bInfo* bdata, std::vector<int>& rindi);
-void read_bim_file(bInfo* bdata, const std::string& bimfile);
-void read_bed_file(bInfo* bdata, const std::string& bedfile);
-void keep_indi(bInfo* bdata, const std::string& indi_list_file);
-void remove_indi(bInfo* bdata, const std::string& indi_list_file);
-void extract_region_bp(bInfo* bdata, int chr, int fromkb, int tokb);
-void extract_snp(bInfo* bdata, const std::string& snplistfile);
-void extract_snp(bInfo* bdata, int chr);
-void exclude_snp(bInfo* bdata, const std::string& snplistfile);
-void mu_func(bInfo* bdata, int j, const std::vector<double>& fac);
-bool make_geno_zscore_matrix(bInfo* bdata, MatrixXf& X, std::vector<int>& snp_indx);
-void make_geno_zscore_vec(bInfo* bdata, int j, VectorXf& x, bool resize);
-void init_zwin(bInfo* bdata, MatrixXf& zwin, long snpnum);
-void write_smr_esi(char* outFileName, bInfo* binfo);
-void extract_snp_kb(bInfo* bdata, std::string rsnames, int windInKb);
+void filter_snp_maf(BedData* bdata, double maf);
+void calcu_mu(BedData* bdata, bool ssq_flag = false);
+void read_fam_file(BedData* bdata, const std::string& famfile);
+void update_bim(BedData* bdata, std::vector<int>& rsnp);
+void update_fam(BedData* bdata, std::vector<int>& rindi);
+void read_bim_file(BedData* bdata, const std::string& bimfile);
+void read_bed_file(BedData* bdata, const std::string& bedfile);
+void keep_indi(BedData* bdata, const std::string& indi_list_file);
+void remove_indi(BedData* bdata, const std::string& indi_list_file);
+void extract_region_bp(BedData* bdata, int chr, int fromkb, int tokb);
+void extract_snp(BedData* bdata, const std::string& snplistfile);
+void extract_snp(BedData* bdata, int chr);
+void exclude_snp(BedData* bdata, const std::string& snplistfile);
+void mu_func(BedData* bdata, int j, const std::vector<double>& fac);
+bool make_geno_zscore_matrix(BedData* bdata, MatrixXf& X, std::vector<int>& snp_indx);
+void make_geno_zscore_vec(BedData* bdata, int j, VectorXf& x, bool resize);
+void init_zwin(BedData* bdata, MatrixXf& zwin, long snpnum);
+void write_smr_esi(char* outFileName, BedData* binfo);
+void extract_snp_kb(BedData* bdata, std::string rsnames, int windInKb);
 }  // namespace smr

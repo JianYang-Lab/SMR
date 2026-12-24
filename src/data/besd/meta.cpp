@@ -53,7 +53,7 @@ void combine_epi(std::vector<smr_probeinfo>& probeinfo, std::vector<std::string>
   nprb.clear();
   char inputname[FNAMESIZE];
   for (int i = 0; i < besds.size(); i++) {
-    eqtlInfo etmp;
+    EqtlData etmp;
     memcpy(inputname, besds[i].c_str(), besds[i].length() + 1);
     char* suffix = inputname + besds[i].length();
     memcpy(suffix, ".epi", 5);
@@ -117,7 +117,7 @@ void combine_esi(std::vector<smr_snpinfo>& snpinfo, std::vector<std::string>& be
   char inputname[FNAMESIZE];
   printf("\nPerforming allele checking....\n");
   for (int i = 0; i < besds.size(); i++) {
-    eqtlInfo etmp;
+    EqtlData etmp;
     memcpy(inputname, besds[i].c_str(), besds[i].length() + 1);
     char* suffix = inputname + besds[i].length();
     memcpy(suffix, ".esi", 5);

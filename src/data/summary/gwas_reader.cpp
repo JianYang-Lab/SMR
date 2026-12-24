@@ -22,7 +22,7 @@ using namespace string_utils;
 
 namespace smr {
 
-void read_gwas_data(gwasData* gdata, char* gwasFileName, bool enableGwasComments) {
+void read_gwas_data(GwasData* gdata, char* gwasFileName, bool enableGwasComments) {
   bool warnnullfreq = false;
   FILE* gwas_fp = std::fopen(gwasFileName, "r");
   if (!gwas_fp) {

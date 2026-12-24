@@ -29,7 +29,7 @@ using namespace comm_func;
 using namespace string_utils;
 
 namespace smr {
-void read_fam_file(bInfo* bdata, const std::string& famfile) {
+void read_fam_file(BedData* bdata, const std::string& famfile) {
   bdata->_autosome_num = 22;
   std::ifstream ifs_fam(famfile.c_str());
   if (!ifs_fam) throw std::runtime_error("Error: can not open the file [" + famfile + "] to read.");
@@ -77,7 +77,7 @@ void read_fam_file(bInfo* bdata, const std::string& famfile) {
   }
 }
 
-void update_bim(bInfo* bdata, std::vector<int>& rsnp) {
+void update_bim(BedData* bdata, std::vector<int>& rsnp) {
   int i = 0;
 
   // update bim information
@@ -126,7 +126,7 @@ void update_bim(bInfo* bdata, std::vector<int>& rsnp) {
   }
 }
 
-void update_fam(bInfo* bdata, std::vector<int>& rindi) {
+void update_fam(BedData* bdata, std::vector<int>& rindi) {
   // update fam information
   int i = 0;
   std::vector<std::string> fid_buf, pid_buf, fa_id_buf, mo_id_buf;
@@ -164,7 +164,7 @@ void update_fam(bInfo* bdata, std::vector<int>& rindi) {
   }
 }
 
-void read_bim_file(bInfo* bdata, const std::string& bimfile) {
+void read_bim_file(BedData* bdata, const std::string& bimfile) {
   // Read bim file: recombination rate is defined between SNP i and SNP i-1
   int ibuf = 0;
   std::string cbuf = "0";
@@ -221,7 +221,7 @@ void read_bim_file(bInfo* bdata, const std::string& bimfile) {
 }
 
 // some code are adopted from PLINK with modifications
-void read_bed_file(bInfo* bdata, const std::string& bedfile) {
+void read_bed_file(BedData* bdata, const std::string& bedfile) {
   int i = 0, j = 0;
 
   // Flag for reading individuals and SNPs
@@ -301,14 +301,14 @@ void read_bed_file(bInfo* bdata, const std::string& bedfile) {
   update_bim(bdata, rsnp);
 }
 
-void keep_indi(bInfo* bdata, const std::string& indi_list_file) {
+void keep_indi(BedData* bdata, const std::string& indi_list_file) {
   std::vector<std::string> indi_list;
   read_indi_list(indi_list_file, indi_list);
   update_id_map_kp(indi_list, bdata->_id_map, bdata->_keep);
   std::cout << bdata->_keep.size() << " individuals are kept from [" + indi_list_file + "]." << std::endl;
 }
 
-void remove_indi(bInfo* bdata, const std::string& indi_list_file) {
+void remove_indi(BedData* bdata, const std::string& indi_list_file) {
   std::vector<std::string> indi_list;
   read_indi_list(indi_list_file, indi_list);
   int prev_size = bdata->_keep.size();
@@ -318,7 +318,7 @@ void remove_indi(bInfo* bdata, const std::string& indi_list_file) {
             << " individuals remaining." << std::endl;
 }
 
-void extract_region_bp(bInfo* bdata, int chr, int fromkb, int tokb) {
+void extract_region_bp(BedData* bdata, int chr, int fromkb, int tokb) {
   int frombp = fromkb * 1000;
   int tobp = tokb * 1000;
   std::vector<std::string> snplist;
@@ -333,7 +333,7 @@ void extract_region_bp(bInfo* bdata, int chr, int fromkb, int tokb) {
             << "Kb." << std::endl;
 }
 
-void extract_snp(bInfo* bdata, int chr) {
+void extract_snp(BedData* bdata, int chr) {
   std::vector<std::string> snplist;
   for (int i = 0; i < bdata->_include.size(); i++) {
     int j = bdata->_include[i];
@@ -344,7 +344,7 @@ void extract_snp(bInfo* bdata, int chr) {
   std::cout << bdata->_include.size() << " SNPs are extracted from chromosome " << chr << "." << std::endl;
 }
 
-void extract_snp(bInfo* bdata, const std::string& snplistfile) {
+void extract_snp(BedData* bdata, const std::string& snplistfile) {
   std::vector<std::string> snplist;
   std::string msg = "SNPs";
   read_msg_list(snplistfile, snplist, msg);
@@ -352,7 +352,7 @@ void extract_snp(bInfo* bdata, const std::string& snplistfile) {
   std::cout << bdata->_include.size() << " SNPs are extracted from [" + snplistfile + "]." << std::endl;
 }
 
-void exclude_snp(bInfo* bdata, const std::string& snplistfile) {
+void exclude_snp(BedData* bdata, const std::string& snplistfile) {
   std::vector<std::string> snplist;
   std::string msg = "SNPs";
   read_msg_list(snplistfile, snplist, msg);
@@ -362,7 +362,7 @@ void exclude_snp(bInfo* bdata, const std::string& snplistfile) {
             << bdata->_include.size() << " SNPs remaining." << std::endl;
 }
 
-void mu_func(bInfo* bdata, int j, const std::vector<double>& fac) {
+void mu_func(BedData* bdata, int j, const std::vector<double>& fac) {
   double fcount = 0.0, mu_acc = 0.0;
   const int snp_idx = bdata->_include[j];
   const bool flip = (bdata->_allele2[snp_idx] == bdata->_ref_A[snp_idx]);
@@ -398,7 +398,7 @@ void mu_func(bInfo* bdata, int j, const std::vector<double>& fac) {
   if (fcount > 0.0) bdata->_mu[snp_idx] = mu_acc / fcount;
 }
 
-void calcu_mu(bInfo* bdata, bool ssq_flag) {
+void calcu_mu(BedData* bdata, bool ssq_flag) {
   std::vector<double> auto_fac(bdata->_keep.size()), xfac(bdata->_keep.size()), fac(bdata->_keep.size());
   for (size_t i = 0; i < bdata->_keep.size(); i++) {
     auto_fac[i] = 1.0;
@@ -426,7 +426,7 @@ void calcu_mu(bInfo* bdata, bool ssq_flag) {
 //   snp_indx: positions in bdata->_include of the SNPs to build (not raw SNP indices).
 //   Returns false if snp_indx is empty; otherwise fills X (keep.size() x snp_indx.size(),
 //   individuals x SNPs, column-major) and returns true.
-bool make_geno_zscore_matrix(bInfo* bdata, MatrixXf& X, std::vector<int>& snp_indx) {
+bool make_geno_zscore_matrix(BedData* bdata, MatrixXf& X, std::vector<int>& snp_indx) {
   if (snp_indx.empty()) return false;
   if (bdata->_mu.empty()) calcu_mu(bdata);
 
@@ -491,7 +491,7 @@ bool make_geno_zscore_matrix(bInfo* bdata, MatrixXf& X, std::vector<int>& snp_in
 //   j: position in bdata->_include of the SNP (not a raw SNP index).
 //   resize: whether to resize x to keep.size() first.
 //   Returns nothing; x is filled with the genotype z-scores of the kept individuals (missing -> 0).
-void make_geno_zscore_vec(bInfo* bdata, int j, VectorXf& x, bool resize) {
+void make_geno_zscore_vec(BedData* bdata, int j, VectorXf& x, bool resize) {
   const std::size_t n = bdata->_keep.size();
   if (resize) x.resize(n);
   const int snp_idx = bdata->_include[j];                                  // raw SNP index of the selected SNP
@@ -539,13 +539,13 @@ void make_geno_zscore_vec(bInfo* bdata, int j, VectorXf& x, bool resize) {
 }
 
 // Fill zwin with SNPs [0, m): z = (g - mu)/sd per SNP, missing genotypes -> z = 0.
-void init_zwin(bInfo* bdata, MatrixXf& zwin, long snpnum) {
+void init_zwin(BedData* bdata, MatrixXf& zwin, long snpnum) {
   std::vector<int> snpids(snpnum);
   for (int i = 0; i < snpnum; i++) snpids[i] = i;
   make_geno_zscore_matrix(bdata, zwin, snpids);
 }
 
-void write_smr_esi(char* outFileName, bInfo* binfo) {
+void write_smr_esi(char* outFileName, BedData* binfo) {
   std::string epiName = std::string(outFileName) + ".esi";
   FILE* efile = fopen(epiName.c_str(), "w");
   if (!(efile)) {
@@ -573,7 +573,7 @@ void write_smr_esi(char* outFileName, bInfo* binfo) {
   printf("%ld SNPs have been saved in the file %s .\n", binfo->_include.size(), epiName.c_str());
 }
 
-void filter_snp_maf(bInfo* bdata, double maf) {
+void filter_snp_maf(BedData* bdata, double maf) {
   if (bdata->_mu.empty()) calcu_mu(bdata);
 
   std::cout << "Pruning SNPs with MAF > " << maf << " ..." << std::endl;
@@ -597,7 +597,7 @@ void filter_snp_maf(bInfo* bdata, double maf) {
   }
 }
 
-void extract_snp_kb(bInfo* bdata, std::string rsnames, int windInKb) {
+void extract_snp_kb(BedData* bdata, std::string rsnames, int windInKb) {
   auto iter = bdata->_snp_name_map.find(rsnames);
   if (iter == bdata->_snp_name_map.end()) {
     printf("ERROR: Can't find SNP %s.\n", rsnames.c_str());

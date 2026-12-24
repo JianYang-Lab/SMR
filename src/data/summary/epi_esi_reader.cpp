@@ -25,7 +25,7 @@ using namespace string_utils;
 
 namespace smr {
 
-void read_esi_file(eqtlInfo* eqtlinfo, const std::string& esifile, bool prtscr) {
+void read_esi_file(EqtlData* eqtlinfo, const std::string& esifile, bool prtscr) {
   FILE* esi_fp = std::fopen(esifile.c_str(), "r");
   if (!esi_fp) throw std::runtime_error("ERROR: can not open the file [" + esifile + "] to read.");
   std::vector<char> io_buf(1 << 20);
@@ -132,7 +132,7 @@ void read_esi_file(eqtlInfo* eqtlinfo, const std::string& esifile, bool prtscr) 
 }
 
 // read esifile rows which chr field equal param chr
-void read_esi_file_by_chr(eqtlInfo* eqtlinfo, const std::string& esifile, int snpchr, bool prtscr) {
+void read_esi_file_by_chr(EqtlData* eqtlinfo, const std::string& esifile, int snpchr, bool prtscr) {
   std::ifstream esi(esifile.c_str());
   if (!esi.is_open()) throw std::runtime_error("ERROR: can not open the file [" + esifile + "] to read.");
   if (prtscr) std::cout << "Reading eQTL SNP information from [" + esifile + "]." << std::endl;
@@ -256,9 +256,9 @@ void read_esi_file_by_chr(eqtlInfo* eqtlinfo, const std::string& esifile, int sn
 
 /*
     Read epi file which is part of beqtl summary file.
-    and store the content into eqtlInfo structure.
+    and store the content into EqtlData structure.
  */
-void read_epi_file(eqtlInfo* eqtlinfo, const std::string& epifile, bool prtscr) {
+void read_epi_file(EqtlData* eqtlinfo, const std::string& epifile, bool prtscr) {
   FILE* epi_fp = std::fopen(epifile.c_str(), "r");
   if (!epi_fp) throw std::runtime_error("ERROR: can not open the file [" + epifile + "] to read.");
   std::vector<char> io_buf(1 << 20);

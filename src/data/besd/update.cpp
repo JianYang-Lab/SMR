@@ -24,7 +24,7 @@ using namespace comm_func;
 using namespace string_utils;
 
 namespace smr {
-void write_epi(std::string outFileName, eqtlInfo* esdata) {
+void write_epi(std::string outFileName, EqtlData* esdata) {
   printf("\nGenerating the .epi file...\n");
   std::string epifile = std::string(outFileName) + std::string(".epi");
   std::ofstream epi(epifile.c_str());
@@ -40,7 +40,7 @@ void write_epi(std::string outFileName, eqtlInfo* esdata) {
   epi.close();
   printf("%ld probes have been saved in the file %s.\n", esdata->_include.size(), epifile.c_str());
 }
-void write_esi(std::string outFileName, eqtlInfo* esdata) {
+void write_esi(std::string outFileName, EqtlData* esdata) {
   printf("\nGenerating the .esi file...\n");
   std::string esifile = std::string(outFileName) + std::string(".esi");
   std::ofstream esi(esifile.c_str());
@@ -58,7 +58,7 @@ void write_esi(std::string outFileName, eqtlInfo* esdata) {
   esi.close();
   printf("%ld SNPs have been saved in the file %s.\n", esdata->_esi_include.size(), esifile.c_str());
 }
-void read_epi4u(eqtlInfo* eqtlinfo, std::string epifile) {
+void read_epi4u(EqtlData* eqtlinfo, std::string epifile) {
   std::ifstream epi(epifile.c_str());
   if (!epi) throw std::runtime_error("ERROR: can not open the file [" + epifile + "] to read.");
   std::cout << "Reading eQTL probe information from [" + epifile + "]." << std::endl;
@@ -132,7 +132,7 @@ void read_epi4u(eqtlInfo* eqtlinfo, std::string epifile) {
 
   epi.close();
 }
-void read_esi4u(eqtlInfo* eqtlinfo, std::string esifile) {
+void read_esi4u(EqtlData* eqtlinfo, std::string esifile) {
   std::ifstream esi(esifile.c_str());
   if (!esi) throw std::runtime_error("ERROR: can not open the file [" + esifile + "] to read.");
   std::cout << "Reading eQTL SNP information from [" + esifile + "]." << std::endl;
@@ -213,7 +213,7 @@ void read_esi4u(eqtlInfo* eqtlinfo, std::string esifile) {
   esi.close();
 }
 void update_epi_file(char* eqtlFileName, char* s_epiFileName) {
-  eqtlInfo eqtlinfo;
+  EqtlData eqtlinfo;
   if (eqtlFileName == nullptr) {
     printf("Error: please input the BESD file by the option --beqtl-summary.\n");
     exit(EXIT_FAILURE);
@@ -276,7 +276,7 @@ void update_epi_file(char* eqtlFileName, char* s_epiFileName) {
   printf("%d of %llu probes are updated.\n", hit, static_cast<unsigned long long>(eqtlinfo._probNum));
 }
 void update_esi_file(char* eqtlFileName, char* s_esiFileName) {
-  eqtlInfo eqtlinfo;
+  EqtlData eqtlinfo;
   if (eqtlFileName == nullptr) {
     printf("Error: please input the BESD file by the option --beqtl-summary.\n");
     exit(EXIT_FAILURE);
@@ -345,7 +345,7 @@ void update_esi_file(char* eqtlFileName, char* s_esiFileName) {
 }
 
 void update_freq(char* eqtlFileName, char* frqfile) {
-  eqtlInfo eqtlinfo;
+  EqtlData eqtlinfo;
   if (eqtlFileName == nullptr)
     throw std::runtime_error(
         "Error: please input eQTL summary data for updating allele frequency information by the flag --eqtl-summary.");

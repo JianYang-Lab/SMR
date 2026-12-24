@@ -34,7 +34,7 @@ extern int MAX_NUM_LD;
 
 namespace smr {
 
-void make_x_mat(bInfo* bdata, std::vector<std::uint32_t>& snpids, MatrixXd& X, bool minus_2p) {
+void make_x_mat(BedData* bdata, std::vector<std::uint32_t>& snpids, MatrixXd& X, bool minus_2p) {
   // Eigen is column-major by default. here row of X is individual, column of X is SNP.
   const std::size_t snp_size = snpids.size();
   const std::size_t keep_size = bdata->_keep.size();
@@ -78,7 +78,7 @@ void make_x_mat(bInfo* bdata, std::vector<std::uint32_t>& snpids, MatrixXd& X, b
     }
   }
 }
-void cor_calc(MatrixXd& LD, ldInfo* ldinfo, FILE* ldfprt, const std::vector<std::uint32_t>& curId, int indicator) {
+void cor_calc(MatrixXd& LD, LdData* ldinfo, FILE* ldfprt, const std::vector<std::uint32_t>& curId, int indicator) {
   LD.resize(curId.size(), curId.size());
   const std::uint64_t valSTART =
       RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + (ldinfo->_snpNum + 1) * sizeof(std::uint64_t);

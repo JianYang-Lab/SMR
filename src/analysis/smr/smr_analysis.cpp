@@ -38,7 +38,7 @@ namespace smr {
 
 void progress_print(float progress);
 
-int get_num_probes(eqtlInfo* esdata, double p_smr, int cis_itvl) {
+int get_num_probes(EqtlData* esdata, double p_smr, int cis_itvl) {
   int numprb = 0;
   const double chi2_threshold = p_smr == 0 ? 0 : qchisq(p_smr, 1);
   const bool direct_pvalue = p_smr == 0 || chi2_threshold < 0;
@@ -104,7 +104,7 @@ int get_num_probes(eqtlInfo* esdata, double p_smr, int cis_itvl) {
 
   return numprb;
 }
-void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bdata, gwasData* gdata, eqtlInfo* esdata,
+void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData* bdata, GwasData* gdata, EqtlData* esdata,
                     int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP, double p_hetero,
                     double ld_top, int m_hetero, double p_smr, double threshpsmrest, bool new_heidi_mth, bool opt,
                     double ld_min, int opt_hetero, bool sampleoverlap, double pmecs, int minCor,
@@ -136,7 +136,7 @@ void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bdat
     smrrlts.clear();
   }
   int numsigprobe = get_num_probes(esdata, p_smr, cis_itvl);
-  SMRWK smrwk;
+  SmrWorkspace smrwk;
   if (!mute) {
     printf(
         "\nPerforming SMR analysis (SMR and HEIDI tests) for %d probes (with at least a cis-eQTL at p < %0.2e)... \n",
@@ -259,7 +259,7 @@ void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bdat
     double chisqxy = bxy_val * bxy_val / (sexy_val * sexy_val);
     double pxy_val = pchisq(chisqxy, 1);  //   double pxy=chi_prob(1,chisqxy); //works
 
-    SMRRLT currlt;
+    SmrResult currlt;
     if (smr) {
       outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + smrwk.rs[maxid] +
                '\t' + atos(smrwk.snpchrom[maxid]) + '\t' + atos(smrwk.bpsnp[maxid]) + '\t' + smrwk.allele1[maxid] +
@@ -342,8 +342,8 @@ void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bdat
     if (!mute) printf("Results of %ld probes have been returned.\n", smrrlts.size());
   }
 }
-void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, ldInfo* ldinfo, FILE* ldfptr, gwasData* gdata,
-                    eqtlInfo* esdata, int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP,
+void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* ldinfo, FILE* ldfptr, GwasData* gdata,
+                    EqtlData* esdata, int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP,
                     double p_hetero, double ld_top, int m_hetero, double p_smr, double threshpsmrest,
                     bool new_heidi_mth, bool opt, double ld_min, int opt_hetero, bool sampleoverlap, double pmecs,
                     int minCor, std::unordered_map<std::string, std::string>& prb_snp, bool targetLstFlg) {
@@ -375,7 +375,7 @@ void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, ldInfo* ldi
     fputs_checked(outstr.c_str(), smr);
   }
   int numsigprobe = get_num_probes(esdata, p_smr, cis_itvl);
-  SMRWK smrwk;
+  SmrWorkspace smrwk;
   printf("\nPerforming SMR analysis (SMR and HEIDI tests) for %d probes (with at least a cis-eQTL at p < %0.2e)... \n",
          numsigprobe, p_smr);
   printf("For each probe, the analysis will only include SNPs with eQTL p-values < %e,\n", p_hetero);
@@ -552,11 +552,11 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
   }
   setNbThreads(thread_num);
 
-  bInfo bdata;
-  ldInfo ldinfo;
+  BedData bdata;
+  LdData ldinfo;
   FILE* bld = nullptr;
-  gwasData gdata;
-  eqtlInfo esdata;
+  GwasData gdata;
+  EqtlData esdata;
   bool targetLstflg = false;
   std::unordered_map<std::string, std::string> prb_snp;
 
@@ -679,7 +679,7 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
     exit(ERROR_EQTL_NO_DATA);
   }
 
-  std::vector<SMRRLT> smrrlts;
+  std::vector<SmrResult> smrrlts;
   if (bFileName)
     smr_heidi_func(smrrlts, outFileName, &bdata, &gdata, &esdata, cis_itvl, heidioffFlag, heidiskipthresh, refSNP,
                    p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mth, opt, ld_min, opt_hetero,
@@ -823,8 +823,8 @@ void slct_trans_per_prb(std::vector<int>& slct_idx, std::vector<int>& regionChr,
     }
   }
 }
-void smr_heidi_trans_region_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bdata, gwasData* gdata,
-                                 eqtlInfo* esdata, int cis_itvl, int trans_itvl, double p_trans, bool heidioffFlag,
+void smr_heidi_trans_region_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData* bdata, GwasData* gdata,
+                                 EqtlData* esdata, int cis_itvl, int trans_itvl, double p_trans, bool heidioffFlag,
                                  const char* refSNP, double p_hetero, double ld_top, int m_hetero, double p_smr,
                                  double threshpsmrest, bool new_heidi_mth, bool opt, double ld_min, int opt_hetero) {
   bool sampleoverlap = false;
@@ -854,7 +854,7 @@ void smr_heidi_trans_region_func(std::vector<SMRRLT>& smrrlts, char* outFileName
   }
 
   std::vector<info4trans> snpinfo;
-  SMRWK smrwk;
+  SmrWorkspace smrwk;
   std::cout << std::endl << "Performing SMR analysis (SMR and HEIDI tests)..... " << std::endl;
   float progr0 = 0.0, progr1;
   progress_print(progr0);
@@ -1080,9 +1080,9 @@ void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, ch
     printf("ERROR: --ld-min %f is larger than --ld-top %f.\n", ld_min, ld_top);
     exit(EXIT_FAILURE);
   }
-  bInfo bdata;
-  gwasData gdata;
-  eqtlInfo esdata;
+  BedData bdata;
+  GwasData gdata;
+  EqtlData esdata;
   double threshold = chi_val(1, p_hetero);
   bool heidiFlag = false;
 
@@ -1148,7 +1148,7 @@ void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, ch
     printf("No data included in the analysis.\n");
     exit(EXIT_FAILURE);
   }
-  std::vector<SMRRLT> smrrlts;
+  std::vector<SmrResult> smrrlts;
   smr_heidi_trans_region_func(smrrlts, outFileName, &bdata, &gdata, &esdata, cis_itvl, trans_itvl, p_trans,
                               heidioffFlag, refSNP, p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mth, opt,
                               ld_min, opt_hetero);

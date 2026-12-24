@@ -6,9 +6,9 @@
 
 namespace smr {
 
-struct eqtlInfo;
-void read_esi_file(eqtlInfo* eqtlinfo, const std::string& esifile, bool prtscr);
-void read_esi_file_by_chr(eqtlInfo* eqtlinfo, const std::string& esifile, int snpchr, bool prtscr);
-void read_epi_file(eqtlInfo* eqtlinfo, const std::string& epifile, bool prtscr);
+struct EqtlData;
+void read_esi_file(EqtlData* eqtlinfo, const std::string& esifile, bool prtscr);
+void read_esi_file_by_chr(EqtlData* eqtlinfo, const std::string& esifile, int snpchr, bool prtscr);
+void read_epi_file(EqtlData* eqtlinfo, const std::string& epifile, bool prtscr);
 
 }  // namespace smr

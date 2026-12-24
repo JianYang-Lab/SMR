@@ -1105,7 +1105,7 @@ void read_bolt_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
   else flptr.close();
 }
 
-void read_mapfile(bInfo* bdata, std::string bimfile) {
+void read_mapfile(BedData* bdata, std::string bimfile) {
   // Read mapfile in the format as: chr snp bp
   int ibuf = 0;
   std::string cbuf = "0";
@@ -1253,7 +1253,7 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
         }
       }
     } else if (fformat == 1) {
-      bInfo binfo;
+      BedData binfo;
       std::string bimfname = std::string((locinfolst + j)->bfilepath) + ".bim";
       read_bim_file(&binfo, bimfname);
 
@@ -1410,7 +1410,7 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
       }
     } else if (fformat == 4) {
       // NOTE: only for personal use with BSGS data.
-      bInfo binfo;
+      BedData binfo;
       std::string bimfname = std::string((locinfolst + j)->bfilepath);
       read_mapfile(&binfo, bimfname);
       while (!flptr.eof() && !gzeof(gzfile)) {
@@ -2014,7 +2014,7 @@ void save_slct_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
           std::vector<float> merlin_se;
           read_merlin_qassoc_gz(merlin_rs, merlin_chr, merlin_a1, merlin_a2, merlin_freq, merlin_beta, merlin_se,
                                 prbiflst[k].esdpath);
-          bInfo binfo;
+          BedData binfo;
           read_mapfile(&binfo, prbiflst[k].bfilepath);
           for (std::size_t snp_index = 0; snp_index < merlin_rs.size(); ++snp_index) {
             if (fabs(merlin_se[snp_index] + 9) < 1e-6) continue;

@@ -8,12 +8,12 @@
 #include <vector>
 
 namespace smr {
-int get_ld_layout(bInfo* bdata, int ldWind, std::vector<std::uint64_t>& cols);
+int get_ld_layout(BedData* bdata, int ldWind, std::vector<std::uint64_t>& cols);
 }
 
 namespace {
-smr::bInfo make_panel(const std::vector<int>& positions, const std::vector<int>& chromosomes = {}) {
-  smr::bInfo panel;
+smr::BedData make_panel(const std::vector<int>& positions, const std::vector<int>& chromosomes = {}) {
+  smr::BedData panel;
   panel._bp = positions;
   panel._chr = chromosomes.empty() ? std::vector<int>(positions.size(), 1) : chromosomes;
   panel._include.resize(positions.size());
@@ -21,7 +21,7 @@ smr::bInfo make_panel(const std::vector<int>& positions, const std::vector<int>&
   return panel;
 }
 
-bool check_case(const std::string& name, smr::bInfo panel, int window_kb, int expected_window,
+bool check_case(const std::string& name, smr::BedData panel, int window_kb, int expected_window,
                 const std::vector<std::uint64_t>& expected_cols) {
   std::vector<std::uint64_t> cols;
   const int actual_window = smr::get_ld_layout(&panel, window_kb, cols);

@@ -746,12 +746,11 @@ void smr_heidi_trans_region_func(std::vector<SmrResult>& smrrlts, SmrReportWrite
       } else {
         printf("Analysing probe %s...\n", prbifo.probe_id_);
       }
-      double bxy_val = smrwk.byz_[maxid] / smrwk.bxz_[maxid];
-      double sexy_val = sqrt((smrwk.seyz_[maxid] * smrwk.seyz_[maxid] * smrwk.bxz_[maxid] * smrwk.bxz_[maxid] +
-                              smrwk.sexz_[maxid] * smrwk.sexz_[maxid] * smrwk.byz_[maxid] * smrwk.byz_[maxid]) /
-                             (smrwk.bxz_[maxid] * smrwk.bxz_[maxid] * smrwk.bxz_[maxid] * smrwk.bxz_[maxid]));
-      double chisqxy = bxy_val * bxy_val / (sexy_val * sexy_val);
-      double pxy_val = pchisq(chisqxy, 1);  //   double pxy=chi_prob(1,chisqxy); //works
+      const SmrEstimate smr_estimate = compute_smr_estimate(smrwk.byz_[maxid], smrwk.seyz_[maxid], smrwk.bxz_[maxid],
+                                                             smrwk.sexz_[maxid], 0.0, false);
+      double bxy_val = smr_estimate.effect_;
+      double sexy_val = smr_estimate.standard_error_;
+      double pxy_val = smr_estimate.p_value_;
       TransSmrReportRow report_row;
       if (writer) {
         report_row.base_ = {prbifo.probe_id_, prbifo.probechr_, prbifo.genename_, prbifo.bp_,

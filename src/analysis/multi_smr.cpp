@@ -437,15 +437,14 @@ void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData
     double sexz_max = slct_sexz[slct_maxid];
     double byz_max = slct_byz[slct_maxid];
     double seyz_max = slct_seyz[slct_maxid];
-    double bxy_max = byz_max / bxz_max;
-    double sexy_max = sqrt((seyz_max * seyz_max * bxz_max * bxz_max + sexz_max * sexz_max * byz_max * byz_max) /
-                           (bxz_max * bxz_max * bxz_max * bxz_max));
-    double chisqxy = bxy_max * bxy_max / (sexy_max * sexy_max);
+    const SmrEstimate smr_estimate = compute_smr_estimate(byz_max, seyz_max, bxz_max, sexz_max, 0.0, false);
+    double bxy_max = smr_estimate.effect_;
+    double sexy_max = smr_estimate.standard_error_;
     double zsxz_max = bxz_max / sexz_max;
     double zsyz_max = byz_max / seyz_max;
     double pxz_max = pchisq(zsxz_max * zsxz_max, 1);
     double pyz_max = pchisq(zsyz_max * zsyz_max, 1);
-    double pxy_max = pchisq(chisqxy, 1);
+    double pxy_max = smr_estimate.p_value_;
     printf("%ld SNPs are included into SMR and HEIDI test.\n", slctId.size());
 
     double set_pval_smr = -9;

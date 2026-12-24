@@ -820,6 +820,20 @@ static SmrRequest make_smr_request(const CliOptions& options, char* out_file_nam
   return request;
 }
 
+static MultiSmrRequest make_multi_smr_request(const CliOptions& options, char* out_file_name,
+                                              const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
+  MultiSmrRequest request;
+  request.base_ = make_smr_request(options, out_file_name, runtime, analysis_options);
+  request.eqtllist_file_name_ = options.eqtllist_file_name_;
+  request.eqtllist_index_ = options.eqtllist_index_;
+  request.setlst_name_ = options.setlst_name_;
+  request.gene_anno_name_ = options.gene_anno_name_;
+  request.set_wind_ = options.set_wind_;
+  request.ld_prune_multi_ = options.ld_prune_multi_;
+  request.enable_gwas_comments_ = options.enable_gwas_comments_;
+  return request;
+}
+
 void dispatch_options(const CliOptions& options) {
 #ifndef __APPLE__
   #if defined _WIN64 || defined _WIN32
@@ -841,6 +855,9 @@ void dispatch_options(const CliOptions& options) {
   SmrRequest smr_request;
   if (options.smr_flag_)
     smr_request = make_smr_request(options, out_file_name, runtime, analysis_options);
+  MultiSmrRequest multi_smr_request;
+  if (options.ssmrflg_)
+    multi_smr_request = make_multi_smr_request(options, out_file_name, runtime, analysis_options);
 
   /*
       show sample size/
@@ -985,23 +1002,11 @@ void dispatch_options(const CliOptions& options) {
     make_cojo(out_file_name, options.eqtl_file_name_, options.snplst_name_, options.snplst2exclde_, options.problst_name_, options.problst2exclde_, options.genelist_name_, options.b_flag_);
 
   else if (options.ssmrflg_ && options.eqtl_file_name_) {
-    smr_multiple_snp(out_file_name, options.b_file_name_, options.bld_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_,
-                    options.problst_name_, options.b_flag_, options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_,
-                    options.problst2exclde_, options.p_smr_, options.ref_snp_, options.heidioff_flag_, options.heidiskipthresh_, options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_,
-                    options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_,
-                    options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_, options.snpwind_flag_, options.cis_flag_, options.setlst_name_, options.gene_anno_name_,
-                    options.set_wind_, options.ld_min_, options.threshpsmrest_, options.sampleoverlap_, options.pmecs_, options.minsnpcor_, options.ld_prune_multi_, options.diff_freq_,
-                    options.diff_freq_ratio_, options.enable_gwas_comments_, runtime, analysis_options);
+    smr_multiple_snp(multi_smr_request);
   }
 
   else if (options.ssmrflg_ && options.eqtllist_file_name_) {
-    smr_multiple_snp_v2(out_file_name, options.b_file_name_, options.bld_file_name_, options.gwas_file_name_, options.eqtllist_file_name_, options.eqtllist_index_, options.maf_,
-                       options.indilst_name_, options.snplst_name_, options.problst_name_, options.b_flag_, options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_,
-                       options.indilst2remove_, options.snplst2exclde_, options.problst2exclde_, options.p_smr_, options.ref_snp_, options.heidioff_flag_, options.heidiskipthresh_,
-                       options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_,
-                       options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_,
-                       options.snpwind_flag_, options.cis_flag_, options.setlst_name_, options.gene_anno_name_, options.set_wind_, options.ld_min_, options.threshpsmrest_, options.sampleoverlap_,
-                       options.pmecs_, options.minsnpcor_, options.ld_prune_multi_, options.diff_freq_, options.diff_freq_ratio_, options.enable_gwas_comments_, runtime, analysis_options);
+    smr_multiple_snp_v2(multi_smr_request);
   }
 
   else if (options.smr_flag_ && !options.smr_trans_flag_)

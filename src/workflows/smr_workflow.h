@@ -54,7 +54,7 @@ struct SmrRequest {
     int chr_ = 0;
     int prbchr_ = 0;
     int snpchr_ = 0;
-    const char* prbname_ = nullptr;
+    char* prbname_ = nullptr;
     char* fromprbname_ = nullptr;
     char* toprbname_ = nullptr;
     int prb_wind_ = 1000;

@@ -3253,9 +3253,11 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
       for (int k = 0; k < _ttl_beta[pkey].size(); k++) {
         snpinfolst tmpinfo;
 
-        strcpy2(&tmpinfo.snprs_, _ttl_rs[pkey][k]);
-        strcpy2(&tmpinfo.a1_, _ttl_a1[pkey][k]);
-        strcpy2(&tmpinfo.a2_, _ttl_a2[pkey][k]);
+        // Non-owning strings: selection, sorting and output only read them;
+        // _ttl_rs/_ttl_a1/_ttl_a2 remain alive for the whole probe loop.
+        tmpinfo.snprs_ = const_cast<char*>(_ttl_rs[pkey][k].c_str());
+        tmpinfo.a1_ = const_cast<char*>(_ttl_a1[pkey][k].c_str());
+        tmpinfo.a2_ = const_cast<char*>(_ttl_a2[pkey][k].c_str());
         tmpinfo.beta_ = _ttl_beta[pkey][k];
         tmpinfo.se_ = _ttl_se[pkey][k];
         tmpinfo.snpchr_ = _ttl_chr[pkey][k];
@@ -3321,7 +3323,6 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
       cols[(j << 1) + 1] = real_num + cols[j << 1];
       cols[(j + 1) << 1] = (real_num << 1) + cols[j << 1];
 
-      free_snplist(snpinfoperprb);
     }
 
     // write value num into file

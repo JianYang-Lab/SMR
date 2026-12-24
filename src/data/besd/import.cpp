@@ -479,6 +479,53 @@ void read_smr_sa(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
   std::cout << lineNum << " SNPs infomation to be included from [" + std::string(esdpath) + "]." << std::endl;
 }
 
+struct PlinkQassocRow {
+  int chr_;
+  int bp_;
+  float beta_;
+  float se_;
+  bool valid_;
+};
+
+PlinkQassocRow parse_plink_qassoc_row(std::vector<std::string>& vs_buf, const char* buf, int line_num) {
+  if (vs_buf.size() != 9) {
+    printf("ERROR: the number of columns is incorrect in row %d.!", line_num + 2);
+    exit(EXIT_FAILURE);
+  }
+  if (vs_buf[0] == "NA" || vs_buf[0] == "na") {
+    printf("ERROR: the chromosome is \'NA\' in row %d.\n", line_num + 2);
+    exit(EXIT_FAILURE);
+  }
+  if (vs_buf[1] == "NA" || vs_buf[1] == "na") {
+    printf("ERROR: the SNP name is \'NA\' in row %d.\n", line_num + 2);
+    exit(EXIT_FAILURE);
+  }
+  PlinkQassocRow row;
+  if (vs_buf[0] == "X" || vs_buf[0] == "x") row.chr_ = 23;
+  else if (vs_buf[0] == "Y" || vs_buf[0] == "y") row.chr_ = 24;
+  else row.chr_ = atoi(vs_buf[0].c_str());
+  if (vs_buf[2] == "NA" || vs_buf[2] == "na") {
+    printf("ERROR: the SNP position is \'NA\' in row %d.\n", line_num + 2);
+    exit(EXIT_FAILURE);
+  }
+  row.bp_ = atoi(vs_buf[2].c_str());
+  to_upper(vs_buf[4]);
+  to_upper(vs_buf[5]);
+  to_upper(vs_buf[8]);
+  if (vs_buf[4] != "NA" && vs_buf[5] != "NA") {
+    row.beta_ = atof(vs_buf[4].c_str());
+    row.se_ = atof(vs_buf[5].c_str());
+    row.valid_ = true;
+  } else {
+    printf("WARNING: this row is omitted because beta or SE is missing (\"NA\").\n");
+    printf("%s\n", buf);
+    row.beta_ = -9;
+    row.se_ = -9;
+    row.valid_ = false;
+  }
+  return row;
+}
+
 void read_plink_qassoc_gz(std::vector<std::string>& rs, std::vector<int>& chr, std::vector<int>& bp,
                           std::vector<float>& beta, std::vector<float>& se, std::string esdpath) {
   std::cout << "Reading summary information from [" + esdpath + "]." << std::endl;
@@ -564,7 +611,7 @@ void read_plink_qassoc(std::vector<std::string>& rs, std::vector<int>& chr, std:
     exit(EXIT_FAILURE);
   }
   std::vector<std::string> vs_buf;
-  int col_num = split_string(buf, vs_buf, ", \t\n");
+  split_string(buf, vs_buf, ", \t\n");
   to_upper(vs_buf[0]);
   if (vs_buf[0] != "CHR") {
     printf("ERROR: the headers should start with \"CHR\"");
@@ -574,39 +621,15 @@ void read_plink_qassoc(std::vector<std::string>& rs, std::vector<int>& chr, std:
     flptr.getline(buf, MAX_LINE_SIZE);
     if (buf[0] != '\0') {
       vs_buf.clear();
-      int col_num = split_string(buf, vs_buf, ", \t\n");
-      if (col_num != 9) {
-        printf("ERROR: the number of columns is incorrect in row %d.!", lineNum + 2);
-        exit(EXIT_FAILURE);
-      }
-      if (vs_buf[0] == "NA" || vs_buf[0] == "na") {
-        printf("ERROR: the chromosome is \'NA\' in row %d.\n", lineNum + 2);
-        exit(EXIT_FAILURE);
-      }
-      if (vs_buf[1] == "NA" || vs_buf[1] == "na") {
-        printf("ERROR: the SNP name is \'NA\' in row %d.\n", lineNum + 2);
-        exit(EXIT_FAILURE);
-      }
-      int tmpchr;
-      if (vs_buf[0] == "X" || vs_buf[0] == "x") tmpchr = 23;
-      else if (vs_buf[0] == "Y" || vs_buf[0] == "y") tmpchr = 24;
-      else tmpchr = atoi(vs_buf[0].c_str());
-      chr.push_back(tmpchr);
+      split_string(buf, vs_buf, ", \t\n");
+      const PlinkQassocRow row = parse_plink_qassoc_row(vs_buf, buf, lineNum);
+      chr.push_back(row.chr_);
       rs.push_back(vs_buf[1]);
-      if (vs_buf[2] == "NA" || vs_buf[2] == "na") {
-        printf("ERROR: the SNP position is \'NA\' in row %d.\n", lineNum + 2);
-        exit(EXIT_FAILURE);
-      }
-      bp.push_back(atoi(vs_buf[2].c_str()));
-      to_upper(vs_buf[4]);
-      to_upper(vs_buf[5]);
-      to_upper(vs_buf[8]);
-      if (vs_buf[4] != "NA" && vs_buf[5] != "NA") {
-        beta.push_back(atof(vs_buf[4].c_str()));
-        se.push_back(atof(vs_buf[5].c_str()));
+      bp.push_back(row.bp_);
+      if (row.valid_) {
+        beta.push_back(row.beta_);
+        se.push_back(row.se_);
       } else {
-        printf("WARNING: this row is omitted because beta or SE is missing (\"NA\").\n");
-        printf("%s\n", buf);
         beta.push_back(-9);
         se.push_back(-9);
       }
@@ -641,7 +664,7 @@ void read_plink_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
     exit(EXIT_FAILURE);
   }
   std::vector<std::string> vs_buf;
-  int col_num = split_string(buf, vs_buf, ", \t\n");
+  split_string(buf, vs_buf, ", \t\n");
   to_upper(vs_buf[0]);
   if (vs_buf[0] != "CHR") {
     printf("ERROR: the headers should start with \"CHR\"");
@@ -652,38 +675,16 @@ void read_plink_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
     if (!read_summary_line(gzfile, flptr, gzflag, buf)) break;
     if (buf[0] != '\0') {
       vs_buf.clear();
-      int col_num = split_string(buf, vs_buf, ", \t\n");
-      if (col_num != 9) {
-        printf("ERROR: the number of columns is incorrect in row %d.!", lineNum + 2);
-        exit(EXIT_FAILURE);
-      }
-      if (vs_buf[0] == "NA" || vs_buf[0] == "na") {
-        printf("ERROR: the chromosome is \'NA\' in row %d.\n", lineNum + 2);
-        exit(EXIT_FAILURE);
-      }
-      if (vs_buf[1] == "NA" || vs_buf[1] == "na") {
-        printf("ERROR: the SNP name is \'NA\' in row %d.\n", lineNum + 2);
-        exit(EXIT_FAILURE);
-      }
-      if (vs_buf[0] == "X" || vs_buf[0] == "x") tmpesd.snpchr_ = 23;
-      else if (vs_buf[0] == "Y" || vs_buf[0] == "y") tmpesd.snpchr_ = 24;
-      else tmpesd.snpchr_ = atoi(vs_buf[0].c_str());
+      split_string(buf, vs_buf, ", \t\n");
+      const PlinkQassocRow row = parse_plink_qassoc_row(vs_buf, buf, lineNum);
+      tmpesd.snpchr_ = row.chr_;
       strcpy2(&tmpesd.snprs_, vs_buf[1]);
-      if (vs_buf[2] == "NA" || vs_buf[2] == "na") {
-        printf("ERROR: the SNP position is \'NA\' in row %d.\n", lineNum + 2);
-        exit(EXIT_FAILURE);
-      }
-      tmpesd.bp_ = atoi(vs_buf[2].c_str());
-      to_upper(vs_buf[4]);
-      to_upper(vs_buf[5]);
-      to_upper(vs_buf[8]);
-      if (vs_buf[4] != "NA" && vs_buf[5] != "NA") {
-        tmpesd.beta_ = atof(vs_buf[4].c_str());
-        tmpesd.se_ = atof(vs_buf[5].c_str());
+      tmpesd.bp_ = row.bp_;
+      if (row.valid_) {
+        tmpesd.beta_ = row.beta_;
+        tmpesd.se_ = row.se_;
         snpinfo.push_back(tmpesd);
       } else {
-        printf("WARNING: this row is omitted because beta or SE is missing (\"NA\").\n");
-        printf("%s\n", buf);
         tmpesd.beta_ = -9;
         tmpesd.se_ = -9;
       }

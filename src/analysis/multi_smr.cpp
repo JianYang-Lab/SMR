@@ -20,6 +20,9 @@
 #include <stdexcept>
 #include <utility>
 
+#include "analysis/heidi/heidi_test.hpp"
+#include "analysis/heidi/ld_covariance.hpp"
+#include "analysis/smr/smr_workspace.hpp"
 #include "infra/comm_func.hpp"
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
@@ -35,9 +38,6 @@ using namespace StatFunc;
 using namespace StrFunc;
 
 namespace SMRDATA {
-
-long fill_smr_wk_bounds(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP,
-                         std::int64_t lowerbp, std::int64_t upperbp, bool heidioffFlag);
 
 int maxabsid(std::vector<double>& zsxz, std::vector<int>& ids) {
   int id = ids[0];

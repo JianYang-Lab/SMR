@@ -1,0 +1,1157 @@
+#include "analysis/smr/smr_analysis.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <unordered_set>
+#include <utility>
+#include <vector>
+
+#include <fmt/base.h>
+#include <spdlog/spdlog.h>
+
+#include "infra/comm_func.hpp"
+#include "SMR_data.hpp"
+#include "infra/distributions.hpp"
+#include "infra/string_utils.hpp"
+#include "error_codes.hpp"
+#include "linalg/DenseSolvers.h"
+#include "linalg/ExecutionContext.hpp"
+#include "linalg/Syrk.h"
+#include "analysis/heidi/heidi_test.hpp"
+#include "analysis/smr/smr_workspace.hpp"
+
+using namespace CommFunc;
+using namespace StatFunc;
+using namespace StrFunc;
+
+extern int MAX_NUM_LD;
+
+namespace SMRDATA {
+
+void progress_print(float progress);
+
+int get_num_probes(eqtlInfo* esdata, double p_smr, int cis_itvl) {
+  int numprb = 0;
+  const double chi2_threshold = p_smr == 0 ? 0 : qchisq(p_smr, 1);
+  const bool direct_pvalue = p_smr == 0 || chi2_threshold < 0;
+  const auto passes_threshold = [p_smr, chi2_threshold, direct_pvalue](double z) {
+    if (direct_pvalue) return pchisq(z * z, 1) <= p_smr;
+    return z * z >= chi2_threshold;
+  };
+  if (esdata->_valNum == 0) {
+    for (int ii = 0; ii < esdata->_include.size(); ii++) {
+      long i = esdata->_include[ii];
+      bool significant = false;
+
+      int prbbp = esdata->_epi_bp[i];
+      int prbchr = esdata->_epi_chr[i];
+      int cisR = prbbp + cis_itvl * 1000;
+      int cisL = (prbbp - cis_itvl * 1000) > 0 ? (prbbp - cis_itvl * 1000) : 0;
+      const auto window = dense_snp_window(esdata, prbchr, cisL, cisR);
+      for (int j = window.first; j < window.second; ++j) {
+        int snpbp = esdata->_esi_bp[j];
+        int snpchr = esdata->_esi_chr[j];
+        if (snpchr == prbchr && snpbp >= cisL && snpbp <= cisR) {
+          double beta = esdata->_bxz[i][j];
+          double se = esdata->_sexz[i][j];
+          if (fabs(se + 9) < 1e-6) continue;
+          double zsxz = beta / se;
+          if (passes_threshold(zsxz)) {
+            significant = true;
+            break;
+          }
+        }
+      }
+      if (significant) numprb++;
+    }
+  } else {
+    for (int ii = 0; ii < esdata->_include.size(); ii++) {
+      std::uint64_t proid = esdata->_include[ii];
+      std::uint64_t pos = esdata->_cols[proid << 1];
+      std::uint64_t pos1 = esdata->_cols[(proid << 1) + 1];
+      std::uint64_t num = pos1 - pos;
+
+      bool significant = false;
+      int prbbp = esdata->_epi_bp[proid];
+      int prbchr = esdata->_epi_chr[proid];
+      int cisR = prbbp + cis_itvl * 1000;
+      int cisL = (prbbp - cis_itvl * 1000) > 0 ? (prbbp - cis_itvl * 1000) : 0;
+      for (int j = 0; j < num; j++) {
+        int esiid = esdata->_rowid[pos + j];
+        int snpbp = esdata->_esi_bp[esiid];
+        int snpchr = esdata->_esi_chr[esiid];
+        if (snpchr == prbchr && snpbp >= cisL && snpbp <= cisR) {
+          double beta = esdata->_val[pos + j];
+          double se = esdata->_val[pos + j + num];
+          double zsxz = beta / se;
+          if (passes_threshold(zsxz)) {
+            significant = true;
+            break;
+          }
+        }
+      }
+      if (significant) numprb++;
+    }
+  }
+
+  return numprb;
+}
+void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bdata, gwasData* gdata, eqtlInfo* esdata,
+                    int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP, double p_hetero,
+                    double ld_top, int m_hetero, double p_smr, double threshpsmrest, bool new_heidi_mth, bool opt,
+                    double ld_min, int opt_hetero, bool sampleoverlap, double pmecs, int minCor,
+                    std::unordered_map<std::string, std::string>& prb_snp, bool targetLstFlg) {
+  std::uint64_t probNum = esdata->_include.size();
+  double thresh_heidi = chi_val(1, p_hetero), theta = 0;
+  VectorXd zsxz;
+  FILE* smr = nullptr;
+  long write_count = 0, noSNPprb = 0, noSNPprbPassthresh = 0;
+  std::string outstr = "";
+  std::string smrfile = "";
+  if (outFileName != nullptr) {
+    smrfile = std::string(outFileName) + ".smr";
+    smr = fopen(smrfile.c_str(), "w");
+    if (!(smr)) {
+      printf("ERROR: open error %s\n", smrfile.c_str());
+      exit(1);
+    }
+    if (refSNP || targetLstFlg)
+      outstr =
+          "probeID\tProbeChr\tGene\tProbe_bp\ttargetSNP\ttargetSNP_chr\ttargetSNP_bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_"
+          "GWAS\tb_eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_HEIDI\tnsnp_HEIDI\n";
+    else
+      outstr =
+          "probeID\tProbeChr\tGene\tProbe_bp\ttopSNP\ttopSNP_chr\ttopSNP_bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_GWAS\tb_"
+          "eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_HEIDI\tnsnp_HEIDI\n";
+    fputs_checked(outstr.c_str(), smr);
+  } else {
+    smrrlts.clear();
+  }
+  int numsigprobe = get_num_probes(esdata, p_smr, cis_itvl);
+  SMRWK smrwk;
+  if (!mute) {
+    printf(
+        "\nPerforming SMR analysis (SMR and HEIDI tests) for %d probes (with at least a cis-eQTL at p < %0.2e)... \n",
+        numsigprobe, p_smr);
+    printf("For each probe, the analysis will only include SNPs with eQTL p-values < %e,\n", p_hetero);
+    printf(
+        "then exclude SNPs with LD r-squared between top-SNP > %0.2f or < %0.2f, and further exclude one of each pair "
+        "of the remaining SNPs with LD r-squared > %0.2f.\n",
+        ld_top, ld_min, ld_top);
+  }
+
+  cis_itvl = cis_itvl * 1000;
+  double cr = 0;
+  for (int ii = 0; ii < probNum; ii++) {
+    if (!mute) progress(ii, cr, static_cast<int>(probNum));
+    int i = esdata->_include[ii];
+    int probebp = esdata->_epi_bp[i];
+    int probechr = esdata->_epi_chr[i];
+    std::string probename = esdata->_epi_prbID[i];
+    std::string probegene = esdata->_epi_gene[i];
+    char probeorien = esdata->_epi_orien[i];
+    std::string specifiedsnp;
+    if (prb_snp.size() > 0) {
+      auto iter = prb_snp.find(probename);
+      if (iter != prb_snp.end()) {
+        specifiedsnp = iter->second;
+        if (targetLstFlg) {
+          refSNP = specifiedsnp.c_str();
+        }  // else printf("The SNP %s of probe %s extracted from the SNP - probe
+      }
+    }
+
+    init_smr_wk(&smrwk);
+    smrwk.cur_prbidx = i;
+    smrwk.cur_chr = probechr;
+    long maxid = -9;
+    if (refSNP || prb_snp.size() > 0) {
+      std::vector<int> topTransBP;
+      std::vector<int> topTransRowid;
+      std::vector<int> topTransChr;
+      if (prb_snp.size() == 0) specifiedsnp = std::string(refSNP);
+      auto iter2 = esdata->_snp_name_map.find(specifiedsnp);
+      if (iter2 != esdata->_snp_name_map.end()) {
+        int idx = iter2->second;
+        topTransRowid.push_back(idx);
+        topTransBP.push_back(esdata->_esi_bp[idx]);
+        topTransChr.push_back(esdata->_esi_chr[idx]);
+        maxid = fill_trans_smr_wk(bdata, gdata, esdata, &smrwk, topTransRowid, topTransBP, topTransChr, refSNP,
+                                  cis_itvl, cis_itvl, heidioffFlag, 0);
+      } else {
+        continue;
+      }
+
+    } else maxid = fill_smr_wk(bdata, gdata, esdata, &smrwk, refSNP, cis_itvl, heidioffFlag);
+
+    if (refSNP != nullptr && maxid == -9) {
+      continue;
+    }
+    if (smrwk.bxz.size() == 0) {
+      noSNPprb++;
+      continue;
+    }
+
+    Map<VectorXd> ei_bxz(&smrwk.bxz[0], smrwk.bxz.size());
+    Map<VectorXd> ei_sexz(&smrwk.sexz[0], smrwk.sexz.size());
+    if (sampleoverlap) {
+      double z2mecs = qchisq(pmecs, 1);
+      double zmecs = sqrt(z2mecs);
+      std::vector<double> zxz, zyz;
+      for (int k = 0; k < smrwk.bxz.size(); k++) {
+        double z1 = smrwk.bxz[k] / smrwk.sexz[k];
+        double z2 = smrwk.byz[k] / smrwk.seyz[k];
+        if (fabs(z1) < zmecs && fabs(z2) < zmecs) {
+          zxz.push_back(z1);
+          zyz.push_back(z2);
+        }
+      }
+      if (zxz.size() < minCor) {
+        continue;
+      } else {
+        theta = cor(zxz, zyz);
+      }
+    }
+    zsxz = ei_bxz.array() / ei_sexz.array();
+
+    if (refSNP == nullptr) {
+      if (opt) maxid = max_zsmr_id(&smrwk, p_smr);
+      else maxid = max_abs_id(zsxz);
+    }
+    if (maxid == -9) {
+      noSNPprbPassthresh++;
+      continue;
+    }
+    double pxz_val = pchisq(zsxz[maxid] * zsxz[maxid], 1);
+
+    if (refSNP == nullptr && pxz_val > p_smr) {
+      noSNPprbPassthresh++;
+      continue;
+    } else {
+    }
+
+    /*****test***/
+    //
+
+    /******/
+
+    double byzt = smrwk.byz[maxid], bxzt = smrwk.bxz[maxid], seyzt = smrwk.seyz[maxid], sexzt = smrwk.sexz[maxid];
+
+    // SMR test (Zhu et al. 2016, Nat Genet 48:481-487, doi:10.1038/ng.3538):
+    // b_SMR = b_zy / b_zx (Wald ratio at the top cis-eQTL), se_SMR by the first-order
+    // delta method, and T_SMR = (b_SMR/se_SMR)^2 ~ chi2(1) below.
+    double bxy_val = byzt / bxzt;
+    double sexy_val = -9;
+    if (sampleoverlap) {
+      sexy_val = sqrt(seyzt * seyzt / (bxzt * bxzt) + sexzt * sexzt * byzt * byzt / (bxzt * bxzt * bxzt * bxzt) -
+                      2 * theta * seyzt * sexzt * byzt / (bxzt * bxzt * bxzt));
+    } else {
+      sexy_val = sqrt((seyzt * seyzt * bxzt * bxzt + sexzt * sexzt * byzt * byzt) / (bxzt * bxzt * bxzt * bxzt));
+    }
+    double chisqxy = bxy_val * bxy_val / (sexy_val * sexy_val);
+    double pxy_val = pchisq(chisqxy, 1);  //   double pxy=chi_prob(1,chisqxy); //works
+
+    SMRRLT currlt;
+    if (smr) {
+      outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + smrwk.rs[maxid] +
+               '\t' + atos(smrwk.snpchrom[maxid]) + '\t' + atos(smrwk.bpsnp[maxid]) + '\t' + smrwk.allele1[maxid] +
+               '\t' + smrwk.allele2[maxid] + '\t' + atos(smrwk.freq[maxid]) + '\t';
+      outstr += atos(smrwk.byz[maxid]) + '\t' + atos(smrwk.seyz[maxid]) + '\t' + dtos(smrwk.pyz[maxid]) + '\t';
+      outstr += atos(smrwk.bxz[maxid]) + '\t' + atos(smrwk.sexz[maxid]) + '\t' + dtos(pxz_val) + '\t';
+      outstr += atos(bxy_val) + '\t' + atos(sexy_val) + '\t' + dtos(pxy_val) + '\t';
+
+    } else {
+      currlt.ProbeID = probename;
+      currlt.ProbeChr = probechr;
+      currlt.Gene = probegene;
+      currlt.Probe_bp = probebp;
+      currlt.Orien = probeorien;
+      currlt.SNP = smrwk.rs[maxid];
+      currlt.SNP_Chr = smrwk.snpchrom[maxid];
+      currlt.SNP_bp = smrwk.bpsnp[maxid];
+      currlt.A1 = smrwk.allele1[maxid];
+      currlt.A2 = smrwk.allele2[maxid];
+      currlt.Freq = smrwk.freq[maxid];
+      currlt.b_GWAS = smrwk.byz[maxid];
+      currlt.se_GWAS = smrwk.seyz[maxid];
+      currlt.p_GWAS = smrwk.pyz[maxid];
+      currlt.b_eQTL = smrwk.bxz[maxid];
+      currlt.se_eQTL = smrwk.sexz[maxid];
+      currlt.p_eQTL = pxz_val;
+      currlt.b_SMR = bxy_val;
+      currlt.se_SMR = sexy_val;
+      currlt.p_SMR = pxy_val;
+    }
+
+    if (heidioffFlag || pxy_val > heidiskipthresh) {
+      if (smr) {
+        outstr += std::string("NA") + '\t' + std::string("NA") + '\n';
+        if (fputs_checked(outstr.c_str(), smr)) {
+          printf("ERROR: in writing file %s .\n", smrfile.c_str());
+          exit(EXIT_FAILURE);
+        }
+        write_count++;
+      } else {
+        currlt.p_HET = -9;
+        currlt.nsnp = -9;
+        smrrlts.push_back(std::move(currlt));
+      }
+
+    } else {
+      /****Generate the test data***/
+      /*****/
+
+      long nsnp = -9;
+      double pdev = -9;
+      if (!heidioffFlag) {
+        if (new_heidi_mth) {
+          if (refSNP != nullptr)
+            pdev = heidi_test_ref_new(bdata, &smrwk, ld_top, thresh_heidi, m_hetero, nsnp, static_cast<int>(maxid),
+                                      ld_min, opt_hetero, sampleoverlap, theta);
+          else
+            pdev = heidi_test_new(bdata, &smrwk, ld_top, thresh_heidi, m_hetero, nsnp, ld_min, opt_hetero,
+                                  sampleoverlap, theta);
+        } else pdev = heidi_test(bdata, &smrwk, maxid, ld_top, thresh_heidi, m_hetero, nsnp);
+      }
+      if (smr) {
+        outstr += (pdev >= 0 ? dtos(pdev) : "NA") + '\t' + (nsnp > 0 ? atos(nsnp + 1) : "NA") + '\n';
+        if (fputs_checked(outstr.c_str(), smr)) {
+          printf("ERROR: in writing file %s .\n", smrfile.c_str());
+          exit(EXIT_FAILURE);
+        }
+        write_count++;
+      } else {
+        currlt.p_HET = pdev;
+        currlt.nsnp = static_cast<int>(nsnp);
+        smrrlts.push_back(std::move(currlt));
+      }
+    }
+  }
+  if (smr) {
+    printf("Results of %ld probes have been saved in file %s.\n", write_count, smrfile.c_str());
+    fclose(smr);
+  } else {
+    if (!mute) printf("Results of %ld probes have been returned.\n", smrrlts.size());
+  }
+}
+void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, ldInfo* ldinfo, FILE* ldfptr, gwasData* gdata,
+                    eqtlInfo* esdata, int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP,
+                    double p_hetero, double ld_top, int m_hetero, double p_smr, double threshpsmrest,
+                    bool new_heidi_mth, bool opt, double ld_min, int opt_hetero, bool sampleoverlap, double pmecs,
+                    int minCor, std::unordered_map<std::string, std::string>& prb_snp, bool targetLstFlg) {
+  std::uint64_t probNum = esdata->_include.size();
+  double thresh_heidi = chi_val(1, p_hetero), theta = 0;
+  VectorXd _byz, _seyz, _bxz, _sexz, _zsxz, ld_v, zsxz;
+  MatrixXd _X, _LD, _LD_heidi, _X_heidi;
+  std::unordered_map<std::string, std::string>::iterator iter;
+  std::unordered_map<std::string, int>::iterator iter2;
+  FILE* smr = nullptr;
+  long write_count = 0, noSNPprb = 0, noSNPprbPassthresh = 0;
+  std::string outstr = "";
+  std::string smrfile = "";
+  if (outFileName != nullptr) {
+    smrfile = std::string(outFileName) + ".smr";
+    smr = fopen(smrfile.c_str(), "w");
+    if (!(smr)) {
+      printf("ERROR: open error %s\n", smrfile.c_str());
+      exit(1);
+    }
+    if (refSNP || targetLstFlg)
+      outstr =
+          "probeID\tProbeChr\tGene\tProbe_bp\ttargetSNP\ttargetSNP_chr\ttargetSNP_bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_"
+          "GWAS\tb_eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_HEIDI\tnsnp_HEIDI\n";
+    else
+      outstr =
+          "probeID\tProbeChr\tGene\tProbe_bp\ttopSNP\ttopSNP_chr\ttopSNP_bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_GWAS\tb_"
+          "eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_HEIDI\tnsnp_HEIDI\n";
+    fputs_checked(outstr.c_str(), smr);
+  }
+  int numsigprobe = get_num_probes(esdata, p_smr, cis_itvl);
+  SMRWK smrwk;
+  printf("\nPerforming SMR analysis (SMR and HEIDI tests) for %d probes (with at least a cis-eQTL at p < %0.2e)... \n",
+         numsigprobe, p_smr);
+  printf("For each probe, the analysis will only include SNPs with eQTL p-values < %e,\n", p_hetero);
+  printf(
+      "then exclude SNPs with LD r-squared between top-SNP > %0.2f or < %0.2f, and further exclude one of each "
+      "pair of the remaining SNPs with LD r-squared > %0.2f.\n",
+      ld_top, ld_min, ld_top);
+
+  cis_itvl = cis_itvl * 1000;
+  double cr = 0;
+  for (int ii = 0; ii < probNum; ii++) {
+    progress(ii, cr, static_cast<int>(probNum));
+
+    int i = esdata->_include[ii];
+    int probebp = esdata->_epi_bp[i];
+    int probechr = esdata->_epi_chr[i];
+    std::string probename = esdata->_epi_prbID[i];
+    std::string probegene = esdata->_epi_gene[i];
+    std::string specifiedsnp;
+    if (prb_snp.size() > 0) {
+      iter = prb_snp.find(probename);
+      if (iter != prb_snp.end()) {
+        specifiedsnp = iter->second;
+        if (targetLstFlg) {
+          refSNP = specifiedsnp.c_str();
+        }
+      }
+    }
+
+    init_smr_wk(&smrwk);
+    smrwk.cur_prbidx = i;
+    smrwk.cur_chr = probechr;
+    long maxid = -9;
+    if (refSNP || prb_snp.size() > 0) {
+      std::vector<int> topTransBP;
+      std::vector<int> topTransRowid;
+      std::vector<int> topTransChr;
+      if (prb_snp.size() == 0) specifiedsnp = std::string(refSNP);
+      iter2 = esdata->_snp_name_map.find(specifiedsnp);
+      if (iter2 != esdata->_snp_name_map.end()) {
+        int idx = iter2->second;
+        topTransRowid.push_back(idx);
+        topTransBP.push_back(esdata->_esi_bp[idx]);
+        topTransChr.push_back(esdata->_esi_chr[idx]);
+        maxid = fill_trans_smr_wk(ldinfo, gdata, esdata, &smrwk, topTransRowid, topTransBP, topTransChr, refSNP,
+                                  cis_itvl, cis_itvl, heidioffFlag, 0);
+      } else {
+        continue;
+      }
+
+    } else maxid = fill_smr_wk(ldinfo, gdata, esdata, &smrwk, refSNP, cis_itvl, heidioffFlag);
+
+    if (refSNP != nullptr && maxid == -9) {
+      continue;
+    }
+    if (smrwk.bxz.size() == 0) {
+      noSNPprb++;
+      continue;
+    }
+
+    Map<VectorXd> ei_bxz(&smrwk.bxz[0], smrwk.bxz.size());
+    Map<VectorXd> ei_sexz(&smrwk.sexz[0], smrwk.sexz.size());
+    if (sampleoverlap) {
+      double z2mecs = qchisq(pmecs, 1);
+      double zmecs = sqrt(z2mecs);
+      std::vector<double> zxz, zyz;
+      for (int k = 0; k < smrwk.bxz.size(); k++) {
+        double z1 = smrwk.bxz[k] / smrwk.sexz[k];
+        double z2 = smrwk.byz[k] / smrwk.seyz[k];
+        if (fabs(z1) < zmecs && fabs(z2) < zmecs) {
+          zxz.push_back(z1);
+          zyz.push_back(z2);
+        }
+      }
+      if (zxz.size() < minCor) {
+        continue;
+      } else {
+        theta = cor(zxz, zyz);
+      }
+    }
+    zsxz = ei_bxz.array() / ei_sexz.array();
+
+    if (refSNP == nullptr) {
+      if (opt) maxid = max_zsmr_id(&smrwk, p_smr);
+      else maxid = max_abs_id(zsxz);
+    }
+    if (maxid == -9) {
+      noSNPprbPassthresh++;
+      continue;
+    }
+    double pxz_val = pchisq(zsxz[maxid] * zsxz[maxid], 1);
+
+    if (refSNP == nullptr && pxz_val > p_smr) {
+      noSNPprbPassthresh++;
+      continue;
+    }
+
+    double byzt = smrwk.byz[maxid], bxzt = smrwk.bxz[maxid], seyzt = smrwk.seyz[maxid], sexzt = smrwk.sexz[maxid];
+    // SMR test (Zhu et al. 2016, Nat Genet 48:481-487, doi:10.1038/ng.3538):
+    // b_SMR = b_zy / b_zx (Wald ratio at the top cis-eQTL), se_SMR by the first-order
+    // delta method, and T_SMR = (b_SMR/se_SMR)^2 ~ chi2(1) below.
+    double bxy_val = byzt / bxzt;
+    double sexy_val = -9;
+    if (sampleoverlap) {
+      sexy_val = sqrt(seyzt * seyzt / (bxzt * bxzt) + sexzt * sexzt * byzt * byzt / (bxzt * bxzt * bxzt * bxzt) -
+                      2 * theta * seyzt * sexzt * byzt / (bxzt * bxzt * bxzt));
+    } else {
+      sexy_val = sqrt((seyzt * seyzt * bxzt * bxzt + sexzt * sexzt * byzt * byzt) / (bxzt * bxzt * bxzt * bxzt));
+    }
+    double chisqxy = bxy_val * bxy_val / (sexy_val * sexy_val);
+    double pxy_val = pchisq(chisqxy, 1);  //   double pxy=chi_prob(1,chisqxy); //works
+
+    if (smr) {
+      outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + smrwk.rs[maxid] +
+               '\t' + atos(smrwk.snpchrom[maxid]) + '\t' + atos(smrwk.bpsnp[maxid]) + '\t' + smrwk.allele1[maxid] +
+               '\t' + smrwk.allele2[maxid] + '\t' + atos(smrwk.freq[maxid]) + '\t';
+      outstr += atos(smrwk.byz[maxid]) + '\t' + atos(smrwk.seyz[maxid]) + '\t' + dtos(smrwk.pyz[maxid]) + '\t';
+      outstr += atos(smrwk.bxz[maxid]) + '\t' + atos(smrwk.sexz[maxid]) + '\t' + dtos(pxz_val) + '\t';
+      outstr += atos(bxy_val) + '\t' + atos(sexy_val) + '\t' + dtos(pxy_val) + '\t';
+    }
+
+    if (heidioffFlag || pxy_val > threshpsmrest) {
+      if (smr) {
+        outstr += std::string("NA") + '\t' + std::string("NA") + '\n';
+        if (fputs_checked(outstr.c_str(), smr)) {
+          printf("ERROR: in writing file %s .\n", smrfile.c_str());
+          exit(EXIT_FAILURE);
+        }
+        write_count++;
+      }
+    } else {
+      long nsnp = -9;
+      double pdev = -9;
+      if (!heidioffFlag) {
+        pdev = heidi_test_ref_new(ldinfo, ldfptr, &smrwk, ld_top, thresh_heidi, m_hetero, nsnp, static_cast<int>(maxid),
+                                  ld_min, opt_hetero, sampleoverlap, theta);
+      }
+      if (smr) {
+        outstr += (pdev >= 0 ? dtos(pdev) : "NA") + '\t' + (nsnp > 0 ? atos(nsnp + 1) : "NA") + '\n';
+        if (fputs_checked(outstr.c_str(), smr)) {
+          printf("ERROR: in writing file %s .\n", smrfile.c_str());
+          exit(EXIT_FAILURE);
+        }
+        write_count++;
+      }
+    }
+  }
+  if (smr) {
+    printf("Results of %ld probes have been saved in file %s.\n", write_count, smrfile.c_str());
+    fclose(smr);
+  }
+}
+void smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName, double maf,
+         char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero, double ld_top,
+         int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde, char* problst2exclde, double p_smr,
+         char* refSNP, bool heidioffFlag, double heidiskipthresh, int cis_itvl, char* genelistName, int chr, int prbchr,
+         const char* prbname, char* fromprbname, char* toprbname, int prbWind, int fromprbkb, int toprbkb,
+         bool prbwindFlag, char* genename, int snpchr, char* snprs, char* fromsnprs, char* tosnprs, int snpWind,
+         int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, double threshpsmrest, bool new_het_mth, bool opt,
+         char* prbseqregion, double ld_min, bool sampleoverlap, double pmecs, int minCor, char* targetsnpproblstName,
+         char* snpproblstName, double afthresh, double percenthresh) {
+  if (ld_min > ld_top) {
+    printf("ERROR: --ld-min %f is larger than --ld-top %f.\n", ld_min, ld_top);
+    exit(EXIT_FAILURE);
+  }
+  if (refSNP && targetsnpproblstName) {
+    printf("ERROR: --target-snp and --extract-target-snp-probe both found in your command. please disable one.\n");
+    exit(EXIT_FAILURE);
+  }
+  if (snpproblstName && targetsnpproblstName) {
+    printf(
+        "ERROR: --extract-target-snp-probe and --extract-snp-probe both found in your command. please disable one.\n");
+    exit(EXIT_FAILURE);
+  }
+  setNbThreads(thread_num);
+
+  bInfo bdata;
+  ldInfo ldinfo;
+  FILE* bld = nullptr;
+  gwasData gdata;
+  eqtlInfo esdata;
+  bool targetLstflg = false;
+  std::unordered_map<std::string, std::string> prb_snp;
+
+  if (!heidioffFlag && bFileName == nullptr && bldFileName == nullptr)
+    throw std::runtime_error(
+        "ERROR: please input Plink file or LD file for the SMR analysis using the flag --bfile or --bld.");
+  if (gwasFileName == nullptr)
+    throw std::runtime_error(
+        "ERROR: please input GWAS summary data for the SMR analysis using the flag --gwas-summary.");
+  if (eqtlFileName == nullptr)
+    throw std::runtime_error(
+        "ERROR: please input eQTL summary data for the SMR analysis using the flag --eqtl-summary.");
+
+  read_gwas_data(&gdata, gwasFileName);
+  read_esifile(&esdata, std::string(eqtlFileName) + ".esi");
+  esi_man(&esdata, snplstName, chr, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag, false,
+          cis_itvl, prbname);
+  if (snplst2exclde != nullptr) exclude_eqtl_snp(&esdata, snplst2exclde);
+  if (!heidioffFlag) {
+    if (bFileName) {
+      read_famfile(&bdata, std::string(bFileName) + ".fam");
+      if (indilstName != nullptr) keep_indi(&bdata, indilstName);
+      if (indilst2remove != nullptr) remove_indi(&bdata, indilst2remove);
+      read_bimfile(&bdata, std::string(bFileName) + ".bim");
+      if (snplstName != nullptr) extract_snp(&bdata, snplstName);
+      if (snplst2exclde != nullptr) exclude_snp(&bdata, snplst2exclde);
+      allele_check(&bdata, &gdata, &esdata);
+      read_bedfile(&bdata, std::string(bFileName) + ".bed");
+      if (bdata._mu.empty()) calcu_mu(&bdata);
+      if (maf > 0) {
+        filter_snp_maf(&bdata, maf);
+        update_geIndx(&bdata, &gdata, &esdata);
+      }
+      if (forcefrqck) {
+        double prop = freq_check(&bdata, &gdata, &esdata, afthresh, percenthresh);
+        if (prop > percenthresh) {
+          printf(
+              "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
+              "difference check. You can change the proportion threshold by the flag --diff-freq-prop.\n",
+              100 * percenthresh);
+          exit(EXIT_FAILURE);
+        }
+      }
+
+    } else {
+      char inputname[FNAMESIZE];
+      memcpy(inputname, bldFileName, strlen(bldFileName) + 1);
+      char* suffix = inputname + strlen(bldFileName);
+      memcpy(suffix, ".esi", 5);
+      read_ld_esifile(&ldinfo, inputname);
+      ld_esi_man(&ldinfo, snplstName, snplst2exclde, chr, snprs, fromsnprs, tosnprs, snpWind, false, fromsnpkb, tosnpkb,
+                 nullptr);
+      if (ldinfo._esi_include.size() == 0) {
+        printf("Error: no SNP included.\n");
+        exit(EXIT_FAILURE);
+      }
+      allele_check(&ldinfo, &gdata, &esdata, maf, afthresh, percenthresh);
+      memcpy(suffix, ".bld", 5);
+      std::vector<int> headers;
+      headers.resize(RESERVEDUNITS);
+      bld = fopen(inputname, "rb");
+      if (bld == nullptr) {
+        printf("Error: can't open file %s.\n", inputname);
+        exit(EXIT_FAILURE);
+      }
+      if (fread(&headers[0], sizeof(int), RESERVEDUNITS, bld) != RESERVEDUNITS) {
+        printf("ERROR: File %s read failed!\n", inputname);
+        exit(EXIT_FAILURE);
+      }
+      int indicator = headers[0];
+      if (indicator == 0) printf("\nReading ld r from binary file %s...\n", inputname);
+      else printf("\nReading ld r-squared from binary file %s...\n", inputname);
+      std::uint64_t valnum = readuint64(bld), colNum = ldinfo._snpNum + 1;
+      std::uint64_t cur_pos = ftell(bld);
+      fseek(bld, 0L, SEEK_END);
+      std::uint64_t size_file = ftell(bld);
+      fseek(bld, cur_pos, SEEK_SET);
+      if (size_file - (RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t) +
+                       valnum * sizeof(float)) !=
+          0) {
+        printf("ERROR: File %s is broken!\n", inputname);
+        exit(EXIT_FAILURE);
+      }
+      ldinfo._cols.resize(colNum);
+      fread(&ldinfo._cols[0], sizeof(std::uint64_t), colNum, bld);
+      ldinfo._bld_mapped = mmap_file(inputname);
+    }
+  } else {
+    allele_check(&gdata, &esdata);
+    if (forcefrqck) {
+      double prop = freq_check(&gdata, &esdata, afthresh, percenthresh);
+      if (prop > percenthresh) {
+        printf(
+            "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
+            "difference check. You can change the proportion threshold by the flag --diff-freq-prop.\n",
+            100 * percenthresh);
+        exit(EXIT_FAILURE);
+      }
+    }
+  }
+  update_gwas(&gdata);
+
+  std::cout << "Reading eQTL summary data..." << std::endl;
+  read_epifile(&esdata, std::string(eqtlFileName) + ".epi");
+  if (prbseqregion != nullptr) {
+    read_epistartend(&esdata, prbseqregion);
+  }
+  epi_man(&esdata, problstName, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb,
+          prbwindFlag, genename);
+  if (targetsnpproblstName) {
+    targetLstflg = true;
+    extract_targets(&esdata, targetsnpproblstName, prb_snp);
+  }
+  if (snpproblstName) extract_targets(&esdata, snpproblstName, prb_snp);
+
+  if (problst2exclde != nullptr) exclude_prob(&esdata, problst2exclde);
+  read_besdfile(&esdata, std::string(eqtlFileName) + ".besd");
+  if (esdata._rowid.empty() && esdata._bxz.empty()) {
+    printf("ERROR: no data are included in the analysis.\n");
+    exit(ERROR_EQTL_NO_DATA);
+  }
+
+  std::vector<SMRRLT> smrrlts;
+  if (bFileName)
+    smr_heidi_func(smrrlts, outFileName, &bdata, &gdata, &esdata, cis_itvl, heidioffFlag, heidiskipthresh, refSNP,
+                   p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mth, opt, ld_min, opt_hetero,
+                   sampleoverlap, pmecs, minCor, prb_snp, targetLstflg);
+  else {
+    smr_heidi_func(smrrlts, outFileName, &ldinfo, bld, &gdata, &esdata, cis_itvl, heidioffFlag, heidiskipthresh, refSNP,
+                   p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mth, opt, ld_min, opt_hetero,
+                   sampleoverlap, pmecs, minCor, prb_snp, targetLstflg);
+    if (bld) {
+      fclose(bld);
+    }
+  }
+}
+void slct_trans_per_prb(std::vector<int>& slct_idx, std::vector<int>& regionChr, std::vector<long>& snpNumPerRegion,
+                        std::vector<long>& leftbound, std::vector<long>& rightbound, probeinfolst* prbifo,
+                        std::vector<info4trans>& snpinfo, long cis_itvl, long trans_itvl, double transThres) {
+  std::map<std::string, int> rsa_map;
+  std::map<std::string, int>::iterator iter;
+  long rsNum = 0;
+
+  std::vector<bool> extend;
+  std::vector<bool> merge;
+
+  // extract info
+  std::string probid = prbifo->probeId;
+  long probbp = prbifo->bp;
+  long probchr = prbifo->probechr;
+  long cisuperBounder = probbp + cis_itvl;
+  long cislowerBounder = ((probbp - cis_itvl > 0) ? (probbp - cis_itvl) : 0);
+
+  for (int l = 0; l < snpinfo.size(); l++) {
+    if (fabs(snpinfo[l].se + 9) > 1e-6) {
+      double zsxz = snpinfo[l].beta / snpinfo[l].se;
+      double pxz = pchisq(zsxz * zsxz, 1);
+
+      if (!(snpinfo[l].snpchr == probchr && snpinfo[l].bp <= cisuperBounder && snpinfo[l].bp >= cislowerBounder) &&
+          pxz <= transThres) {
+        std::uint64_t transNum = 0;
+        int curChr = snpinfo[l].snpchr;
+        std::string chckstr =
+            std::string(snpinfo[l].snprs) + ":" + std::string(snpinfo[l].a1) + ":" + std::string(snpinfo[l].a2);
+        rsa_map.insert(std::pair<std::string, int>(chckstr, rsNum));
+        if (rsNum < rsa_map.size()) {
+          slct_idx.push_back(l);
+          rsNum = rsa_map.size();
+          transNum++;
+        }
+
+        long transbp = snpinfo[l].bp;
+        long translowerBounder = ((transbp - trans_itvl > 0) ? (transbp - trans_itvl) : 0);
+        long transuperBounder = transbp + trans_itvl;
+        bool extended = false;
+        bool merged = false;
+
+        int startptr = l - 1;
+        while (startptr >= 0 && curChr == snpinfo[startptr].snpchr && transbp - snpinfo[startptr].bp <= trans_itvl) {
+          if (fabs(snpinfo[startptr].se + 9) > 1e-6) {
+            translowerBounder = snpinfo[startptr].bp;
+            if (rightbound.size() > 0 && translowerBounder <= rightbound[rightbound.size() - 1] &&
+                regionChr[rightbound.size() - 1] == snpinfo[startptr].snpchr)  // trans region merges
+            {
+              merged = true;
+              transNum = transNum + snpNumPerRegion[snpNumPerRegion.size() - 1];
+              break;
+            }
+            if (snpinfo[startptr].snpchr == probchr && translowerBounder <= cisuperBounder &&
+                translowerBounder >= cislowerBounder)  // trans touches cis region
+            {
+              break;
+            }
+            std::string chckstr = std::string(snpinfo[startptr].snprs) + ":" + std::string(snpinfo[startptr].a1) + ":" +
+                                  std::string(snpinfo[startptr].a2);
+
+            rsa_map.insert(std::pair<std::string, int>(chckstr, rsNum));
+            if (rsNum < rsa_map.size()) {
+              slct_idx.push_back(startptr);
+              rsNum = rsa_map.size();
+              transNum++;
+            }
+          }
+
+          startptr--;
+        }
+        startptr = l + 1;
+        while (startptr < snpinfo.size() && curChr == snpinfo[startptr].snpchr &&
+               snpinfo[startptr].bp - transbp <= trans_itvl) {
+          if (fabs(snpinfo[startptr].se + 9) > 1e-6) {
+            transuperBounder = snpinfo[startptr].bp;
+            if (snpinfo[startptr].snpchr == probchr && transuperBounder >= cislowerBounder &&
+                transuperBounder <= cisuperBounder)  // trans touches cis region
+            {
+              break;
+
+            } else {
+              std::string chckstr = std::string(snpinfo[startptr].snprs) + ":" + std::string(snpinfo[startptr].a1) +
+                                    ":" + std::string(snpinfo[startptr].a2);
+              rsa_map.insert(std::pair<std::string, int>(chckstr, rsNum));
+              if (rsNum < rsa_map.size()) {
+                slct_idx.push_back(startptr);
+                rsNum = rsa_map.size();
+                transNum++;
+                double zsxz_tmp = snpinfo[startptr].beta / snpinfo[startptr].se;
+                double pxz_tmp = pchisq(zsxz_tmp * zsxz_tmp, 1);
+                if (pxz_tmp < transThres)  // trans region extends
+                {
+                  extended = true;
+                  transbp = snpinfo[startptr].bp;
+                }
+                l = startptr;
+              }
+            }
+          }
+          startptr++;
+        }
+        if (merged) {
+          rightbound[rightbound.size() - 1] = transuperBounder;
+          snpNumPerRegion[snpNumPerRegion.size() - 1] = transNum;
+          extend[snpNumPerRegion.size() - 1] = extended;
+          merge[snpNumPerRegion.size() - 1] = merged;
+        } else {
+          regionChr.push_back(curChr);
+          rightbound.push_back(transuperBounder);
+          leftbound.push_back(translowerBounder);
+          snpNumPerRegion.push_back(transNum);
+          extend.push_back(extended);
+          merge.push_back(merged);
+        }
+      }
+    }
+  }
+  long transnum = snpNumPerRegion.size();
+  long transsnpnum = 0;
+  for (long l : snpNumPerRegion) transsnpnum += l;
+
+  // log
+  if (snpNumPerRegion.size()) {
+    std::string logstr = "{" + probid + "," + atos(probchr) + "," + atos(probbp) + "}\t";
+    for (int h = 0; h < snpNumPerRegion.size(); h++) {
+      logstr += "<" + atos(regionChr[h]) + "," + atos(leftbound[h]) + "," + atos(rightbound[h]) + "," +
+                atos(snpNumPerRegion[h]) + ">\t";
+    }
+  }
+}
+void smr_heidi_trans_region_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bdata, gwasData* gdata,
+                                 eqtlInfo* esdata, int cis_itvl, int trans_itvl, double p_trans, bool heidioffFlag,
+                                 const char* refSNP, double p_hetero, double ld_top, int m_hetero, double p_smr,
+                                 double threshpsmrest, bool new_heidi_mth, bool opt, double ld_min, int opt_hetero) {
+  bool sampleoverlap = false;
+  double theta = 0;
+  // select trans-eQTL using --peqtl-trans. run SMR analysis using --peqtl-smr.
+  std::uint64_t probNum = esdata->_include.size();
+  double thresh_heidi = chi_val(1, p_hetero);
+  VectorXd _byz, _seyz, _bxz, _sexz, _zsxz, ld_v, zsxz;
+  MatrixXd _X, _LD, _LD_heidi, _X_heidi;
+
+  FILE* smr = nullptr;
+  long write_count = 0;
+  std::string outstr = "";
+  std::string smrfile = "";
+  if (outFileName != nullptr) {
+    smrfile = std::string(outFileName) + ".smr";
+    smr = fopen(smrfile.c_str(), "w");
+    if (!(smr)) {
+      printf("ERROR: open error %s\n", smrfile.c_str());
+      exit(1);
+    }
+    outstr =
+        "probeID\tProbeChr\tGene\tProbe_bp\ttrans_chr\ttrans_leftBound\ttrans_rightBound\ttopSNP\ttopSNP_chr\ttopSNP_"
+        "bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_GWAS\tb_eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_HEIDI\tnsnp_"
+        "HEIDI\n";
+    fputs_checked(outstr.c_str(), smr);
+  }
+
+  std::vector<info4trans> snpinfo;
+  SMRWK smrwk;
+  std::cout << std::endl << "Performing SMR analysis (SMR and HEIDI tests)..... " << std::endl;
+  float progr0 = 0.0, progr1;
+  progress_print(progr0);
+
+  printf(
+      "Trans-eQTLs would be selected aside %d Kb from the target probe. %d Kb will be opened around the top trans-SNP "
+      "as the trans-region.\n",
+      cis_itvl, trans_itvl);
+  cis_itvl = cis_itvl * 1000;
+  trans_itvl = trans_itvl * 1000;
+
+  for (int ii = 0; ii < probNum; ii++) {
+    progr1 = 1.0 * ii / probNum;
+    if (progr1 - progr0 - 0.05 > 1e-6 || ii + 1 == probNum) {
+      if (ii + 1 == probNum) progr1 = 1.0;
+      progress_print(progr1);
+      progr0 = progr1;
+    }
+    int i = esdata->_include[ii];
+
+    probeinfolst prbifo;
+    prbifo.bp = esdata->_epi_bp[i];
+    prbifo.probechr = esdata->_epi_chr[i];
+    strcpy2(&prbifo.probeId, esdata->_epi_prbID[i]);
+    strcpy2(&prbifo.genename, esdata->_epi_gene[i]);
+    prbifo.orien = esdata->_epi_orien[i];
+
+    snpinfo.clear();
+
+    if (esdata->_rowid.empty()) {
+      for (std::size_t j = 0; j < esdata->_esi_include.size(); ++j) {
+        if (fabs(esdata->_sexz[i][j] + 9) > 1e-6) {
+          if (gdata->seyz[j] + 9 > 1e-6 &&
+              (esdata->_esi_chr[j] != prbifo.probechr ||
+               (esdata->_esi_chr[j] == prbifo.probechr && ABS(prbifo.bp - esdata->_esi_bp[j]) > cis_itvl))) {
+            info4trans snpinfotmp;
+            strcpy2(&snpinfotmp.snprs, esdata->_esi_rs[j]);
+            snpinfotmp.snpchr = esdata->_esi_chr[j];
+            snpinfotmp.bp = esdata->_esi_bp[j];
+            snpinfotmp.gd = j;
+            strcpy2(&snpinfotmp.a1, esdata->_esi_allele1[j]);
+            strcpy2(&snpinfotmp.a2, esdata->_esi_allele2[j]);
+            if (!heidioffFlag) snpinfotmp.freq = bdata->_mu[bdata->_include[j]] / 2;
+            else snpinfotmp.freq = esdata->_esi_freq[j];
+            snpinfotmp.beta = esdata->_bxz[i][j];
+            snpinfotmp.se = esdata->_sexz[i][j];
+            snpinfotmp.byz = gdata->byz[j];
+            snpinfotmp.seyz = gdata->seyz[j];
+            snpinfotmp.pyz = gdata->pvalue[j];
+
+            snpinfo.push_back(snpinfotmp);
+          }
+        }
+      }
+
+    } else {
+      std::uint64_t beta_start = esdata->_cols[i << 1];
+      std::uint64_t se_start = esdata->_cols[1 + (i << 1)];
+      std::uint64_t numsnps = se_start - beta_start;
+      for (int j = 0; j < numsnps; j++) {
+        // rowid in sparse is not ordered if there are trans region. because when we get trans-eQTL, we would reverse to
+        // get the SNPs in trans-region.
+        //  it brings me a lot of trouble. I should have sorted the ids after sparse extraction of each probe.
+        int ge_rowid = esdata->_rowid[beta_start + j];
+        if (gdata->seyz[ge_rowid] + 9 > 1e-6 && (esdata->_esi_chr[ge_rowid] != prbifo.probechr ||
+                                                 (esdata->_esi_chr[ge_rowid] == prbifo.probechr &&
+                                                  ABS(prbifo.bp - esdata->_esi_bp[ge_rowid]) > cis_itvl))) {
+          info4trans snpinfotmp;
+          snpinfotmp.beta = esdata->_val[beta_start + j];
+          snpinfotmp.se = esdata->_val[se_start + j];
+          strcpy2(&snpinfotmp.snprs, esdata->_esi_rs[ge_rowid]);
+          snpinfotmp.snpchr = esdata->_esi_chr[ge_rowid];
+          snpinfotmp.bp = esdata->_esi_bp[ge_rowid];
+          snpinfotmp.gd = ge_rowid;  // save snp id of the raw datastruct
+          strcpy2(&snpinfotmp.a1, esdata->_esi_allele1[ge_rowid]);
+          strcpy2(&snpinfotmp.a2, esdata->_esi_allele2[ge_rowid]);
+          if (!heidioffFlag) snpinfotmp.freq = bdata->_mu[bdata->_include[ge_rowid]] / 2;
+          else snpinfotmp.freq = esdata->_esi_freq[ge_rowid];
+          snpinfotmp.byz = gdata->byz[ge_rowid];
+          snpinfotmp.seyz = gdata->seyz[ge_rowid];
+          snpinfotmp.pyz = gdata->pvalue[ge_rowid];
+
+          snpinfo.push_back(snpinfotmp);
+        }
+      }
+    }
+
+    if (!snpinfo.empty()) {
+      info4trans* sortptr = snpinfo.data();
+      qsort(sortptr, snpinfo.size(), sizeof(info4trans), comp_i4tran);
+    }
+    std::vector<long> snpNumPerRegion;
+    std::vector<long> leftbound;
+    std::vector<long> rightbound;
+    std::vector<int> slct_idx;
+    std::vector<int> regionChr;
+    slct_trans_per_prb(slct_idx, regionChr, snpNumPerRegion, leftbound, rightbound, &prbifo, snpinfo, cis_itvl,
+                       trans_itvl, p_trans);
+    // the output would be a little different from the sparse .summary file. because here the SNPs are the common SNPs
+    // of the three datasets.
+    if (snpNumPerRegion.size() == 0) {
+      printf("WARNING: no trans-eQTL for probe %s at the p-value threshold %e.\n", prbifo.probeId, p_trans);
+    }
+    int statidx = 0;
+    for (int jj = 0; jj < snpNumPerRegion.size(); jj++) {
+      init_smr_wk(&smrwk);
+      smrwk.cur_prbidx = i;
+      smrwk.cur_chr = prbifo.probechr;
+      long maxid = -9;
+      for (int k = 0; k < snpNumPerRegion[jj]; k++) {
+        int idx = statidx + k;
+        smrwk.bxz.push_back(snpinfo[slct_idx[idx]].beta);
+        smrwk.sexz.push_back(snpinfo[slct_idx[idx]].se);
+        smrwk.zxz.push_back(snpinfo[slct_idx[idx]].beta / snpinfo[slct_idx[idx]].se);
+        smrwk.byz.push_back(snpinfo[slct_idx[idx]].byz);
+        smrwk.seyz.push_back(snpinfo[slct_idx[idx]].seyz);
+        smrwk.pyz.push_back(snpinfo[slct_idx[idx]].pyz);
+        smrwk.curId.push_back(snpinfo[slct_idx[idx]].gd);  // save snp id of the raw datastruct
+        smrwk.rs.emplace_back(snpinfo[slct_idx[idx]].snprs);
+        smrwk.snpchrom.push_back(snpinfo[slct_idx[idx]].snpchr);
+        smrwk.allele1.emplace_back(snpinfo[slct_idx[idx]].a1);
+        smrwk.allele2.emplace_back(snpinfo[slct_idx[idx]].a2);
+        if ((refSNP != nullptr && snpinfo[slct_idx[idx]].snprs == std::string(refSNP))) maxid = (smrwk.rs.size() - 1);
+        smrwk.bpsnp.push_back(snpinfo[slct_idx[idx]].bp);
+        smrwk.freq.push_back(snpinfo[slct_idx[idx]].freq);
+      }
+      statidx += snpNumPerRegion[jj];
+      if (refSNP != nullptr && maxid == -9) {
+        printf("WARNING: can't find target SNP %s for probe %s.\n", refSNP, prbifo.probeId);
+        continue;
+      }
+      Map<VectorXd> ei_bxz(&smrwk.bxz[0], smrwk.bxz.size());
+      Map<VectorXd> ei_sexz(&smrwk.sexz[0], smrwk.sexz.size());
+
+      zsxz = ei_bxz.array() / ei_sexz.array();
+      if (refSNP == nullptr) {
+        if (opt) maxid = max_zsmr_id(&smrwk, p_smr);
+        else maxid = max_abs_id(zsxz);
+      }
+      if (maxid == -9)
+        continue;  // no eQTL in this region passed p_smr. (we seletct trans-region with p_trans which could be bigger
+                   // than p_smr)
+      double pxz_val = pchisq(zsxz[maxid] * zsxz[maxid], 1);
+
+      if (refSNP == nullptr && pxz_val > p_smr) {
+        printf(
+            "WARNING: current trans-eQTL with p-value %e doen's pass a p-value threshold (--peqtl-smr) %e for the SMR "
+            "analysis for probe %s.\n",
+            pxz_val, p_smr, prbifo.probeId);
+        continue;
+      } else {
+        printf("Analysing probe %s...\n", prbifo.probeId);
+      }
+      double bxy_val = smrwk.byz[maxid] / smrwk.bxz[maxid];
+      double sexy_val = sqrt((smrwk.seyz[maxid] * smrwk.seyz[maxid] * smrwk.bxz[maxid] * smrwk.bxz[maxid] +
+                              smrwk.sexz[maxid] * smrwk.sexz[maxid] * smrwk.byz[maxid] * smrwk.byz[maxid]) /
+                             (smrwk.bxz[maxid] * smrwk.bxz[maxid] * smrwk.bxz[maxid] * smrwk.bxz[maxid]));
+      double chisqxy = bxy_val * bxy_val / (sexy_val * sexy_val);
+      double pxy_val = pchisq(chisqxy, 1);  //   double pxy=chi_prob(1,chisqxy); //works
+      if (smr) {
+        outstr = atos(prbifo.probeId) + '\t' + atos(prbifo.probechr) + '\t' + atos(prbifo.genename) + '\t' +
+                 atos(prbifo.bp) + '\t' + atos(regionChr[jj]) + '\t' + atos(leftbound[jj]) + '\t' +
+                 atos(rightbound[jj]) + '\t' + smrwk.rs[maxid] + '\t' + atos(smrwk.snpchrom[maxid]) + '\t' +
+                 atos(smrwk.bpsnp[maxid]) + '\t' + smrwk.allele1[maxid] + '\t' + smrwk.allele2[maxid] + '\t' +
+                 atos(smrwk.freq[maxid]) + '\t';
+        outstr += atos(smrwk.byz[maxid]) + '\t' + atos(smrwk.seyz[maxid]) + '\t' + dtos(smrwk.pyz[maxid]) + '\t';
+        outstr += atos(smrwk.bxz[maxid]) + '\t' + atos(smrwk.sexz[maxid]) + '\t' + dtos(pxz_val) + '\t';
+        outstr += atos(bxy_val) + '\t' + atos(sexy_val) + '\t' + dtos(pxy_val) + '\t';
+      }
+      if (heidioffFlag || pxy_val > threshpsmrest) {
+        printf(
+            "INFO: the HEIDI test for probe %s is skipped because HEIDI test is turned off by the --heidi-off option "
+            "or p_SMR does not pass the %e threshold.\n",
+            prbifo.probeId, threshpsmrest);
+        if (smr) {
+          outstr += std::string("NA") + '\t' + std::string("NA") + '\n';
+          if (fputs_checked(outstr.c_str(), smr)) {
+            printf("ERROR: in writing file %s .\n", smrfile.c_str());
+            exit(EXIT_FAILURE);
+          }
+          write_count++;
+        }
+
+      } else {
+        long nsnp = -9;
+        double pdev = -9;
+        if (!heidioffFlag) {
+          if (new_heidi_mth)
+            pdev = heidi_test_ref_new(bdata, &smrwk, ld_top, thresh_heidi, m_hetero, nsnp, static_cast<int>(maxid),
+                                      ld_min, opt_hetero, sampleoverlap, theta);
+          else pdev = heidi_test(bdata, &smrwk, maxid, ld_top, thresh_heidi, m_hetero, nsnp);
+        }
+        if (smr) {
+          outstr += (pdev > 0 ? dtos(pdev) : "NA") + '\t' + (nsnp > 0 ? atos(nsnp + 1) : "NA") + '\n';
+          if (fputs_checked(outstr.c_str(), smr)) {
+            printf("ERROR: in writing file %s .\n", smrfile.c_str());
+            exit(EXIT_FAILURE);
+          }
+          write_count++;
+        }
+      }
+    }
+    free_snplist(snpinfo);
+    free2(&prbifo.genename);
+    free2(&prbifo.probeId);
+  }
+  if (smr) {
+    printf("Results of %ld probes have been saved in file %s.\n", write_count, smrfile.c_str());
+    fclose(smr);
+  }
+}
+void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, char* eqtlFileName, double maf,
+                      char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero,
+                      double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
+                      char* problst2exclde, double p_trans, char* refSNP, bool heidioffFlag, int cis_itvl,
+                      int trans_itvl, char* genelistName, int chr, int prbchr, const char* prbname, char* fromprbname,
+                      char* toprbname, int prbWind, int fromprbkb, int toprbkb, bool prbwindFlag, char* genename,
+                      int snpchr, char* snprs, char* fromsnprs, char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb,
+                      bool snpwindFlag, bool cis_flag, double threshpsmrest, bool new_het_mth, double p_smr, bool opt,
+                      double ld_min, double afthresh, double percenthresh) {
+  setNbThreads(thread_num);
+  if (ld_min > ld_top) {
+    printf("ERROR: --ld-min %f is larger than --ld-top %f.\n", ld_min, ld_top);
+    exit(EXIT_FAILURE);
+  }
+  bInfo bdata;
+  gwasData gdata;
+  eqtlInfo esdata;
+  double threshold = chi_val(1, p_hetero);
+  bool heidiFlag = false;
+
+  if (!heidioffFlag && bFileName == nullptr)
+    throw std::runtime_error("Error: please input Plink file for SMR analysis by the flag --bfile.");
+  if (gwasFileName == nullptr)
+    throw std::runtime_error("Error: please input GWAS summary data for SMR analysis by the flag --gwas-summary.");
+  if (eqtlFileName == nullptr)
+    throw std::runtime_error("Error: please input eQTL summary data for SMR analysis by the flag --eqtl-summary.");
+  if (refSNP != nullptr) heidiFlag = true;
+  read_gwas_data(&gdata, gwasFileName);
+  read_esifile(&esdata, std::string(eqtlFileName) + ".esi");
+  esi_man(&esdata, snplstName, chr, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag, false,
+          0, prbname);
+  if (snplst2exclde != nullptr) exclude_eqtl_snp(&esdata, snplst2exclde);
+  if (!heidioffFlag) {
+    read_famfile(&bdata, std::string(bFileName) + ".fam");
+    if (indilstName != nullptr) keep_indi(&bdata, indilstName);
+    if (indilst2remove != nullptr) remove_indi(&bdata, indilst2remove);
+    read_bimfile(&bdata, std::string(bFileName) + ".bim");
+    if (snplstName != nullptr) extract_snp(&bdata, snplstName);
+    if (snplst2exclde != nullptr) exclude_snp(&bdata, snplst2exclde);
+    allele_check(&bdata, &gdata, &esdata);
+    read_bedfile(&bdata, std::string(bFileName) + ".bed");
+    if (bdata._mu.empty()) calcu_mu(&bdata);
+    if (maf > 0) {
+      filter_snp_maf(&bdata, maf);
+      update_geIndx(&bdata, &gdata, &esdata);
+    }
+    if (forcefrqck) {
+      double prop = freq_check(&bdata, &gdata, &esdata, afthresh, percenthresh);
+      if (prop > percenthresh) {
+        printf(
+            "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
+            "difference check. You can change the proportion threshold by the flag --diff-freq-prop.\n",
+            100 * percenthresh);
+        exit(EXIT_FAILURE);
+      }
+    }
+
+  } else {
+    allele_check(&gdata, &esdata);
+    if (forcefrqck) {
+      double prop = freq_check(&gdata, &esdata, afthresh, percenthresh);
+      if (prop > percenthresh) {
+        printf(
+            "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
+            "difference check. You can change the proportion threshold by the flag --diff-freq-prop.\n",
+            100 * percenthresh);
+        exit(EXIT_FAILURE);
+      }
+    }
+  }
+
+  update_gwas(&gdata);
+  std::cout << "Reading eQTL summary data..." << std::endl;
+  read_epifile(&esdata, std::string(eqtlFileName) + ".epi");
+  epi_man(&esdata, problstName, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb,
+          prbwindFlag, genename);
+  if (problst2exclde != nullptr) exclude_prob(&esdata, problst2exclde);
+  read_besdfile(&esdata, std::string(eqtlFileName) + ".besd");
+  if (esdata._rowid.empty() && esdata._bxz.empty()) {
+    printf("No data included in the analysis.\n");
+    exit(EXIT_FAILURE);
+  }
+  std::vector<SMRRLT> smrrlts;
+  smr_heidi_trans_region_func(smrrlts, outFileName, &bdata, &gdata, &esdata, cis_itvl, trans_itvl, p_trans,
+                              heidioffFlag, refSNP, p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mth, opt,
+                              ld_min, opt_hetero);
+}
+
+}  // namespace SMRDATA

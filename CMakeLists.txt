@@ -89,7 +89,10 @@ smr_add_module(smr_besd SOURCES
 target_link_libraries(smr_besd PUBLIC smr_data_summary smr_plink smr_infra gcta::linalg zlib)
 
 smr_add_module(smr_analysis_smr SOURCES
-    src/analysis/smr_heidi.cpp)
+    src/analysis/heidi/heidi_test.cpp
+    src/analysis/heidi/ld_covariance.cpp
+    src/analysis/smr/smr_analysis.cpp
+    src/analysis/smr/smr_workspace.cpp)
 target_link_libraries(smr_analysis_smr PUBLIC smr_data_summary smr_plink smr_infra gcta::linalg spdlog::spdlog fmt::fmt)
 
 smr_add_module(smr_analysis_multi SOURCES

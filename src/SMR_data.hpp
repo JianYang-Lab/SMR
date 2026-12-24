@@ -296,13 +296,6 @@ void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr = tru
 
 bool has_prefix(const std::string& str, const std::string& prefix);
 bool has_suffix(const std::string& str, const std::string& suffix);
-void get_square_idxes(std::vector<int>& sn_ids, VectorXd& zsxz, double threshold);
-void est_cov_bxy(MatrixXd& covbxy, VectorXd& _zsxz, VectorXf& _bxy, VectorXd& _seyz, VectorXd& _bxz,
-                 MatrixXd& _LD_heidi);
-double bxy_hetero3(VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd& _sexz, VectorXd& _zsxz,
-                   MatrixXd& _LD_heidi, long* snp_num);
-float bxy_mltheter_so(VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd& _sexz, VectorXd& _zsxz,
-                      MatrixXd& _LD_heidi, long* snp_num, double theta);
 void allele_check(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata);
 void allele_check(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, double maf, double& freqthresh,
                   double& percenthresh);
@@ -312,7 +305,6 @@ void allele_check(gwasData* gdata, eqtlInfo* esdata);
 void update_gwas(gwasData* gdata);
 
 
-double heidi_test(bInfo* bdata, SMRWK* smrwk, long maxid, double ld_top, double threshold, int m_hetero, long& nsnp);
 void keep_indi(bInfo* bdata, const std::string& indi_list_file);
 void extract_snp(bInfo* bdata, const std::string& snplistfile);
 void extract_snp(bInfo* bdata, int chr);
@@ -324,50 +316,6 @@ void exclude_prob(eqtlInfo* eqtlinfo, const std::string& problstName);
 
 void free_gwas_data(gwasData* gdata);
 
-void init_smr_wk(SMRWK* smrwk);
-long fill_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP, int lowerbp,
-                 int upperbp, bool heidioffFlag);
-long fill_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP, int cis_itvl,
-                 bool heidioffFlag);
-long fill_smr_wk(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP, int cis_itvl,
-                 bool heidioffFlag);
-
-double heidi_test_new(bInfo* bdata, SMRWK* smrwk, double ldr2_top, double threshold, int m_hetero, long& nsnp,
-                      double ld_min, int opt_hetero, bool sampleoverlap, double theta);
-double heidi_test_new(ldInfo* ldinfo, FILE* ldfptr, SMRWK* smrwk, double ldr2_top, double threshold, int m_hetero,
-                      long& nsnp, double ld_min, int opt_hetero, bool sampleoverlap, double theta);
-
-void update_snidx(SMRWK* smrwk, std::vector<int>& sn_ids, int max_snp_slct, std::string forwhat);
-void extract_smrwk(SMRWK* smrwk, std::vector<int>& sn_ids, SMRWK* smrwk2);
-void rm_cor_sbat(const MatrixXd& R, double R_cutoff, int m, std::vector<int>& rm_ID1);
-void update_smrwk_x(SMRWK* smrwk, std::vector<int>& sn_ids, MatrixXd& X);
-void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bdata, gwasData* gdata, eqtlInfo* esdata,
-                    int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP, double p_hetero,
-                    double ld_top, int m_hetero, double p_smr, double threshpsmrest, bool new_het_mtd, bool opt,
-                    double ld_min, int opt_hetero, bool sampleoverlap, double pmecs, int minCor,
-                    std::unordered_map<std::string, std::string>& prb_snp, bool targetLstFlg);
-void smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName, double maf,
-         char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero, double ld_top,
-         int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde, char* problst2exclde, double p_smr,
-         char* refSNP, bool heidioffFlag, double heidiskipthresh, int cis_itvl, char* genelistName, int chr, int prbchr,
-         const char* prbname, char* fromprbname, char* toprbname, int prbWind, int fromprbkb, int toprbkb,
-         bool prbwindFlag, char* genename, int snpchr, char* snprs, char* fromsnprs, char* tosnprs, int snpWind,
-         int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, double threshpsmrest, bool new_het_mth, bool opt,
-         char* prbseqregion, double ld_min, bool sampleoverlap, double pmecs, int minCor, char* targetsnpproblstName,
-         char* snpproblstName, double afthresh, double percenthresh);
-
-double heidi_test_ref_new(ldInfo* ldinfo, FILE* ldfptr, SMRWK* smrwk, double ldr2_top, double threshold, int m_hetero,
-                          long& nsnp, int refid, double ld_min, int opt_hetero, bool sampleoverlap, double theta);
-
-void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, char* eqtlFileName, double maf,
-                      char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero,
-                      double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
-                      char* problst2exclde, double p_trans, char* refSNP, bool heidioffFlag, int cis_itvl,
-                      int trans_itvl, char* genelistName, int chr, int prbchr, const char* prbname, char* fromprbname,
-                      char* toprbname, int prbWind, int fromprbkb, int toprbkb, bool prbwindFlag, char* genename,
-                      int snpchr, char* snprs, char* fromsnprs, char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb,
-                      bool snpwindFlag, bool cis_flag, double threshpsmrest, bool new_het_mth, double p_smr, bool opt,
-                      double ld_min, double afthresh, double percenthresh);
 
 void make_full_besd(char* outFileName, char* eqtlFileName, char* snplstName, char* problstName, bool bFlag,
                     bool make_besd_flag, char* snplst2exclde, char* problst2exclde, int cis_itvl, char* genelistName,
@@ -401,11 +349,6 @@ void exclude_snp(bInfo* bdata, const std::string& snplistfile);
 void allele_check(bInfo* bdata, eqtlInfo* etrait, eqtlInfo* esdata);
 void update_geIndx(bInfo* bdata, eqtlInfo* etrait, eqtlInfo* esdata);
 void progress_print(float progress);
-void make_XMat(bInfo* bdata, std::vector<std::uint32_t>& snpids, MatrixXd& X, bool minus_2p = false);
-void get_square_ldpruning_idxes(std::vector<int>& sn_ids, VectorXd& zsxz, double threshold, VectorXd& ld_v, long maxid,
-                                double ld_top);
-void cor_calc(MatrixXd& LD, MatrixXd& X);
-void cor_calc(MatrixXd& LD, ldInfo* ldinfo, FILE* ldfprt, const std::vector<std::uint32_t>& curId, int indicator);
 
 void extract_prob_by_gene(eqtlInfo* eqtlinfo, const std::string& genelistName);
 void update_freq(char* eqtlFileName, char* frqfile);
@@ -435,11 +378,6 @@ void read_gene_anno_strand(char* geneAnnoName, std::vector<int>& chr, std::vecto
                            std::vector<int>& start, std::vector<int>& end, std::vector<std::string>& strand);
 void rm_unmatched_snp(gwasData* gdata, eqtlInfo* esdata);
 void rm_unmatched_snp(eqtlInfo* etrait, eqtlInfo* esdata);
-int max_zsmr_id(SMRWK* smrwk, double p_smr);
-double heidi_test_ref_new(bInfo* bdata, SMRWK* smrwk, double ldr2_top, double threshold, int m_hetero, long& nsnp,
-                          int refid, double ld_min, int opt_hetero, bool sampleoverlap, double theta);
-double heidi_test_ref_new(ldInfo* ldinfo, FILE* ldfptr, SMRWK* smrwk, double ldr2_top, double threshold, int m_hetero,
-                          long& nsnp, int refid, double ld_min, int opt_hetero, bool sampleoverlap, double theta);
 void free_snplist(std::vector<snpinfolst>& a);
 void free_probelist(std::vector<probeinfolst>& a);
 void free_snplist(std::vector<info4trans>& a);
@@ -451,9 +389,11 @@ double freq_check(gwasData* gdata, eqtlInfo* esdata, double& freqthresh, double&
 double freq_check(bInfo* bdata, eqtlInfo* etrait, eqtlInfo* esdata, double& freqthresh, double& percenthresh);
 double freq_check(eqtlInfo* etrait, eqtlInfo* esdata, double& freqthresh, double& percenthresh);
 void allele_check(eqtlInfo* etrait, eqtlInfo* esdata);
-void slct_trans_per_prb(std::vector<int>& slct_idx, std::vector<int>& regionChr, std::vector<long>& snpNumPerRegion,
-                        std::vector<long>& leftbound, std::vector<long>& rightbound, probeinfolst* prbifo,
-                        std::vector<info4trans>& snpinfo, long cis_itvl, long trans_itvl, double transThres);
 void extract_targets(eqtlInfo* eqtlinfo, const std::string& snpprblistfile,
                      std::unordered_map<std::string, std::string>& prb_snp);
 }  // namespace SMRDATA
+
+#include "analysis/heidi/heidi_test.hpp"
+#include "analysis/heidi/ld_covariance.hpp"
+#include "analysis/smr/smr_analysis.hpp"
+#include "analysis/smr/smr_workspace.hpp"

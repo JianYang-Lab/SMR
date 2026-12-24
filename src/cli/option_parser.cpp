@@ -631,7 +631,6 @@ CliOptions parse_options(int option_num, char* option_str[]) {
       options.extract_cis_only_ = true;
       printf("--extract-cis \n");
     } else if (0 == strcmp(option_str[i], "--rm-technical")) {
-      options.rm_technical_ = true;
       options.prbseqregion_ = option_str[++i];
       printf("--rm-technical %s\n", options.prbseqregion_);
     } else if (0 == strcmp(option_str[i], "--p-technical")) {

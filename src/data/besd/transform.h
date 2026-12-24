@@ -9,8 +9,6 @@
 #include <string>
 #include <vector>
 
-#include "data/besd/import.h"
-
 namespace smr {
 
 struct probeinfolst2 {
@@ -24,7 +22,6 @@ struct probeinfolst2 {
   std::uint64_t vnum_;
   std::uint32_t* rowid_;
   float* beta_se_;
-  snpinfolst* sinfo_;
 };
 
 struct info4trans {

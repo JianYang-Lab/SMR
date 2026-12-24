@@ -15,13 +15,11 @@
 #include "analysis/smr/smr_analysis.hpp"
 #include "error_codes.hpp"
 #include "infra/comm_func.hpp"
-#include "infra/distributions.hpp"
 #include "infra/mmap_read.hpp"
 #include "infra/runtime_context.hpp"
 #include "reporting/smr_report.hpp"
 
 using namespace comm_func;
-using namespace distributions;
 
 namespace smr {
 
@@ -205,8 +203,6 @@ void smr_trans_region(const SmrRequest& request) {
   BedData bdata;
   GwasData gdata;
   EqtlData esdata;
-  double threshold = chi_val(1, request.p_hetero_);
-  bool heidiFlag = false;
 
   if (!request.heidioff_flag_ && request.b_file_name_ == nullptr)
     throw std::runtime_error("Error: please input Plink file for SMR analysis by the flag --bfile.");
@@ -214,7 +210,6 @@ void smr_trans_region(const SmrRequest& request) {
     throw std::runtime_error("Error: please input GWAS summary data for SMR analysis by the flag --gwas-summary.");
   if (request.eqtl_file_name_ == nullptr)
     throw std::runtime_error("Error: please input eQTL summary data for SMR analysis by the flag --eqtl-summary.");
-  if (request.ref_snp_ != nullptr) heidiFlag = true;
   read_gwas_data(&gdata, request.gwas_file_name_);
   read_esi_file(&esdata, std::string(request.eqtl_file_name_) + ".esi");
   esi_man(&esdata, request.snplst_name_, request.chr_, request.snpchr_, request.snprs_, request.fromsnprs_,

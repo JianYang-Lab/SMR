@@ -218,13 +218,7 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, SmrReportWriter* writer, Be
     if (refSNP == nullptr && pxz_val > p_smr) {
       noSNPprbPassthresh++;
       continue;
-    } else {
     }
-
-    /*****test***/
-    //
-
-    /******/
 
     double byzt = smrwk.byz_[maxid], bxzt = smrwk.bxz_[maxid], seyzt = smrwk.seyz_[maxid], sexzt = smrwk.sexz_[maxid];
 
@@ -277,9 +271,6 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, SmrReportWriter* writer, Be
       }
 
     } else {
-      /****Generate the test data***/
-      /*****/
-
       long nsnp = -9;
       double pdev = -9;
       if (!heidioffFlag) {

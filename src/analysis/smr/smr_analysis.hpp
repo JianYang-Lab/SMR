@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "analysis/smr/smr_result.h"
+#include "data/besd/import.h"
 #include "data/besd/transform.h"
 #include "data/genotype/bed_file.hpp"
 #include "data/genotype/ld_matrix.hpp"

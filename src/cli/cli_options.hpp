@@ -149,7 +149,6 @@ struct CliOptions {
     int nmecs_ = 100;  // the number of common SNPs to calculation the correlation in MeCS
 
     bool extract_cis_only_ = false;
-    bool rm_technical_ = false;
     char* prbseqregion_ = nullptr;
     double ptech_ = 5.0e-8;
 

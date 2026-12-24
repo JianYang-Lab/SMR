@@ -108,7 +108,6 @@ void combine_epi(std::vector<probeinfolst2>& probeinfo, std::vector<std::string>
         probinfotmp.vnum_ = 0;
         probinfotmp.rowid_ = nullptr;
         probinfotmp.beta_se_ = nullptr;
-        probinfotmp.sinfo_ = nullptr;
         probinfotmp.besdpath_.reserve(0x20);
         probinfotmp.besdpath_.push_back(smasName);
         probeinfo.push_back(probinfotmp);

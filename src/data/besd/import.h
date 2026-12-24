@@ -6,6 +6,9 @@
 
 #pragma once
 
+#include <cstdio>
+#include <vector>
+
 namespace smr {
 
 struct probeinfolst {
@@ -41,4 +44,7 @@ void make_besd_by_qfile(char* qfile, char* outFileName, bool save_dense_flag, in
                        float transThres, float restThres, int addn);
 void make_besd_fmat(char* fmatfileName, char* outFileName, bool mateqtlflag, bool fastnflag, bool fastpflag,
                     bool qtltoolsnflag, bool qtltoolspflag, int addn);
+void slct_sparse_per_prb(std::vector<int>& slct_idx, probeinfolst* prbifo, std::vector<snpinfolst>& snpinfo,
+                         long cis_itvl, long trans_itvl, double transThres, double restThres, FILE* logfile,
+                         bool extract_cis_only, bool techHit = false);
 }  // namespace smr

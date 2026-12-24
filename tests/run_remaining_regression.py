@@ -42,7 +42,7 @@ Route and contract notes verified against src/SMR.cpp and the implementations:
   queried with --query 1 and cross-checked via validate_besd.
 * --enable-gwas-comments is forwarded on the --smr-multi (multi_v1) route, not
   plain --smr. Comment lines must start with '#' in column 1 after the header.
-* --est-n is order-sensitive because option() mutates shared flags:
+* --est-n is order-sensitive because parse_options() mutates shared options:
   --besd-flist sets combineFlg=true whereas --est-n sets combineFlg=false and
   est_effe_spl_size_flg=true. smr_flag defaults to true, so --trans (setting
   smr_trans_flag=true) is required to pass the `smr_flag && !smr_trans_flag`

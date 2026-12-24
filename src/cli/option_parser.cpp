@@ -31,174 +31,11 @@ using namespace smr;
 
 extern int MAX_NUM_LD;
 
-void option(int option_num, char* option_str[]) {
+namespace smr::cli {
+
+CliOptions parse_options(int option_num, char* option_str[]) {
   thread_num = 1;
-  char* bFileName = nullptr;
-  char* gwasFileName = nullptr;
-  char* eqtlFileName = nullptr;
-  char* eqtllistFileName = nullptr;
-  int eqtllistIndex = 0;
-  char* indilstName = nullptr;
-  char* snplstName = nullptr;
-  char* indilst2remove = nullptr;
-  char* snplst2exclde = nullptr;
-  char* problst2exclde = nullptr;
-  char* eproblst2exclde = nullptr;
-  char* oproblst2exclde = nullptr;
-  bool bFlag = false;  // for binary file
-  double maf = 0.0;
-  double p_hetero = 1.5654e-3;
-  double p_smr = 5.0e-8;
-  double ld_prune = 0.9;
-  double ld_min = 0.05;
-  double ld_prune_multi = 0.1;
-  unsigned int m_hetero = 3;
-  int opt_hetero = 20;
-  bool smr_flag = true;
-  bool smr_trans_flag = false;
-
-  // for data management
-  bool make_besd_flag = false;
-  char* problstName = nullptr;
-  char* eproblstName = nullptr;
-  char* oproblstName = nullptr;
-  char* targetsnpproblstName = nullptr;
-  char* snpproblstName = nullptr;
-  char* eFileName = nullptr;
-  bool eremlFlag = false;
-  double pexsnp = -9;
-  double pinsnp = -9;
-
-  // for filtering
-  bool cis_flag = false;
-  int cis_itvl = 2000;
-  int trans_itvl = 1000;
-  double transThres = 5.0e-8;
-  double cisThres = 5.0e-8;
-  double restThres = 1.0e-5;
-
-  // for lookup
-  double plookup = 5e-8;
-  bool lookup_flag = false;
-  char* genelistName = nullptr;
-  int chr = 0;
-  int prbchr = 0;
-  int snpchr = 0;
-  char* snprs = nullptr;
-  char* snp2rm = nullptr;
-  char* prbname = nullptr;
-  char* fromsnprs = nullptr;
-  char* tosnprs = nullptr;
-  char* fromprbname = nullptr;
-  char* toprbname = nullptr;
-  int snpWind = 50;    // Kb
-  int prbWind = 1000;  // Kb
-  char* genename = nullptr;
-  int fromsnpkb = -9;
-  int tosnpkb = -9;
-  int fromprbkb = -9;
-  int toprbkb = -9;
-  bool snpwindFlag = false;
-  bool prbwindFlag = false;
-
-  char* refSNP = nullptr;
-  bool heidioffFlag = false;
-  double heidiskipthresh = 1.0;
-
-  bool combineFlg = false;
-  char* eqtlsmaslstName = nullptr;
-  char* gwasFileName2 = nullptr;
-  char* eqtlFileName2 = nullptr;  // for the outcome trait
-  char* traitlstName = nullptr;
-  bool plotflg = false;
-  char* syllabusName = nullptr;
-  bool gctaflag = false;
-  bool plinkflag = false;
-  bool gemmaflag = false;
-  bool merlinflag = false;
-  bool boltflag = false;
-  bool mateqtlflag = false;
-  bool fastqtlnflag = false;
-  bool fastqtlpflag = false;
-  bool qtltoolsnflag = false;
-  bool qtltoolspflag = false;
-  bool genouni = false;
-
-  char* freqName = nullptr;
-  bool esdstd = false;
-  char* vpFileName = nullptr;
-
-  bool metaflg = false;
-  bool est_effe_spl_size_flg = false;
-  // for SMR e2me
-  int outcomePrbWind = 2000;  // kb
-  char* eprobe = nullptr;
-  char* oprobe = nullptr;
-  char* eprobe2rm = nullptr;
-  char* oprobe2rm = nullptr;
-
-  // for internal test
-  char* smrRltFileName = nullptr;
-  bool recodeflg = false;
-  // for setBased SMR
-  char* geneAnnoName = nullptr;
-  char* setlstName = nullptr;
-  int setWind = -9;
-  bool ssmrflg = false;
-
-  char* queryFileName = nullptr;
-  bool queryfileflg = false;
-
-  bool save_dense_flag = false;
-
-  double pthres_me2esmr = 1.0;
-
-  double threshpsmrest = 1.0;
-  double threshphet = 0.0;
-  bool qcflag = false;
-  int qcmtd = 0;
-  int z_thresh = 3;
-  bool new_het_mth = true;
-
-  bool count_cis_flag = false;
-  bool count_trans_flag = false;
-
-  // for pick up instrument.// inflation, DO NOT USE
-  bool opt_slct_flag = false;
-
-  int meta_mtd = 0;  // 0 for meta, 1 for mecs
-  double pmecs = 0.01;
-  int nmecs = 100;  // the number of common SNPs to calculation the correlation in MeCS
-
-  bool extract_cis_only = false;
-  bool rm_technical = false;
-  char* prbseqregion = nullptr;
-  double ptech = 5.0e-8;
-
-  int addn = -9;
-  bool shownflag = false;
-
-  char* refepiName = nullptr;
-  char* refesiName = nullptr;
-
-  // for molecular trait
-  bool cis2all = false;
-
-  bool sampleoverlap = false;
-  int minsnpcor = 2;
-
-  double diff_freq = 0.2;
-  double diff_freq_ratio = 0.05;
-
-  int ldWind = 4000;
-  bool ldr = false;
-  bool ldr2 = false;
-
-  char* bldFileName = nullptr;
-  bool make_bld_flag = false;
-
-  // for gwas comments
-  bool enableGwasComments = false;
+  CliOptions options;
 
   /* parsing options and arguments, using flage to indicat whether the
    * options is show up, and some flags have a argument followed it.
@@ -206,143 +43,143 @@ void option(int option_num, char* option_str[]) {
   for (int i = 0; i < option_num; i++) {
     // Plink files for LD from a reference sample
     if (0 == strcmp(option_str[i], "--bfile")) {
-      bFileName = option_str[++i];
-      FLAG_VALID_CK("--bfile", bFileName);
-      printf("--bfile %s\n", bFileName);
+      options.b_file_name_ = option_str[++i];
+      FLAG_VALID_CK("--bfile", options.b_file_name_);
+      printf("--bfile %s\n", options.b_file_name_);
     } else if (0 == strcmp(option_str[i], "--bld")) {
-      bldFileName = option_str[++i];
-      FLAG_VALID_CK("--bld", bldFileName);
-      printf("--bld %s\n", bldFileName);
+      options.bld_file_name_ = option_str[++i];
+      FLAG_VALID_CK("--bld", options.bld_file_name_);
+      printf("--bld %s\n", options.bld_file_name_);
     } else if (strcmp(option_str[i], "--make-bld") == 0) {
-      make_bld_flag = true;
+      options.make_bld_flag_ = true;
       std::cout << "--make-bld " << std::endl;
     }
     // gwas data file as cojo format
     else if (0 == strcmp(option_str[i], "--gwas-summary")) {
-      if (gwasFileName == nullptr) {
-        gwasFileName = option_str[++i];
-        FLAG_VALID_CK("--gwas-summary", gwasFileName);
-        printf("--gwas-summary %s\n", gwasFileName);
-        comm_func::file_exist(gwasFileName);
+      if (options.gwas_file_name_ == nullptr) {
+        options.gwas_file_name_ = option_str[++i];
+        FLAG_VALID_CK("--gwas-summary", options.gwas_file_name_);
+        printf("--gwas-summary %s\n", options.gwas_file_name_);
+        comm_func::file_exist(options.gwas_file_name_);
       } else {
-        gwasFileName2 = option_str[++i];
-        FLAG_VALID_CK("--gwas-summary", gwasFileName2);
-        printf("--gwas-summary %s\n", gwasFileName2);
-        comm_func::file_exist(gwasFileName2);
+        options.gwas_file_name2_ = option_str[++i];
+        FLAG_VALID_CK("--gwas-summary", options.gwas_file_name2_);
+        printf("--gwas-summary %s\n", options.gwas_file_name2_);
+        comm_func::file_exist(options.gwas_file_name2_);
       }
     }
     // eQTL files
     else if (0 == strcmp(option_str[i], "--eqtl-summary")) {
-      if (eqtlFileName == nullptr) {
-        eqtlFileName = option_str[++i];
-        FLAG_VALID_CK("--eqtl-summary", eqtlFileName);
-        printf("--eqtl-summary %s\n", eqtlFileName);
+      if (options.eqtl_file_name_ == nullptr) {
+        options.eqtl_file_name_ = option_str[++i];
+        FLAG_VALID_CK("--eqtl-summary", options.eqtl_file_name_);
+        printf("--eqtl-summary %s\n", options.eqtl_file_name_);
       } else {
-        eqtlFileName2 = option_str[++i];
-        FLAG_VALID_CK("--eqtl-summary", eqtlFileName2);
-        printf("--eqtl-summary %s\n", eqtlFileName2);
+        options.eqtl_file_name2_ = option_str[++i];
+        FLAG_VALID_CK("--eqtl-summary", options.eqtl_file_name2_);
+        printf("--eqtl-summary %s\n", options.eqtl_file_name2_);
       }
     } else if (0 == strcmp(option_str[i], "--beqtl-summary")) {
-      bFlag = true;
-      if (eqtlFileName == nullptr) {
-        eqtlFileName = option_str[++i];
-        FLAG_VALID_CK("--beqtl-summary", eqtlFileName);
-        printf("--beqtl-summary %s\n", eqtlFileName);
+      options.b_flag_ = true;
+      if (options.eqtl_file_name_ == nullptr) {
+        options.eqtl_file_name_ = option_str[++i];
+        FLAG_VALID_CK("--beqtl-summary", options.eqtl_file_name_);
+        printf("--beqtl-summary %s\n", options.eqtl_file_name_);
       } else {
-        eqtlFileName2 = option_str[++i];
-        FLAG_VALID_CK("--beqtl-summary", eqtlFileName2);
-        printf("--beqtl-summary %s\n", eqtlFileName2);
+        options.eqtl_file_name2_ = option_str[++i];
+        FLAG_VALID_CK("--beqtl-summary", options.eqtl_file_name2_);
+        printf("--beqtl-summary %s\n", options.eqtl_file_name2_);
       }
     } else if (strcmp(option_str[i], "--beqtl-list") == 0) {
-      if (eqtllistFileName == nullptr) {
-        eqtllistFileName = option_str[++i];
-        FLAG_VALID_CK("--beqtl-list", eqtllistFileName);
-        printf("--beqtl-list %s\n", eqtllistFileName);
+      if (options.eqtllist_file_name_ == nullptr) {
+        options.eqtllist_file_name_ = option_str[++i];
+        FLAG_VALID_CK("--beqtl-list", options.eqtllist_file_name_);
+        printf("--beqtl-list %s\n", options.eqtllist_file_name_);
       }
     } else if (strcmp(option_str[i], "--beqtl-list-index") == 0) {
-      if (eqtllistIndex == 0) {
+      if (options.eqtllist_index_ == 0) {
         char* str = option_str[++i];
         FLAG_VALID_CK("--beqtl-list-index", str);
         printf("--beqtl-list-index %s\n", str);
-        eqtllistIndex = std::stoi(str);
+        options.eqtllist_index_ = std::stoi(str);
       }
     } else if (strcmp(option_str[i], "--keep") == 0) {
-      indilstName = option_str[++i];
-      FLAG_VALID_CK("--keep", indilstName);
-      std::cout << "--keep " << indilstName << std::endl;
-      comm_func::file_exist(indilstName);
+      options.indilst_name_ = option_str[++i];
+      FLAG_VALID_CK("--keep", options.indilst_name_);
+      std::cout << "--keep " << options.indilst_name_ << std::endl;
+      comm_func::file_exist(options.indilst_name_);
     } else if (strcmp(option_str[i], "--remove") == 0) {
-      indilst2remove = option_str[++i];
-      FLAG_VALID_CK("--remove", indilst2remove);
-      std::cout << "--remove " << indilst2remove << std::endl;
-      comm_func::file_exist(indilst2remove);
+      options.indilst2remove_ = option_str[++i];
+      FLAG_VALID_CK("--remove", options.indilst2remove_);
+      std::cout << "--remove " << options.indilst2remove_ << std::endl;
+      comm_func::file_exist(options.indilst2remove_);
     } else if (strcmp(option_str[i], "--extract-snp") == 0) {
-      snplstName = option_str[++i];
-      FLAG_VALID_CK("--extract-snp", snplstName);
-      std::cout << "--extract-snp " << snplstName << std::endl;
-      comm_func::file_exist(snplstName);
+      options.snplst_name_ = option_str[++i];
+      FLAG_VALID_CK("--extract-snp", options.snplst_name_);
+      std::cout << "--extract-snp " << options.snplst_name_ << std::endl;
+      comm_func::file_exist(options.snplst_name_);
     } else if (strcmp(option_str[i], "--extract-snp-p") == 0) {
-      pinsnp = atof(option_str[++i]);
-      std::cout << "--extract-snp-p " << pinsnp << std::endl;
-      if (pinsnp < 0 || pinsnp > 1) {
+      options.pinsnp_ = atof(option_str[++i]);
+      std::cout << "--extract-snp-p " << options.pinsnp_ << std::endl;
+      if (options.pinsnp_ < 0 || options.pinsnp_ > 1) {
         fprintf(stderr, "Error: --extract-snp-p should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--exclude-snp-p") == 0) {
-      pexsnp = atof(option_str[++i]);
-      std::cout << "--exclude-snp-p " << pexsnp << std::endl;
-      if (pexsnp < 0 || pexsnp > 1) {
+      options.pexsnp_ = atof(option_str[++i]);
+      std::cout << "--exclude-snp-p " << options.pexsnp_ << std::endl;
+      if (options.pexsnp_ < 0 || options.pexsnp_ > 1) {
         fprintf(stderr, "Error: --exclude-snp-p should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
     }
 
     else if (strcmp(option_str[i], "--extract-probe") == 0) {
-      problstName = option_str[++i];
-      FLAG_VALID_CK("--extract-probe", problstName);
-      std::cout << "--extract-probe " << problstName << std::endl;
-      comm_func::file_exist(problstName);
+      options.problst_name_ = option_str[++i];
+      FLAG_VALID_CK("--extract-probe", options.problst_name_);
+      std::cout << "--extract-probe " << options.problst_name_ << std::endl;
+      comm_func::file_exist(options.problst_name_);
     } else if (strcmp(option_str[i], "--extract-exposure-probe") == 0) {
-      eproblstName = option_str[++i];
-      FLAG_VALID_CK("--extract-exposure-probe", eproblstName);
-      std::cout << "--extract-exposure-probe " << eproblstName << std::endl;
-      comm_func::file_exist(eproblstName);
+      options.eproblst_name_ = option_str[++i];
+      FLAG_VALID_CK("--extract-exposure-probe", options.eproblst_name_);
+      std::cout << "--extract-exposure-probe " << options.eproblst_name_ << std::endl;
+      comm_func::file_exist(options.eproblst_name_);
     } else if (strcmp(option_str[i], "--extract-outcome-probe") == 0) {
-      oproblstName = option_str[++i];
-      FLAG_VALID_CK("--extract-outcome-probe", oproblstName);
-      std::cout << "--extract-outcome-probe " << oproblstName << std::endl;
-      comm_func::file_exist(oproblstName);
+      options.oproblst_name_ = option_str[++i];
+      FLAG_VALID_CK("--extract-outcome-probe", options.oproblst_name_);
+      std::cout << "--extract-outcome-probe " << options.oproblst_name_ << std::endl;
+      comm_func::file_exist(options.oproblst_name_);
     } else if (strcmp(option_str[i], "--exclude-snp") == 0) {
-      snplst2exclde = option_str[++i];
-      FLAG_VALID_CK("--exclude-snp", snplst2exclde);
-      std::cout << "--exclude-snp " << snplst2exclde << std::endl;
-      comm_func::file_exist(snplst2exclde);
+      options.snplst2exclde_ = option_str[++i];
+      FLAG_VALID_CK("--exclude-snp", options.snplst2exclde_);
+      std::cout << "--exclude-snp " << options.snplst2exclde_ << std::endl;
+      comm_func::file_exist(options.snplst2exclde_);
     } else if (strcmp(option_str[i], "--exclude-probe") == 0) {
-      problst2exclde = option_str[++i];
-      FLAG_VALID_CK("--exclude-probe", problst2exclde);
-      std::cout << "--exclude-probe " << problst2exclde << std::endl;
-      comm_func::file_exist(problst2exclde);
+      options.problst2exclde_ = option_str[++i];
+      FLAG_VALID_CK("--exclude-probe", options.problst2exclde_);
+      std::cout << "--exclude-probe " << options.problst2exclde_ << std::endl;
+      comm_func::file_exist(options.problst2exclde_);
     } else if (strcmp(option_str[i], "--exclude-exposure-probe") == 0) {
-      eproblst2exclde = option_str[++i];
-      FLAG_VALID_CK("--exclude-exposure-probe", eproblst2exclde);
-      std::cout << "--exclude-exposure-probe " << eproblst2exclde << std::endl;
-      comm_func::file_exist(eproblst2exclde);
+      options.eproblst2exclde_ = option_str[++i];
+      FLAG_VALID_CK("--exclude-exposure-probe", options.eproblst2exclde_);
+      std::cout << "--exclude-exposure-probe " << options.eproblst2exclde_ << std::endl;
+      comm_func::file_exist(options.eproblst2exclde_);
     } else if (strcmp(option_str[i], "--exclude-outcome-probe") == 0) {
-      oproblst2exclde = option_str[++i];
-      FLAG_VALID_CK("--exclude-outcome-probe", oproblst2exclde);
-      std::cout << "--exclude-outcome-probe " << oproblst2exclde << std::endl;
-      comm_func::file_exist(oproblst2exclde);
+      options.oproblst2exclde_ = option_str[++i];
+      FLAG_VALID_CK("--exclude-outcome-probe", options.oproblst2exclde_);
+      std::cout << "--exclude-outcome-probe " << options.oproblst2exclde_ << std::endl;
+      comm_func::file_exist(options.oproblst2exclde_);
     }
 
     else if (strcmp(option_str[i], "--maf") == 0) {
-      maf = atof(option_str[++i]);
-      std::cout << "--maf " << maf << std::endl;
-      if (maf < 0 || maf > 0.5) {
+      options.maf_ = atof(option_str[++i]);
+      std::cout << "--maf " << options.maf_ << std::endl;
+      if (options.maf_ < 0 || options.maf_ > 0.5) {
         fprintf(stderr, "Error: --maf should be within the range from 0 to 0.5.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--make-besd") == 0) {
-      make_besd_flag = true;
+      options.make_besd_flag_ = true;
       std::cout << "--make-besd " << std::endl;
     } else if (0 == strcmp(option_str[i], "--out")) {
       outFileName = option_str[++i];
@@ -351,136 +188,136 @@ void option(int option_num, char* option_str[]) {
         i--;
       } else printf("--out %s\n", outFileName);
     } else if (0 == strcmp(option_str[i], "--peqtl-smr")) {
-      p_smr = atof(option_str[++i]);
-      printf("--peqtl-smr %10.2e\n", p_smr);
-      if (p_smr < 0 || p_smr > 1) {
+      options.p_smr_ = atof(option_str[++i]);
+      printf("--peqtl-smr %10.2e\n", options.p_smr_);
+      if (options.p_smr_ < 0 || options.p_smr_ > 1) {
         fprintf(stderr, "Error: --peqtl-smr should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
     } else if (0 == strcmp(option_str[i], "--peqtl-heidi")) {
-      p_hetero = atof(option_str[++i]);
-      printf("--peqtl-heidi %10.2e\n", p_hetero);
-      if (p_hetero < 0 || p_hetero > 1) {
+      options.p_hetero_ = atof(option_str[++i]);
+      printf("--peqtl-heidi %10.2e\n", options.p_hetero_);
+      if (options.p_hetero_ < 0 || options.p_hetero_ > 1) {
         fprintf(stderr, "Error: --peqtl-heidi should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
 
     } else if (0 == strcmp(option_str[i], "--heidi-min-m")) {
-      m_hetero = atoi(option_str[++i]);
-      printf("--heidi-min-m %d\n", m_hetero);
+      options.m_hetero_ = atoi(option_str[++i]);
+      printf("--heidi-min-m %d\n", options.m_hetero_);
     } else if (0 == strcmp(option_str[i], "--heidi-max-m")) {
-      opt_hetero = atoi(option_str[++i]);
-      printf("--heidi-max-m %d\n", opt_hetero);
+      options.opt_hetero_ = atoi(option_str[++i]);
+      printf("--heidi-max-m %d\n", options.opt_hetero_);
     } else if (0 == strcmp(option_str[i], "--heidi-mtd")) {
       int mtd = atoi(option_str[++i]);
-      if (mtd == 0) new_het_mth = false;
-      else if (mtd == 1) new_het_mth = true;
+      if (mtd == 0) options.new_het_mth_ = false;
+      else if (mtd == 1) options.new_het_mth_ = true;
       else {
         printf("ERROR: only tow HEIDI methold avaliable.\n");
         exit(EXIT_FAILURE);
       }
       printf("--heidi-mtd %d\n", mtd);
     } else if (0 == strcmp(option_str[i], "--smr-multi")) {
-      ssmrflg = true;
+      options.ssmrflg_ = true;
       printf("--smr-multi \n");
     } else if (0 == strcmp(option_str[i], "--ld-upper-limit")) {
-      ld_prune = atof(option_str[++i]);
-      printf("--ld-upper-limit %f\n", ld_prune);
-      if (ld_prune < 0 || ld_prune > 1) {
+      options.ld_prune_ = atof(option_str[++i]);
+      printf("--ld-upper-limit %f\n", options.ld_prune_);
+      if (options.ld_prune_ < 0 || options.ld_prune_ > 1) {
         fprintf(stderr, "Error: --ld-upper-limit should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
     } else if (0 == strcmp(option_str[i], "--ld-multi-snp")) {
-      ld_prune_multi = atof(option_str[++i]);
-      printf("--ld-multi-snp %f\n", ld_prune_multi);
-      if (ld_prune_multi < 0 || ld_prune_multi > 1) {
+      options.ld_prune_multi_ = atof(option_str[++i]);
+      printf("--ld-multi-snp %f\n", options.ld_prune_multi_);
+      if (options.ld_prune_multi_ < 0 || options.ld_prune_multi_ > 1) {
         fprintf(stderr, "Error: --ld-multi-snp should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
     } else if (0 == strcmp(option_str[i], "--smr")) {
-      smr_flag = true;
+      options.smr_flag_ = true;
       printf("--smr \n");
     } else if (0 == strcmp(option_str[i], "--make-besd-dense")) {
-      make_besd_flag = true;
-      save_dense_flag = true;
+      options.make_besd_flag_ = true;
+      options.save_dense_flag_ = true;
       printf("--make-besd-dense \n");
     } else if (strcmp(option_str[i], "--cis-wind") == 0) {
-      cis_flag = true;
-      cis_itvl = atoi(option_str[++i]);
-      printf("--cis-wind %d Kb\n", cis_itvl);
-      if (cis_itvl <= 0) {
+      options.cis_flag_ = true;
+      options.cis_itvl_ = atoi(option_str[++i]);
+      printf("--cis-wind %d Kb\n", options.cis_itvl_);
+      if (options.cis_itvl_ <= 0) {
         fprintf(stderr, "Error: --cis-wind should be over 0.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--trans-wind") == 0) {
-      trans_itvl = atoi(option_str[++i]);
-      printf("--trans-wind %d Kb\n", trans_itvl);
-      if (trans_itvl < 0) {
+      options.trans_itvl_ = atoi(option_str[++i]);
+      printf("--trans-wind %d Kb\n", options.trans_itvl_);
+      if (options.trans_itvl_ < 0) {
         fprintf(stderr, "Error: --trans-wind should be over 0.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--peqtl-trans") == 0) {
-      transThres = atof(option_str[++i]);
-      printf("--peqtl-trans %10.2e\n", transThres);
-      if (transThres < 0 || transThres > 1) {
+      options.trans_thres_ = atof(option_str[++i]);
+      printf("--peqtl-trans %10.2e\n", options.trans_thres_);
+      if (options.trans_thres_ < 0 || options.trans_thres_ > 1) {
         fprintf(stderr, "Error: --peqtl-trans should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--peqtl-cis") == 0) {
-      cisThres = atof(option_str[++i]);
-      printf("--peqtl-cis %10.2e\n", cisThres);
-      if (cisThres < 0 || cisThres > 1) {
+      options.cis_thres_ = atof(option_str[++i]);
+      printf("--peqtl-cis %10.2e\n", options.cis_thres_);
+      if (options.cis_thres_ < 0 || options.cis_thres_ > 1) {
         fprintf(stderr, "Error: --peqtl-cis should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--peqtl-other") == 0) {
-      restThres = atof(option_str[++i]);
-      printf("--peqtl-other %10.2e\n", restThres);
-      if (restThres < 0 || restThres > 1) {
+      options.rest_thres_ = atof(option_str[++i]);
+      printf("--peqtl-other %10.2e\n", options.rest_thres_);
+      if (options.rest_thres_ < 0 || options.rest_thres_ > 1) {
         fprintf(stderr, "Error: --peqtl-other should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
     } else if (0 == strcmp(option_str[i], "--efile")) {
-      eremlFlag = true;
-      eFileName = option_str[++i];
-      FLAG_VALID_CK("--efile", eFileName);
-      printf("--efile %s\n", eFileName);
+      options.ereml_flag_ = true;
+      options.e_file_name_ = option_str[++i];
+      FLAG_VALID_CK("--efile", options.e_file_name_);
+      printf("--efile %s\n", options.e_file_name_);
     } else if (0 == strcmp(option_str[i], "--query")) {
-      lookup_flag = true;
-      if (i + 1 == option_num || has_prefix(option_str[i + 1], "--")) plookup = 5.0e-8;
-      else plookup = atof(option_str[++i]);
-      if (bldFileName) printf("--query\n");
-      else printf("--query %10.2e\n", plookup);
-      if (plookup < 0 || plookup > 1) {
+      options.lookup_flag_ = true;
+      if (i + 1 == option_num || has_prefix(option_str[i + 1], "--")) options.plookup_ = 5.0e-8;
+      else options.plookup_ = atof(option_str[++i]);
+      if (options.bld_file_name_) printf("--query\n");
+      else printf("--query %10.2e\n", options.plookup_);
+      if (options.plookup_ < 0 || options.plookup_ > 1) {
         fprintf(stderr, "Error: --query should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--genes") == 0) {
-      genelistName = option_str[++i];
-      FLAG_VALID_CK("--genes", genelistName);
-      std::cout << "--genes " << genelistName << std::endl;
-      comm_func::file_exist(genelistName);
+      options.genelist_name_ = option_str[++i];
+      FLAG_VALID_CK("--genes", options.genelist_name_);
+      std::cout << "--genes " << options.genelist_name_ << std::endl;
+      comm_func::file_exist(options.genelist_name_);
     } else if (strcmp(option_str[i], "--gene-list") == 0) {
-      geneAnnoName = option_str[++i];
-      FLAG_VALID_CK("--gene-list", geneAnnoName);
-      std::cout << "--gene-list " << geneAnnoName << std::endl;
-      comm_func::file_exist(geneAnnoName);
+      options.gene_anno_name_ = option_str[++i];
+      FLAG_VALID_CK("--gene-list", options.gene_anno_name_);
+      std::cout << "--gene-list " << options.gene_anno_name_ << std::endl;
+      comm_func::file_exist(options.gene_anno_name_);
     } else if (strcmp(option_str[i], "--set-list") == 0) {
-      setlstName = option_str[++i];
-      FLAG_VALID_CK("--set-list", setlstName);
-      std::cout << "--set-list " << setlstName << std::endl;
-      comm_func::file_exist(setlstName);
+      options.setlst_name_ = option_str[++i];
+      FLAG_VALID_CK("--set-list", options.setlst_name_);
+      std::cout << "--set-list " << options.setlst_name_ << std::endl;
+      comm_func::file_exist(options.setlst_name_);
     } else if (0 == strcmp(option_str[i], "--target-snp")) {
-      refSNP = option_str[++i];
-      FLAG_VALID_CK("--target-snp", refSNP);
-      printf("--target-snp %s\n", refSNP);
+      options.ref_snp_ = option_str[++i];
+      FLAG_VALID_CK("--target-snp", options.ref_snp_);
+      printf("--target-snp %s\n", options.ref_snp_);
     } else if (0 == strcmp(option_str[i], "--heidi-off")) {
-      heidioffFlag = true;
+      options.heidioff_flag_ = true;
       printf("--heidi-off \n");
     } else if (0 == strcmp(option_str[i], "--heidi-skip-thresh")) {
-      heidiskipthresh = atof(option_str[++i]);
-      printf("--heidi-skip-thresh %10.2e\n", heidiskipthresh);
-      if (heidiskipthresh < 0 || heidiskipthresh > 1) {
+      options.heidiskipthresh_ = atof(option_str[++i]);
+      printf("--heidi-skip-thresh %10.2e\n", options.heidiskipthresh_);
+      if (options.heidiskipthresh_ < 0 || options.heidiskipthresh_ > 1) {
         fprintf(stderr, "Error: --heidi-skip-thresh should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
@@ -492,401 +329,401 @@ void option(int option_num, char* option_str[]) {
         exit(EXIT_FAILURE);
       }
     } else if (0 == strcmp(option_str[i], "--besd-flist")) {
-      combineFlg = true;
-      eqtlsmaslstName = option_str[++i];
-      FLAG_VALID_CK("--besd-flist", eqtlsmaslstName);
-      printf("--besd-flist %s\n", eqtlsmaslstName);
-      comm_func::file_exist(eqtlsmaslstName);
+      options.combine_flg_ = true;
+      options.eqtlsmaslst_name_ = option_str[++i];
+      FLAG_VALID_CK("--besd-flist", options.eqtlsmaslst_name_);
+      printf("--besd-flist %s\n", options.eqtlsmaslst_name_);
+      comm_func::file_exist(options.eqtlsmaslst_name_);
     } else if (0 == strcmp(option_str[i], "--plot")) {
-      plotflg = true;
+      options.plotflg_ = true;
       printf("--plot \n");
     } else if (0 == strcmp(option_str[i], "--trans")) {
-      smr_trans_flag = true;
-      if (!cis_flag) cis_itvl = 5000;
+      options.smr_trans_flag_ = true;
+      if (!options.cis_flag_) options.cis_itvl_ = 5000;
       printf("--trans \n");
     } else if (0 == strcmp(option_str[i], "--eqtl-flist")) {
-      syllabusName = option_str[++i];
-      gctaflag = true;
-      if (syllabusName != nullptr && has_prefix(syllabusName, "--")) {
-        syllabusName = nullptr;
+      options.syllabus_name_ = option_str[++i];
+      options.gctaflag_ = true;
+      if (options.syllabus_name_ != nullptr && has_prefix(options.syllabus_name_, "--")) {
+        options.syllabus_name_ = nullptr;
         i--;
-      } else printf("--eqtl-flist %s\n", syllabusName);
+      } else printf("--eqtl-flist %s\n", options.syllabus_name_);
     } else if (0 == strcmp(option_str[i], "--smr-format")) {
-      gctaflag = true;
+      options.gctaflag_ = true;
       printf("--smr-format \n");
     } else if (0 == strcmp(option_str[i], "--plink-qassoc-format")) {
-      plinkflag = true;
-      gctaflag = false;
+      options.plinkflag_ = true;
+      options.gctaflag_ = false;
       printf("--plink-qassoc-format \n");
     } else if (0 == strcmp(option_str[i], "--gemma-format")) {
-      gemmaflag = true;
-      gctaflag = false;
+      options.gemmaflag_ = true;
+      options.gctaflag_ = false;
       printf("--gemma-format \n");
     } else if (0 == strcmp(option_str[i], "--bolt-assoc-format")) {
-      boltflag = true;
-      gctaflag = false;
+      options.boltflag_ = true;
+      options.gctaflag_ = false;
       printf("--bolt-assoc-format \n");
     } else if (0 == strcmp(option_str[i], "--geno-uni")) {
-      genouni = true;
+      options.genouni_ = true;
       printf("--geno-uni \n");
     } else if (0 == strcmp(option_str[i], "--merlin-fastassoc-format")) {
-      merlinflag = true;
-      gctaflag = false;
+      options.merlinflag_ = true;
+      options.gctaflag_ = false;
       printf("--merlin-fastassoc-format \n");
     } else if (0 == strcmp(option_str[i], "--matrix-eqtl-format")) {
-      mateqtlflag = true;
-      gctaflag = false;
+      options.mateqtlflag_ = true;
+      options.gctaflag_ = false;
       printf("--matrix-eqtl-format \n");
     } else if (0 == strcmp(option_str[i], "--fastqtl-nominal-format")) {
-      fastqtlnflag = true;
-      gctaflag = false;
+      options.fastqtlnflag_ = true;
+      options.gctaflag_ = false;
       printf("--fastqtl-nominal-format \n");
     } else if (0 == strcmp(option_str[i], "--fastqtl-permu-format")) {
-      fastqtlpflag = true;
-      gctaflag = false;
+      options.fastqtlpflag_ = true;
+      options.gctaflag_ = false;
       printf("--fastqtl-permu-format \n");
     } else if (strcmp(option_str[i], "--extract-trait") == 0) {
-      traitlstName = option_str[++i];
-      FLAG_VALID_CK("--extract-trait", traitlstName);
-      std::cout << "--extract-trait " << traitlstName << std::endl;
-      comm_func::file_exist(traitlstName);
+      options.traitlst_name_ = option_str[++i];
+      FLAG_VALID_CK("--extract-trait", options.traitlst_name_);
+      std::cout << "--extract-trait " << options.traitlst_name_ << std::endl;
+      comm_func::file_exist(options.traitlst_name_);
     } else if (strcmp(option_str[i], "--esd-std") == 0) {
-      esdstd = true;
+      options.esdstd_ = true;
       std::cout << "--esd-std " << std::endl;
     } else if (strcmp(option_str[i], "--update-freq") == 0) {
-      freqName = option_str[++i];
-      FLAG_VALID_CK("--update-freq", freqName);
-      std::cout << "--update-freq " << freqName << std::endl;
-      comm_func::file_exist(freqName);
+      options.freq_name_ = option_str[++i];
+      FLAG_VALID_CK("--update-freq", options.freq_name_);
+      std::cout << "--update-freq " << options.freq_name_ << std::endl;
+      comm_func::file_exist(options.freq_name_);
     } else if (strcmp(option_str[i], "--probe-var") == 0) {
-      vpFileName = option_str[++i];
-      FLAG_VALID_CK("--probe-var", vpFileName);
-      std::cout << "--probe-var " << vpFileName << std::endl;
-      comm_func::file_exist(vpFileName);
+      options.vp_file_name_ = option_str[++i];
+      FLAG_VALID_CK("--probe-var", options.vp_file_name_);
+      std::cout << "--probe-var " << options.vp_file_name_ << std::endl;
+      comm_func::file_exist(options.vp_file_name_);
     } else if (strcmp(option_str[i], "--meta") == 0) {
-      metaflg = true;
-      combineFlg = false;
-      smr_flag = false;
+      options.metaflg_ = true;
+      options.combine_flg_ = false;
+      options.smr_flag_ = false;
       std::cout << "--meta " << std::endl;
     } else if (0 == strcmp(option_str[i], "--mecs")) {
-      metaflg = true;
-      meta_mtd = 1;
+      options.metaflg_ = true;
+      options.meta_mtd_ = 1;
       printf("--mecs\n");
     } else if (0 == strcmp(option_str[i], "--pmecs")) {
-      pmecs = atof(option_str[++i]);
-      if (pmecs < 0 || pmecs > 1) {
+      options.pmecs_ = atof(option_str[++i]);
+      if (options.pmecs_ < 0 || options.pmecs_ > 1) {
         printf("\nError: --pmecs should be between 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
-      printf("--pmecs %0.2e\n", pmecs);
+      printf("--pmecs %0.2e\n", options.pmecs_);
     } else if (0 == strcmp(option_str[i], "--nmecs")) {
-      nmecs = atoi(option_str[++i]);
-      if (nmecs <= 0) {
+      options.nmecs_ = atoi(option_str[++i]);
+      if (options.nmecs_ <= 0) {
         printf("\nError: --nmecs should be over 0.\n");
         exit(EXIT_FAILURE);
       }
-      printf("--nmecs %d\n", nmecs);
+      printf("--nmecs %d\n", options.nmecs_);
     } else if (strcmp(option_str[i], "--smr-wind") == 0) {
-      if (smr_trans_flag) {
-        trans_itvl = atoi(option_str[++i]);
-        printf("--smr-wind %d Kb\n", trans_itvl);
-        if (trans_itvl < 0) {
+      if (options.smr_trans_flag_) {
+        options.trans_itvl_ = atoi(option_str[++i]);
+        printf("--smr-wind %d Kb\n", options.trans_itvl_);
+        if (options.trans_itvl_ < 0) {
           fprintf(stderr, "Error: --smr-wind should be over 0.\n");
           exit(EXIT_FAILURE);
         }
       } else {
-        cis_itvl = atoi(option_str[++i]);
-        printf("--smr-wind %d Kb\n", cis_itvl);
-        if (cis_itvl < 0) {
+        options.cis_itvl_ = atoi(option_str[++i]);
+        printf("--smr-wind %d Kb\n", options.cis_itvl_);
+        if (options.cis_itvl_ < 0) {
           fprintf(stderr, "Error: --smr-wind should be over 0.\n");
           exit(EXIT_FAILURE);
         }
       }
 
     } else if (strcmp(option_str[i], "--outcome-wind") == 0) {
-      outcomePrbWind = atoi(option_str[++i]);
-      printf("--outcome-wind %d Kb\n", outcomePrbWind);
-      if (outcomePrbWind < 0) {
+      options.outcome_prb_wind_ = atoi(option_str[++i]);
+      printf("--outcome-wind %d Kb\n", options.outcome_prb_wind_);
+      if (options.outcome_prb_wind_ < 0) {
         fprintf(stderr, "Error: --outcome-wind should be over 0.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--set-wind") == 0) {
-      setWind = atoi(option_str[++i]);
-      printf("--set-wind %d kb\n", setWind);
-      if (setWind <= 0) {
+      options.set_wind_ = atoi(option_str[++i]);
+      printf("--set-wind %d kb\n", options.set_wind_);
+      if (options.set_wind_ <= 0) {
         fprintf(stderr, "Error: --set-wind should be over 0.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--est-n") == 0) {
-      est_effe_spl_size_flg = true;
-      combineFlg = false;
+      options.est_effe_spl_size_flg_ = true;
+      options.combine_flg_ = false;
       std::cout << "--est-n " << std::endl;
     } else if (strcmp(option_str[i], "--smr-file") == 0) {
-      smrRltFileName = option_str[++i];
-      FLAG_VALID_CK("--smr-file", smrRltFileName);
-      std::cout << "--smr-file " << smrRltFileName << std::endl;
-      comm_func::file_exist(smrRltFileName);
+      options.smr_rlt_file_name_ = option_str[++i];
+      FLAG_VALID_CK("--smr-file", options.smr_rlt_file_name_);
+      std::cout << "--smr-file " << options.smr_rlt_file_name_ << std::endl;
+      comm_func::file_exist(options.smr_rlt_file_name_);
     } else if (strcmp(option_str[i], "--recode") == 0) {
-      recodeflg = true;
+      options.recodeflg_ = true;
       std::cout << "--recode " << std::endl;
     } else if (strcmp(option_str[i], "--chr") == 0) {
       char* tmpstr = option_str[++i];
-      if (strncmp(tmpstr, "X", 1) == 0) chr = 23;
-      else if (strncmp(tmpstr, "Y", 1) == 0) chr = 24;
-      else chr = atoi(tmpstr);
+      if (strncmp(tmpstr, "X", 1) == 0) options.chr_ = 23;
+      else if (strncmp(tmpstr, "Y", 1) == 0) options.chr_ = 24;
+      else options.chr_ = atoi(tmpstr);
       FLAG_VALID_CK("--chr", tmpstr);
       std::cout << "--chr " << tmpstr << std::endl;
     } else if (strcmp(option_str[i], "--probe-chr") == 0) {
       char* tmpstr = option_str[++i];
-      if (strncmp(tmpstr, "X", 1) == 0) prbchr = 23;
-      else if (strncmp(tmpstr, "Y", 1) == 0) prbchr = 24;
-      else prbchr = atoi(tmpstr);
+      if (strncmp(tmpstr, "X", 1) == 0) options.prbchr_ = 23;
+      else if (strncmp(tmpstr, "Y", 1) == 0) options.prbchr_ = 24;
+      else options.prbchr_ = atoi(tmpstr);
       FLAG_VALID_CK("--probe-chr", tmpstr);
       std::cout << "--probe-chr " << tmpstr << std::endl;
     } else if (strcmp(option_str[i], "--snp-chr") == 0) {
       char* tmpstr = option_str[++i];
-      if (strncmp(tmpstr, "X", 1) == 0) snpchr = 23;
-      else if (strncmp(tmpstr, "Y", 1) == 0) snpchr = 24;
-      else snpchr = atoi(tmpstr);
+      if (strncmp(tmpstr, "X", 1) == 0) options.snpchr_ = 23;
+      else if (strncmp(tmpstr, "Y", 1) == 0) options.snpchr_ = 24;
+      else options.snpchr_ = atoi(tmpstr);
       FLAG_VALID_CK("--snp-chr", tmpstr);
       std::cout << "--snp-chr " << tmpstr << std::endl;
     } else if (strcmp(option_str[i], "--snp-rm") == 0) {
-      snp2rm = option_str[++i];
-      FLAG_VALID_CK("--snp-rm", snp2rm);
-      printf("--snp-rm %s\n", snp2rm);
+      options.snp2rm_ = option_str[++i];
+      FLAG_VALID_CK("--snp-rm", options.snp2rm_);
+      printf("--snp-rm %s\n", options.snp2rm_);
     } else if (0 == strcmp(option_str[i], "--snp")) {
-      snprs = option_str[++i];
-      FLAG_VALID_CK("--snp", snprs);
-      printf("--snp %s\n", snprs);
+      options.snprs_ = option_str[++i];
+      FLAG_VALID_CK("--snp", options.snprs_);
+      printf("--snp %s\n", options.snprs_);
     } else if (0 == strcmp(option_str[i], "--from-snp")) {
-      fromsnprs = option_str[++i];
-      FLAG_VALID_CK("--from-snp", fromsnprs);
-      printf("--from-snp %s\n", fromsnprs);
+      options.fromsnprs_ = option_str[++i];
+      FLAG_VALID_CK("--from-snp", options.fromsnprs_);
+      printf("--from-snp %s\n", options.fromsnprs_);
     } else if (0 == strcmp(option_str[i], "--to-snp")) {
-      tosnprs = option_str[++i];
-      FLAG_VALID_CK("--to-snp", tosnprs);
-      printf("--to-snp %s\n", tosnprs);
+      options.tosnprs_ = option_str[++i];
+      FLAG_VALID_CK("--to-snp", options.tosnprs_);
+      printf("--to-snp %s\n", options.tosnprs_);
     } else if (0 == strcmp(option_str[i], "--probe")) {
-      prbname = option_str[++i];
-      FLAG_VALID_CK("--probe", prbname);
-      printf("--probe %s\n", prbname);
+      options.prbname_ = option_str[++i];
+      FLAG_VALID_CK("--probe", options.prbname_);
+      printf("--probe %s\n", options.prbname_);
     } else if (0 == strcmp(option_str[i], "--from-probe")) {
-      fromprbname = option_str[++i];
-      FLAG_VALID_CK("--from-probe", fromprbname);
-      printf("--from-probe %s\n", fromprbname);
+      options.fromprbname_ = option_str[++i];
+      FLAG_VALID_CK("--from-probe", options.fromprbname_);
+      printf("--from-probe %s\n", options.fromprbname_);
     } else if (0 == strcmp(option_str[i], "--to-probe")) {
-      toprbname = option_str[++i];
-      FLAG_VALID_CK("--to-probe", toprbname);
-      printf("--to-probe %s\n", toprbname);
+      options.toprbname_ = option_str[++i];
+      FLAG_VALID_CK("--to-probe", options.toprbname_);
+      printf("--to-probe %s\n", options.toprbname_);
     } else if (strcmp(option_str[i], "--snp-wind") == 0) {
-      snpwindFlag = true;
+      options.snpwind_flag_ = true;
       char* tmpstr = option_str[++i];
       if (tmpstr == nullptr || smr::has_prefix(tmpstr, "--")) i--;
-      else snpWind = atoi(tmpstr);
-      printf("--snp-wind %d Kb\n", snpWind);
-      if (snpWind < 0) {
+      else options.snp_wind_ = atoi(tmpstr);
+      printf("--snp-wind %d Kb\n", options.snp_wind_);
+      if (options.snp_wind_ < 0) {
         fprintf(stderr, "Error: --snp-wind should be over 0.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--probe-wind") == 0) {
-      prbwindFlag = true;
+      options.prbwind_flag_ = true;
       char* tmpstr = option_str[++i];
       if (tmpstr == nullptr || smr::has_prefix(tmpstr, "--")) i--;
-      else prbWind = atoi(tmpstr);
-      printf("--probe-wind %d Kb\n", prbWind);
-      if (prbWind < 0) {
+      else options.prb_wind_ = atoi(tmpstr);
+      printf("--probe-wind %d Kb\n", options.prb_wind_);
+      if (options.prb_wind_ < 0) {
         fprintf(stderr, "Error: --probe-wind should be over 0.\n");
         exit(EXIT_FAILURE);
       }
     } else if (0 == strcmp(option_str[i], "--gene")) {
-      genename = option_str[++i];
-      FLAG_VALID_CK("--gene", genename);
-      printf("--gene %s\n", genename);
+      options.genename_ = option_str[++i];
+      FLAG_VALID_CK("--gene", options.genename_);
+      printf("--gene %s\n", options.genename_);
     } else if (strcmp(option_str[i], "--from-snp-kb") == 0) {
-      fromsnpkb = atoi(option_str[++i]);
-      printf("--from-snp-kb %d Kb\n", fromsnpkb);
-      if (fromsnpkb < 0) {
+      options.fromsnpkb_ = atoi(option_str[++i]);
+      printf("--from-snp-kb %d Kb\n", options.fromsnpkb_);
+      if (options.fromsnpkb_ < 0) {
         fprintf(stderr, "Error: --from-snp-kb should be over 0.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--to-snp-kb") == 0) {
-      tosnpkb = atoi(option_str[++i]);
-      printf("--to-snp-kb %d Kb\n", tosnpkb);
-      if (tosnpkb < 0) {
+      options.tosnpkb_ = atoi(option_str[++i]);
+      printf("--to-snp-kb %d Kb\n", options.tosnpkb_);
+      if (options.tosnpkb_ < 0) {
         fprintf(stderr, "Error: --to-snp-kb should be over 0.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--from-probe-kb") == 0) {
-      fromprbkb = atoi(option_str[++i]);
-      printf("--from-probe-kb %d Kb\n", fromprbkb);
-      if (fromprbkb < 0) {
+      options.fromprbkb_ = atoi(option_str[++i]);
+      printf("--from-probe-kb %d Kb\n", options.fromprbkb_);
+      if (options.fromprbkb_ < 0) {
         fprintf(stderr, "Error: --from-probe-kb should be over 0.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--to-probe-kb") == 0) {
-      toprbkb = atoi(option_str[++i]);
-      printf("--to-probe-kb %d Kb\n", toprbkb);
-      if (toprbkb < 0) {
+      options.toprbkb_ = atoi(option_str[++i]);
+      printf("--to-probe-kb %d Kb\n", options.toprbkb_);
+      if (options.toprbkb_ < 0) {
         fprintf(stderr, "Error: --to-probe-kb should be over 0.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--extract-single-exposure-probe") == 0) {
-      eprobe = option_str[++i];
-      FLAG_VALID_CK("--extract-single-exposure-probe", eprobe);
-      std::cout << "--extract-single-exposure-probe " << eprobe << std::endl;
+      options.eprobe_ = option_str[++i];
+      FLAG_VALID_CK("--extract-single-exposure-probe", options.eprobe_);
+      std::cout << "--extract-single-exposure-probe " << options.eprobe_ << std::endl;
     } else if (strcmp(option_str[i], "--extract-single-outcome-probe") == 0) {
-      oprobe = option_str[++i];
-      FLAG_VALID_CK("--extract-single-outcome-probe", oprobe);
-      std::cout << "--extract-single-outcome-probe " << oprobe << std::endl;
+      options.oprobe_ = option_str[++i];
+      FLAG_VALID_CK("--extract-single-outcome-probe", options.oprobe_);
+      std::cout << "--extract-single-outcome-probe " << options.oprobe_ << std::endl;
     } else if (strcmp(option_str[i], "--exclude-single-exposure-probe") == 0) {
-      eprobe2rm = option_str[++i];
-      FLAG_VALID_CK("--exclude-single-exposure-probe", eprobe2rm);
-      std::cout << "--exclude-single-exposure-probe " << eprobe2rm << std::endl;
+      options.eprobe2rm_ = option_str[++i];
+      FLAG_VALID_CK("--exclude-single-exposure-probe", options.eprobe2rm_);
+      std::cout << "--exclude-single-exposure-probe " << options.eprobe2rm_ << std::endl;
     } else if (strcmp(option_str[i], "--exclude-single-outcome-probe") == 0) {
-      oprobe2rm = option_str[++i];
-      FLAG_VALID_CK("--exclude-single-outcome-probe", oprobe2rm);
-      std::cout << "--exclude-single-outcome-probe " << oprobe2rm << std::endl;
+      options.oprobe2rm_ = option_str[++i];
+      FLAG_VALID_CK("--exclude-single-outcome-probe", options.oprobe2rm_);
+      std::cout << "--exclude-single-outcome-probe " << options.oprobe2rm_ << std::endl;
     } else if (0 == strcmp(option_str[i], "--qfile")) {
-      queryfileflg = true;
-      queryFileName = option_str[++i];
-      FLAG_VALID_CK("--qfile", queryFileName);
-      printf("--qfile %s\n", queryFileName);
+      options.queryfileflg_ = true;
+      options.query_file_name_ = option_str[++i];
+      FLAG_VALID_CK("--qfile", options.query_file_name_);
+      printf("--qfile %s\n", options.query_file_name_);
     } else if (strcmp(option_str[i], "--beqtl-qc") == 0) {
-      qcflag = true;
-      qcmtd = atoi(option_str[++i]);
-      if (qcmtd < 0 || qcmtd > 2) {
+      options.qcflag_ = true;
+      options.qcmtd_ = atoi(option_str[++i]);
+      if (options.qcmtd_ < 0 || options.qcmtd_ > 2) {
         fprintf(stderr, "Error: --beqtl-qc should be 0,1 or 2.\n");  // 1 for SD, 2 for MAD
         exit(EXIT_FAILURE);
       }
-      std::cout << "--beqtl-qc " << qcmtd << std::endl;
+      std::cout << "--beqtl-qc " << options.qcmtd_ << std::endl;
     } else if (strcmp(option_str[i], "--z-thresh") == 0) {
-      z_thresh = atoi(option_str[++i]);
-      if (z_thresh < 0) {
+      options.z_thresh_ = atoi(option_str[++i]);
+      if (options.z_thresh_ < 0) {
         fprintf(stderr, "Error: --z-thresh should be positive.\n");
         exit(EXIT_FAILURE);
       }
-      std::cout << "--z-thresh " << z_thresh << std::endl;
+      std::cout << "--z-thresh " << options.z_thresh_ << std::endl;
     } else if (0 == strcmp(option_str[i], "--psmr")) {
-      threshpsmrest = atof(option_str[++i]);
-      printf("--psmr %10.2e\n", threshpsmrest);
-      if (threshpsmrest < 0 || threshpsmrest > 1) {
+      options.threshpsmrest_ = atof(option_str[++i]);
+      printf("--psmr %10.2e\n", options.threshpsmrest_);
+      if (options.threshpsmrest_ < 0 || options.threshpsmrest_ > 1) {
         fprintf(stderr, "Error: --psmr should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
     } else if (0 == strcmp(option_str[i], "--phet")) {
-      threshphet = atof(option_str[++i]);
-      printf("--phet %10.2e\n", threshphet);
-      if (threshphet < 0 || threshphet > 1) {
+      options.threshphet_ = atof(option_str[++i]);
+      printf("--phet %10.2e\n", options.threshphet_);
+      if (options.threshphet_ < 0 || options.threshphet_ > 1) {
         fprintf(stderr, "Error: --phet should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
     } else if (0 == strcmp(option_str[i], "--descriptive-cis")) {
-      count_cis_flag = true;
+      options.count_cis_flag_ = true;
       printf("--descriptive-cis\n");
     } else if (0 == strcmp(option_str[i], "--descriptive-trans")) {
-      count_trans_flag = true;
-      if (!cis_flag) cis_itvl = 5000;
+      options.count_trans_flag_ = true;
+      if (!options.cis_flag_) options.cis_itvl_ = 5000;
       printf("--descriptive-trans\n");
     } else if (0 == strcmp(option_str[i], "--opt-selection")) {
-      opt_slct_flag = true;
+      options.opt_slct_flag_ = true;
       printf("--opt-selection\n");
     } else if (0 == strcmp(option_str[i], "--extract-cis")) {
-      extract_cis_only = true;
+      options.extract_cis_only_ = true;
       printf("--extract-cis \n");
     } else if (0 == strcmp(option_str[i], "--rm-technical")) {
-      rm_technical = true;
-      prbseqregion = option_str[++i];
-      printf("--rm-technical %s\n", prbseqregion);
+      options.rm_technical_ = true;
+      options.prbseqregion_ = option_str[++i];
+      printf("--rm-technical %s\n", options.prbseqregion_);
     } else if (0 == strcmp(option_str[i], "--p-technical")) {
-      ptech = atof(option_str[++i]);
-      printf("--p-technical %10.2e\n", ptech);
-      if (ptech < 0 || ptech > 1) {
+      options.ptech_ = atof(option_str[++i]);
+      printf("--p-technical %10.2e\n", options.ptech_);
+      if (options.ptech_ < 0 || options.ptech_ > 1) {
         fprintf(stderr, "Error: --p-technical should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
     } else if (0 == strcmp(option_str[i], "--ld-lower-limit")) {
-      ld_min = atof(option_str[++i]);
-      printf("--ld-lower-limit %f\n", ld_min);
-      if (ld_min < 0 || ld_min > 1) {
+      options.ld_min_ = atof(option_str[++i]);
+      printf("--ld-lower-limit %f\n", options.ld_min_);
+      if (options.ld_min_ < 0 || options.ld_min_ > 1) {
         fprintf(stderr, "Error: --ld-lower-limit should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--add-n") == 0) {
-      addn = atoi(option_str[++i]);
-      printf("--add-n %d\n", addn);
-      if (addn < 0) {
+      options.addn_ = atoi(option_str[++i]);
+      printf("--add-n %d\n", options.addn_);
+      if (options.addn_ < 0) {
         fprintf(stderr, "Error: --add-n should be over 0.\n");
         exit(EXIT_FAILURE);
       }
     } else if (strcmp(option_str[i], "--show-n") == 0) {
-      shownflag = true;
+      options.shownflag_ = true;
       printf("--show-n \n");
     } else if (strcmp(option_str[i], "--update-esi") == 0) {
-      refesiName = option_str[++i];
-      FLAG_VALID_CK("--update-esi", refesiName);
-      std::cout << "--update-esi " << refesiName << std::endl;
-      file_exist(refesiName);
+      options.refesi_name_ = option_str[++i];
+      FLAG_VALID_CK("--update-esi", options.refesi_name_);
+      std::cout << "--update-esi " << options.refesi_name_ << std::endl;
+      file_exist(options.refesi_name_);
     } else if (strcmp(option_str[i], "--update-epi") == 0) {
-      refepiName = option_str[++i];
-      FLAG_VALID_CK("--update-epi", refepiName);
-      std::cout << "--update-epi " << refepiName << std::endl;
-      file_exist(refepiName);
+      options.refepi_name_ = option_str[++i];
+      FLAG_VALID_CK("--update-epi", options.refepi_name_);
+      std::cout << "--update-epi " << options.refepi_name_ << std::endl;
+      file_exist(options.refepi_name_);
     } else if (strcmp(option_str[i], "--cis-to-all") == 0) {
-      cis2all = true;
+      options.cis2all_ = true;
       printf("--cis-to-all \n");
     } else if (0 == strcmp(option_str[i], "--sample-overlap")) {
-      sampleoverlap = true;
+      options.sampleoverlap_ = true;
       printf("--sample-overlap \n");
     } else if (0 == strcmp(option_str[i], "--mmecs")) {
-      minsnpcor = atoi(option_str[++i]);
+      options.minsnpcor_ = atoi(option_str[++i]);
       printf("--mmecs \n");
     } else if (0 == strcmp(option_str[i], "--extract-target-snp-probe")) {
-      targetsnpproblstName = option_str[++i];
-      FLAG_VALID_CK("--extract-target-snp-probe", targetsnpproblstName);
-      printf("--extract-target-snp-probe %s\n", targetsnpproblstName);
-      file_exist(targetsnpproblstName);
+      options.targetsnpproblst_name_ = option_str[++i];
+      FLAG_VALID_CK("--extract-target-snp-probe", options.targetsnpproblst_name_);
+      printf("--extract-target-snp-probe %s\n", options.targetsnpproblst_name_);
+      file_exist(options.targetsnpproblst_name_);
     } else if (0 == strcmp(option_str[i], "--extract-snp-probe")) {
-      snpproblstName = option_str[++i];
-      FLAG_VALID_CK("--extract-snp-probe", snpproblstName);
-      printf("--extract-snp-probe %s\n", snpproblstName);
-      file_exist(snpproblstName);
+      options.snpproblst_name_ = option_str[++i];
+      FLAG_VALID_CK("--extract-snp-probe", options.snpproblst_name_);
+      printf("--extract-snp-probe %s\n", options.snpproblst_name_);
+      file_exist(options.snpproblst_name_);
     } else if (0 == strcmp(option_str[i], "--disable-freq-ck")) {
       forcefrqck = false;
       printf("--disable-freq-ck\n");
     } else if (0 == strcmp(option_str[i], "--diff-freq")) {
-      diff_freq = atof(option_str[++i]);
-      if (diff_freq < 0 || diff_freq > 1) {
+      options.diff_freq_ = atof(option_str[++i]);
+      if (options.diff_freq_ < 0 || options.diff_freq_ > 1) {
         printf("Error: --diff-freq should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
-      printf("--diff-freq %f\n", diff_freq);
+      printf("--diff-freq %f\n", options.diff_freq_);
     } else if (0 == strcmp(option_str[i], "--diff-freq-prop")) {
-      diff_freq_ratio = atof(option_str[++i]);
-      if (diff_freq_ratio < 0 || diff_freq_ratio > 1) {
+      options.diff_freq_ratio_ = atof(option_str[++i]);
+      if (options.diff_freq_ratio_ < 0 || options.diff_freq_ratio_ > 1) {
         printf("Error: --diff-freq-prop should be within the range from 0 to 1.\n");
         exit(EXIT_FAILURE);
       }
-      printf("--diff-freq-prop %f\n", diff_freq_ratio);
+      printf("--diff-freq-prop %f\n", options.diff_freq_ratio_);
     } else if (0 == strcmp(option_str[i], "--r")) {
-      ldr = true;
+      options.ldr_ = true;
       printf("--r\n");
     } else if (0 == strcmp(option_str[i], "--r2")) {
-      ldr2 = true;
+      options.ldr2_ = true;
       printf("--r2\n");
     } else if (0 == strcmp(option_str[i], "--ld-wind")) {
-      ldWind = atoi(option_str[++i]);
-      printf("--ld-wind %d kb\n", ldWind);
-      if (ldWind <= 0) {
+      options.ld_wind_ = atoi(option_str[++i]);
+      printf("--ld-wind %d kb\n", options.ld_wind_);
+      if (options.ld_wind_ <= 0) {
         fprintf(stderr, "Error: --ld-wind should be over 0.\n");
         exit(EXIT_FAILURE);
       }
     } else if (0 == strcmp(option_str[i], "--qtltools-nominal-format")) {
-      qtltoolsnflag = true;
-      gctaflag = false;
+      options.qtltoolsnflag_ = true;
+      options.gctaflag_ = false;
       printf("--qtltools-nominal-format \n");
     } else if (0 == strcmp(option_str[i], "--qtltools-permu-format")) {
-      qtltoolspflag = true;
-      gctaflag = false;
+      options.qtltoolspflag_ = true;
+      options.gctaflag_ = false;
       printf("--qtltools-permu-format \n");
     } else if (0 == strcmp(option_str[i], "--max_num_ld")) {
       const char* val_str = option_str[++i];
@@ -908,10 +745,14 @@ void option(int option_num, char* option_str[]) {
       MAX_NUM_LD = static_cast<int>(val);
       printf("--max_num_ld %d\n", MAX_NUM_LD);
     } else if (0 == strcmp(option_str[i], "--enable-gwas-comments")) {
-      enableGwasComments = true;
+      options.enable_gwas_comments_ = true;
       printf("--enable-gwas-comments \n");
     }
   }
+  return options;
+}
+
+void dispatch_options(const CliOptions& options) {
 #ifndef __APPLE__
   #if defined _WIN64 || defined _WIN32
   omp_set_num_threads(thread_num);
@@ -932,21 +773,21 @@ void option(int option_num, char* option_str[]) {
       show sample size/
       eqtlFileName: eqtl summary data file prefix.
    */
-  if (shownflag) shown(eqtlFileName);
+  if (options.shownflag_) shown(options.eqtl_file_name_);
   /*
       make bld file from
    */
-  else if (make_bld_flag)
-    ld_report(outFileName, bFileName, indilstName, indilst2remove, snplstName, snplst2exclde, chr, snprs, maf, ldr,
-              ldr2, ldWind);
+  else if (options.make_bld_flag_)
+    ld_report(outFileName, options.b_file_name_, options.indilst_name_, options.indilst2remove_, options.snplst_name_, options.snplst2exclde_, options.chr_, options.snprs_, options.maf_, options.ldr_,
+              options.ldr2_, options.ld_wind_);
 
-  else if (make_besd_flag && (mateqtlflag || fastqtlnflag || fastqtlpflag || qtltoolsnflag || qtltoolspflag))
-    make_besd_fmat(eqtlFileName, outFileName, mateqtlflag, fastqtlnflag, fastqtlpflag, qtltoolsnflag, qtltoolspflag,
-                   addn);
+  else if (options.make_besd_flag_ && (options.mateqtlflag_ || options.fastqtlnflag_ || options.fastqtlpflag_ || options.qtltoolsnflag_ || options.qtltoolspflag_))
+    make_besd_fmat(options.eqtl_file_name_, outFileName, options.mateqtlflag_, options.fastqtlnflag_, options.fastqtlpflag_, options.qtltoolsnflag_, options.qtltoolspflag_,
+                   options.addn_);
 
-  else if (make_besd_flag && (gctaflag || plinkflag || gemmaflag || boltflag || merlinflag))
-    make_besd(outFileName, syllabusName, gctaflag, plinkflag, gemmaflag, merlinflag, boltflag, save_dense_flag,
-              cis_itvl, trans_itvl, transThres, restThres, genouni, addn);
+  else if (options.make_besd_flag_ && (options.gctaflag_ || options.plinkflag_ || options.gemmaflag_ || options.boltflag_ || options.merlinflag_))
+    make_besd(outFileName, options.syllabus_name_, options.gctaflag_, options.plinkflag_, options.gemmaflag_, options.merlinflag_, options.boltflag_, options.save_dense_flag_,
+              options.cis_itvl_, options.trans_itvl_, options.trans_thres_, options.rest_thres_, options.genouni_, options.addn_);
 
   /* Make besd file from qfile. use --qfile and --make-besd flags to trigger this function.
      The varible make_besd_flag == True and queryfileflg == True if these two flag added, and
@@ -958,62 +799,62 @@ void option(int option_num, char* option_str[]) {
          trans_itvl: default is 1000kbp.
          addn: default is -9.
    */
-  else if (make_besd_flag && queryfileflg)
-    make_besd_by_qfile(queryFileName, outFileName, save_dense_flag, cis_itvl, trans_itvl, transThres, restThres, addn);
+  else if (options.make_besd_flag_ && options.queryfileflg_)
+    make_besd_by_qfile(options.query_file_name_, outFileName, options.save_dense_flag_, options.cis_itvl_, options.trans_itvl_, options.trans_thres_, options.rest_thres_, options.addn_);
 
-  else if (metaflg)
-    meta(eqtlsmaslstName, outFileName, meta_mtd, pmecs, cis_flag, cis_itvl, nmecs, problstName, problst2exclde,
-         genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb, prbwindFlag, genename,
-         snplstName, snplst2exclde, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag);
+  else if (options.metaflg_)
+    meta(options.eqtlsmaslst_name_, outFileName, options.meta_mtd_, options.pmecs_, options.cis_flag_, options.cis_itvl_, options.nmecs_, options.problst_name_, options.problst2exclde_,
+         options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_,
+         options.snplst_name_, options.snplst2exclde_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_, options.snpwind_flag_);
 
-  else if (combineFlg && !metaflg)
-    combine_besd(eqtlsmaslstName, outFileName, save_dense_flag, cis_itvl, trans_itvl, transThres, restThres, genouni,
-                addn);
+  else if (options.combine_flg_ && !options.metaflg_)
+    combine_besd(options.eqtlsmaslst_name_, outFileName, options.save_dense_flag_, options.cis_itvl_, options.trans_itvl_, options.trans_thres_, options.rest_thres_, options.genouni_,
+                options.addn_);
 
-  else if (save_dense_flag)
-    make_full_besd(outFileName, eqtlFileName, snplstName, problstName, bFlag, make_besd_flag, snplst2exclde,
-                   problst2exclde, cis_itvl, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind,
-                   fromprbkb, toprbkb, prbwindFlag, genename, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb,
-                   tosnpkb, snpwindFlag, cis_flag, addn);
+  else if (options.save_dense_flag_)
+    make_full_besd(outFileName, options.eqtl_file_name_, options.snplst_name_, options.problst_name_, options.b_flag_, options.make_besd_flag_, options.snplst2exclde_,
+                   options.problst2exclde_, options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_,
+                   options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_,
+                   options.tosnpkb_, options.snpwind_flag_, options.cis_flag_, options.addn_);
 
-  else if (make_besd_flag)
-    make_sparse_besd(eqtlFileName, outFileName, cis_itvl, trans_itvl, transThres, restThres, genelistName, chr, prbchr,
-                     prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb, prbwindFlag, genename, snpchr, snprs,
-                     fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag, cis_flag, snplstName, problstName,
-                     snplst2exclde, problst2exclde, qcflag, qcmtd, z_thresh, extract_cis_only, prbseqregion, ptech,
-                     pinsnp, pexsnp, addn);
+  else if (options.make_besd_flag_)
+    make_sparse_besd(options.eqtl_file_name_, outFileName, options.cis_itvl_, options.trans_itvl_, options.trans_thres_, options.rest_thres_, options.genelist_name_, options.chr_, options.prbchr_,
+                     options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_,
+                     options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_, options.snpwind_flag_, options.cis_flag_, options.snplst_name_, options.problst_name_,
+                     options.snplst2exclde_, options.problst2exclde_, options.qcflag_, options.qcmtd_, options.z_thresh_, options.extract_cis_only_, options.prbseqregion_, options.ptech_,
+                     options.pinsnp_, options.pexsnp_, options.addn_);
 
-  else if (plotflg && eqtlFileName2 != nullptr)
-    plot_triple(outFileName, bFileName, gwasFileName, eqtlFileName2, eqtlFileName, maf, indilstName, snplstName,
-                p_hetero, ld_prune, m_hetero, opt_hetero, indilst2remove, snplst2exclde, p_smr, refSNP, cis_itvl,
-                prbname, prbWind, prbwindFlag, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb,
-                snpwindFlag, cis_flag, geneAnnoName, pthres_me2esmr, threshpsmrest, new_het_mth, threshphet,
-                opt_slct_flag, ld_min, sampleoverlap, pmecs, minsnpcor, targetsnpproblstName, diff_freq,
-                diff_freq_ratio, heidiskipthresh);
+  else if (options.plotflg_ && options.eqtl_file_name2_ != nullptr)
+    plot_triple(outFileName, options.b_file_name_, options.gwas_file_name_, options.eqtl_file_name2_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_,
+                options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_, options.p_smr_, options.ref_snp_, options.cis_itvl_,
+                options.prbname_, options.prb_wind_, options.prbwind_flag_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_,
+                options.snpwind_flag_, options.cis_flag_, options.gene_anno_name_, options.pthres_me2esmr_, options.threshpsmrest_, options.new_het_mth_, options.threshphet_,
+                options.opt_slct_flag_, options.ld_min_, options.sampleoverlap_, options.pmecs_, options.minsnpcor_, options.targetsnpproblst_name_, options.diff_freq_,
+                options.diff_freq_ratio_, options.heidiskipthresh_);
 
-  else if (plotflg)
-    plot_newheidi(outFileName, bFileName, gwasFileName, eqtlFileName, maf, indilstName, snplstName, problstName, bFlag,
-                  p_hetero, ld_prune, m_hetero, opt_hetero, indilst2remove, snplst2exclde, problst2exclde, p_smr,
-                  refSNP, heidioffFlag, cis_itvl, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind,
-                  fromprbkb, toprbkb, prbwindFlag, genename, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb,
-                  tosnpkb, snpwindFlag, cis_flag, geneAnnoName, threshpsmrest, new_het_mth, threshphet, ld_min,
-                  sampleoverlap, pmecs, minsnpcor, diff_freq, diff_freq_ratio);
+  else if (options.plotflg_)
+    plot_newheidi(outFileName, options.b_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_, options.b_flag_,
+                  options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_, options.problst2exclde_, options.p_smr_,
+                  options.ref_snp_, options.heidioff_flag_, options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_,
+                  options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_,
+                  options.tosnpkb_, options.snpwind_flag_, options.cis_flag_, options.gene_anno_name_, options.threshpsmrest_, options.new_het_mth_, options.threshphet_, options.ld_min_,
+                  options.sampleoverlap_, options.pmecs_, options.minsnpcor_, options.diff_freq_, options.diff_freq_ratio_);
 
   // step 1, smr_e2e is in SMR_data.cpp
-  else if (eqtlFileName2 != nullptr)
-    smr_e2e(outFileName, bFileName, eqtlFileName2, eqtlFileName, maf, indilstName, snplstName, problstName,
-            oproblstName, eproblstName, bFlag, p_hetero, ld_prune, m_hetero, opt_hetero, indilst2remove, snplst2exclde,
-            problst2exclde, oproblst2exclde, eproblst2exclde, p_smr, refSNP, heidioffFlag, heidiskipthresh, cis_itvl,
-            traitlstName, outcomePrbWind, oprobe, eprobe, oprobe2rm, eprobe2rm, threshpsmrest, new_het_mth,
-            opt_slct_flag, ld_min, cis2all, sampleoverlap, pmecs, minsnpcor, ssmrflg, setWind, ld_prune_multi,
-            targetsnpproblstName, snpproblstName, diff_freq, diff_freq_ratio);
+  else if (options.eqtl_file_name2_ != nullptr)
+    smr_e2e(outFileName, options.b_file_name_, options.eqtl_file_name2_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_,
+            options.oproblst_name_, options.eproblst_name_, options.b_flag_, options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_,
+            options.problst2exclde_, options.oproblst2exclde_, options.eproblst2exclde_, options.p_smr_, options.ref_snp_, options.heidioff_flag_, options.heidiskipthresh_, options.cis_itvl_,
+            options.traitlst_name_, options.outcome_prb_wind_, options.oprobe_, options.eprobe_, options.oprobe2rm_, options.eprobe2rm_, options.threshpsmrest_, options.new_het_mth_,
+            options.opt_slct_flag_, options.ld_min_, options.cis2all_, options.sampleoverlap_, options.pmecs_, options.minsnpcor_, options.ssmrflg_, options.set_wind_, options.ld_prune_multi_,
+            options.targetsnpproblst_name_, options.snpproblst_name_, options.diff_freq_, options.diff_freq_ratio_);
 
   // Query by p_value. triggered by --query flag. and lookup_flag will be set to true
   // by this flag.
-  else if (lookup_flag) {
-    if (bldFileName)
-      lookup(outFileName, bldFileName, snplstName, snplst2exclde, chr, snprs, snp2rm, fromsnprs, tosnprs, snpWind,
-             snpwindFlag, fromsnpkb, tosnpkb, ldWind);
+  else if (options.lookup_flag_) {
+    if (options.bld_file_name_)
+      lookup(outFileName, options.bld_file_name_, options.snplst_name_, options.snplst2exclde_, options.chr_, options.snprs_, options.snp2rm_, options.fromsnprs_, options.tosnprs_, options.snp_wind_,
+             options.snpwind_flag_, options.fromsnpkb_, options.tosnpkb_, options.ld_wind_);
 
     /*  if --bld flag is not used and --beqtl-summary should used to indicat beqtl summary
         Fuctions:
@@ -1049,63 +890,69 @@ void option(int option_num, char* option_str[]) {
             snpproblstName:
      */
     else
-      lookup(outFileName, eqtlFileName, snplstName, problstName, genelistName, plookup, bFlag, chr, prbchr, snpchr,
-             snprs, fromsnprs, tosnprs, prbname, fromprbname, toprbname, snpWind, prbWind, genename, fromsnpkb, tosnpkb,
-             fromprbkb, toprbkb, snpwindFlag, prbwindFlag, cis_flag, cis_itvl, snpproblstName);
-  } else if (count_cis_flag)
+      lookup(outFileName, options.eqtl_file_name_, options.snplst_name_, options.problst_name_, options.genelist_name_, options.plookup_, options.b_flag_, options.chr_, options.prbchr_, options.snpchr_,
+             options.snprs_, options.fromsnprs_, options.tosnprs_, options.prbname_, options.fromprbname_, options.toprbname_, options.snp_wind_, options.prb_wind_, options.genename_, options.fromsnpkb_, options.tosnpkb_,
+             options.fromprbkb_, options.toprbkb_, options.snpwind_flag_, options.prbwind_flag_, options.cis_flag_, options.cis_itvl_, options.snpproblst_name_);
+  } else if (options.count_cis_flag_)
     // output top-SNP in the cis-regions
-    count_cis(outFileName, eqtlFileName, cisThres, cis_itvl);
+    count_cis(outFileName, options.eqtl_file_name_, options.cis_thres_, options.cis_itvl_);
 
-  else if (count_trans_flag)
+  else if (options.count_trans_flag_)
     // output top-SNP in the trans-regions. trans-region is defined as the region aside of the cis_itvl
-    count_trans(outFileName, eqtlFileName, transThres, cis_itvl, trans_itvl);
+    count_trans(outFileName, options.eqtl_file_name_, options.trans_thres_, options.cis_itvl_, options.trans_itvl_);
 
-  else if (freqName) update_freq(eqtlFileName, freqName);
+  else if (options.freq_name_) update_freq(options.eqtl_file_name_, options.freq_name_);
 
-  else if (refepiName || refesiName) {
-    if (refepiName) update_epi_file(eqtlFileName, refepiName);
-    if (refesiName) update_esi_file(eqtlFileName, refesiName);
+  else if (options.refepi_name_ || options.refesi_name_) {
+    if (options.refepi_name_) update_epi_file(options.eqtl_file_name_, options.refepi_name_);
+    if (options.refesi_name_) update_esi_file(options.eqtl_file_name_, options.refesi_name_);
   }
 
-  else if (recodeflg)
-    make_cojo(outFileName, eqtlFileName, snplstName, snplst2exclde, problstName, problst2exclde, genelistName, bFlag);
+  else if (options.recodeflg_)
+    make_cojo(outFileName, options.eqtl_file_name_, options.snplst_name_, options.snplst2exclde_, options.problst_name_, options.problst2exclde_, options.genelist_name_, options.b_flag_);
 
-  else if (ssmrflg && eqtlFileName) {
-    smr_multiple_snp(outFileName, bFileName, bldFileName, gwasFileName, eqtlFileName, maf, indilstName, snplstName,
-                    problstName, bFlag, p_hetero, ld_prune, m_hetero, opt_hetero, indilst2remove, snplst2exclde,
-                    problst2exclde, p_smr, refSNP, heidioffFlag, heidiskipthresh, cis_itvl, genelistName, chr, prbchr,
-                    prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb, prbwindFlag, genename, snpchr, snprs,
-                    fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag, cis_flag, setlstName, geneAnnoName,
-                    setWind, ld_min, threshpsmrest, sampleoverlap, pmecs, minsnpcor, ld_prune_multi, diff_freq,
-                    diff_freq_ratio, enableGwasComments);
+  else if (options.ssmrflg_ && options.eqtl_file_name_) {
+    smr_multiple_snp(outFileName, options.b_file_name_, options.bld_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_,
+                    options.problst_name_, options.b_flag_, options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_,
+                    options.problst2exclde_, options.p_smr_, options.ref_snp_, options.heidioff_flag_, options.heidiskipthresh_, options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_,
+                    options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_,
+                    options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_, options.snpwind_flag_, options.cis_flag_, options.setlst_name_, options.gene_anno_name_,
+                    options.set_wind_, options.ld_min_, options.threshpsmrest_, options.sampleoverlap_, options.pmecs_, options.minsnpcor_, options.ld_prune_multi_, options.diff_freq_,
+                    options.diff_freq_ratio_, options.enable_gwas_comments_);
   }
 
-  else if (ssmrflg && eqtllistFileName) {
-    smr_multiple_snp_v2(outFileName, bFileName, bldFileName, gwasFileName, eqtllistFileName, eqtllistIndex, maf,
-                       indilstName, snplstName, problstName, bFlag, p_hetero, ld_prune, m_hetero, opt_hetero,
-                       indilst2remove, snplst2exclde, problst2exclde, p_smr, refSNP, heidioffFlag, heidiskipthresh,
-                       cis_itvl, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb,
-                       toprbkb, prbwindFlag, genename, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb,
-                       snpwindFlag, cis_flag, setlstName, geneAnnoName, setWind, ld_min, threshpsmrest, sampleoverlap,
-                       pmecs, minsnpcor, ld_prune_multi, diff_freq, diff_freq_ratio, enableGwasComments);
+  else if (options.ssmrflg_ && options.eqtllist_file_name_) {
+    smr_multiple_snp_v2(outFileName, options.b_file_name_, options.bld_file_name_, options.gwas_file_name_, options.eqtllist_file_name_, options.eqtllist_index_, options.maf_,
+                       options.indilst_name_, options.snplst_name_, options.problst_name_, options.b_flag_, options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_,
+                       options.indilst2remove_, options.snplst2exclde_, options.problst2exclde_, options.p_smr_, options.ref_snp_, options.heidioff_flag_, options.heidiskipthresh_,
+                       options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_,
+                       options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_,
+                       options.snpwind_flag_, options.cis_flag_, options.setlst_name_, options.gene_anno_name_, options.set_wind_, options.ld_min_, options.threshpsmrest_, options.sampleoverlap_,
+                       options.pmecs_, options.minsnpcor_, options.ld_prune_multi_, options.diff_freq_, options.diff_freq_ratio_, options.enable_gwas_comments_);
   }
 
-  else if (smr_flag && !smr_trans_flag)
-    run_smr(outFileName, bFileName, bldFileName, gwasFileName, eqtlFileName, maf, indilstName, snplstName, problstName,
-        bFlag, p_hetero, ld_prune, m_hetero, opt_hetero, indilst2remove, snplst2exclde, problst2exclde, p_smr, refSNP,
-        heidioffFlag, heidiskipthresh, cis_itvl, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind,
-        fromprbkb, toprbkb, prbwindFlag, genename, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb,
-        snpwindFlag, cis_flag, threshpsmrest, new_het_mth, opt_slct_flag, prbseqregion, ld_min, sampleoverlap, pmecs,
-        minsnpcor, targetsnpproblstName, snpproblstName, diff_freq, diff_freq_ratio);
+  else if (options.smr_flag_ && !options.smr_trans_flag_)
+    run_smr(outFileName, options.b_file_name_, options.bld_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_,
+        options.b_flag_, options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_, options.problst2exclde_, options.p_smr_, options.ref_snp_,
+        options.heidioff_flag_, options.heidiskipthresh_, options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_,
+        options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_,
+        options.snpwind_flag_, options.cis_flag_, options.threshpsmrest_, options.new_het_mth_, options.opt_slct_flag_, options.prbseqregion_, options.ld_min_, options.sampleoverlap_, options.pmecs_,
+        options.minsnpcor_, options.targetsnpproblst_name_, options.snpproblst_name_, options.diff_freq_, options.diff_freq_ratio_);
 
-  else if (est_effe_spl_size_flg)
-    est_effect_splsize(eqtlsmaslstName, eqtlFileName, snplstName, problstName, snplst2exclde, problst2exclde, p_smr);
+  else if (options.est_effe_spl_size_flg_)
+    est_effect_splsize(options.eqtlsmaslst_name_, options.eqtl_file_name_, options.snplst_name_, options.problst_name_, options.snplst2exclde_, options.problst2exclde_, options.p_smr_);
 
-  else if (smr_flag && smr_trans_flag)
-    smr_trans_region(outFileName, bFileName, gwasFileName, eqtlFileName, maf, indilstName, snplstName, problstName,
-                     bFlag, p_hetero, ld_prune, m_hetero, opt_hetero, indilst2remove, snplst2exclde, problst2exclde,
-                     transThres, refSNP, heidioffFlag, cis_itvl, trans_itvl, genelistName, chr, prbchr, prbname,
-                     fromprbname, toprbname, prbWind, fromprbkb, toprbkb, prbwindFlag, genename, snpchr, snprs,
-                     fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag, cis_flag, threshpsmrest, new_het_mth,
-                     p_smr, opt_slct_flag, ld_min, diff_freq, diff_freq_ratio);
+  else if (options.smr_flag_ && options.smr_trans_flag_)
+    smr_trans_region(outFileName, options.b_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_,
+                     options.b_flag_, options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_, options.problst2exclde_,
+                     options.trans_thres_, options.ref_snp_, options.heidioff_flag_, options.cis_itvl_, options.trans_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_,
+                     options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_,
+                     options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_, options.snpwind_flag_, options.cis_flag_, options.threshpsmrest_, options.new_het_mth_,
+                     options.p_smr_, options.opt_slct_flag_, options.ld_min_, options.diff_freq_, options.diff_freq_ratio_);
 }
+
+void run(int option_num, char* option_str[]) {
+  dispatch_options(parse_options(option_num, option_str));
+}
+
+}  // namespace smr::cli

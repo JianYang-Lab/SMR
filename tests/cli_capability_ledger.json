@@ -9,7 +9,7 @@
       "id": "shown",
       "dispatch_order": 1,
       "branch_order": 1,
-      "condition": "shownflag",
+      "condition": "options.shownflag_",
       "actions": ["shown"],
       "outputs": ["stdout sample-size report"]
     },
@@ -17,7 +17,7 @@
       "id": "make_bld",
       "dispatch_order": 2,
       "branch_order": 1,
-      "condition": "make_bld_flag",
+      "condition": "options.make_bld_flag_",
       "actions": ["ld_report"],
       "outputs": ["<out>.bld", "<out>.esi"]
     },
@@ -25,7 +25,7 @@
       "id": "fmat",
       "dispatch_order": 3,
       "branch_order": 1,
-      "condition": "make_besd_flag && (mateqtlflag || fastqtlnflag || fastqtlpflag || qtltoolsnflag || qtltoolspflag)",
+      "condition": "options.make_besd_flag_ && (options.mateqtlflag_ || options.fastqtlnflag_ || options.fastqtlpflag_ || options.qtltoolsnflag_ || options.qtltoolspflag_)",
       "actions": ["make_besd_fmat"],
       "outputs": ["<out>.besd", "<out>.esi", "<out>.epi"]
     },
@@ -33,7 +33,7 @@
       "id": "text",
       "dispatch_order": 4,
       "branch_order": 1,
-      "condition": "make_besd_flag && (gctaflag || plinkflag || gemmaflag || boltflag || merlinflag)",
+      "condition": "options.make_besd_flag_ && (options.gctaflag_ || options.plinkflag_ || options.gemmaflag_ || options.boltflag_ || options.merlinflag_)",
       "actions": ["make_besd"],
       "outputs": ["<out>.besd", "<out>.esi", "<out>.epi"]
     },
@@ -41,7 +41,7 @@
       "id": "qfile",
       "dispatch_order": 5,
       "branch_order": 1,
-      "condition": "make_besd_flag && queryfileflg",
+      "condition": "options.make_besd_flag_ && options.queryfileflg_",
       "actions": ["make_besd_by_qfile"],
       "outputs": ["<out>.besd", "<out>.esi", "<out>.epi"]
     },
@@ -49,7 +49,7 @@
       "id": "meta",
       "dispatch_order": 6,
       "branch_order": 1,
-      "condition": "metaflg",
+      "condition": "options.metaflg_",
       "actions": ["meta"],
       "outputs": ["<out>.besd", "<out>.esi", "<out>.epi", "<cwd>/failed.snp.list"]
     },
@@ -57,7 +57,7 @@
       "id": "combine",
       "dispatch_order": 7,
       "branch_order": 1,
-      "condition": "combineFlg && !metaflg",
+      "condition": "options.combine_flg_ && !options.metaflg_",
       "actions": ["combine_besd"],
       "outputs": ["<out>.besd", "<out>.esi", "<out>.epi", "<out>.summary"]
     },
@@ -65,7 +65,7 @@
       "id": "full_besd",
       "dispatch_order": 8,
       "branch_order": 1,
-      "condition": "save_dense_flag",
+      "condition": "options.save_dense_flag_",
       "actions": ["make_full_besd"],
       "outputs": ["<out>.besd", "<out>.esi", "<out>.epi"]
     },
@@ -73,7 +73,7 @@
       "id": "sparse_besd",
       "dispatch_order": 9,
       "branch_order": 1,
-      "condition": "make_besd_flag",
+      "condition": "options.make_besd_flag_",
       "actions": ["make_sparse_besd"],
       "outputs": ["<out>.besd", "<out>.esi", "<out>.epi"]
     },
@@ -81,7 +81,7 @@
       "id": "plot_triple",
       "dispatch_order": 10,
       "branch_order": 1,
-      "condition": "plotflg && eqtlFileName2 != nullptr",
+      "condition": "options.plotflg_ && options.eqtl_file_name2_ != nullptr",
       "actions": ["plot_triple"],
       "outputs": ["<cwd>/plot/<out>.<probe>.txt"]
     },
@@ -89,7 +89,7 @@
       "id": "plot_single",
       "dispatch_order": 11,
       "branch_order": 1,
-      "condition": "plotflg",
+      "condition": "options.plotflg_",
       "actions": ["plot_newheidi"],
       "outputs": ["<cwd>/plot/<out>.<probe>.txt"]
     },
@@ -97,7 +97,7 @@
       "id": "e2e",
       "dispatch_order": 12,
       "branch_order": 1,
-      "condition": "eqtlFileName2 != nullptr",
+      "condition": "options.eqtl_file_name2_ != nullptr",
       "actions": ["smr_e2e"],
       "outputs": ["<out>.smr (or <out>.msmr in multi-SNP mode)"]
     },
@@ -105,7 +105,7 @@
       "id": "query_bld",
       "dispatch_order": 13,
       "branch_order": 1,
-      "condition": "lookup_flag && bldFileName",
+      "condition": "options.lookup_flag_ && options.bld_file_name_",
       "actions": ["lookup"],
       "outputs": ["<out> (LD pair table written to exact path)"]
     },
@@ -113,7 +113,7 @@
       "id": "query_besd",
       "dispatch_order": 13,
       "branch_order": 2,
-      "condition": "lookup_flag && !(bldFileName)",
+      "condition": "options.lookup_flag_ && !(options.bld_file_name_)",
       "actions": ["lookup"],
       "outputs": ["<out>.txt"]
     },
@@ -121,7 +121,7 @@
       "id": "count_cis",
       "dispatch_order": 14,
       "branch_order": 1,
-      "condition": "count_cis_flag",
+      "condition": "options.count_cis_flag_",
       "actions": ["count_cis"],
       "outputs": ["<out>.cis.summary.txt"]
     },
@@ -129,7 +129,7 @@
       "id": "count_trans",
       "dispatch_order": 15,
       "branch_order": 1,
-      "condition": "count_trans_flag",
+      "condition": "options.count_trans_flag_",
       "actions": ["count_trans"],
       "outputs": ["<out>.trans.summary.txt"]
     },
@@ -137,7 +137,7 @@
       "id": "update_freq",
       "dispatch_order": 16,
       "branch_order": 1,
-      "condition": "freqName",
+      "condition": "options.freq_name_",
       "actions": ["update_freq"],
       "outputs": ["<besd>.esi frequency update", "<freqfile>.unmatched.snp.list"]
     },
@@ -145,7 +145,7 @@
       "id": "update_epi_esi",
       "dispatch_order": 17,
       "branch_order": 1,
-      "condition": "refepiName || refesiName",
+      "condition": "options.refepi_name_ || options.refesi_name_",
       "actions": ["update_epi_file", "update_esi_file"],
       "outputs": ["in-place <besd>.epi and/or <besd>.esi rewrite with .bak backup"]
     },
@@ -153,7 +153,7 @@
       "id": "recode",
       "dispatch_order": 18,
       "branch_order": 1,
-      "condition": "recodeflg",
+      "condition": "options.recodeflg_",
       "actions": ["make_cojo"],
       "outputs": ["<out>.raw"]
     },
@@ -161,7 +161,7 @@
       "id": "multi_v1",
       "dispatch_order": 19,
       "branch_order": 1,
-      "condition": "ssmrflg && eqtlFileName",
+      "condition": "options.ssmrflg_ && options.eqtl_file_name_",
       "actions": ["smr_multiple_snp"],
       "outputs": ["<out>.msmr", "<out>.snps4msmr.list"]
     },
@@ -169,7 +169,7 @@
       "id": "multi_v2",
       "dispatch_order": 20,
       "branch_order": 1,
-      "condition": "ssmrflg && eqtllistFileName",
+      "condition": "options.ssmrflg_ && options.eqtllist_file_name_",
       "actions": ["smr_multiple_snp_v2"],
       "outputs": ["<out>_chr<N>.msmr", "<out>_chr<N>.snps4msmr.list"]
     },
@@ -177,7 +177,7 @@
       "id": "smr",
       "dispatch_order": 21,
       "branch_order": 1,
-      "condition": "smr_flag && !smr_trans_flag",
+      "condition": "options.smr_flag_ && !options.smr_trans_flag_",
       "actions": ["run_smr"],
       "outputs": ["<out>.smr"]
     },
@@ -185,7 +185,7 @@
       "id": "est_n",
       "dispatch_order": 22,
       "branch_order": 1,
-      "condition": "est_effe_spl_size_flg",
+      "condition": "options.est_effe_spl_size_flg_",
       "actions": ["est_effect_splsize"],
       "outputs": ["<cwd>/tst.top.bse.txt", "stdout effective sample-size estimate"]
     },
@@ -193,7 +193,7 @@
       "id": "trans",
       "dispatch_order": 23,
       "branch_order": 1,
-      "condition": "smr_flag && smr_trans_flag",
+      "condition": "options.smr_flag_ && options.smr_trans_flag_",
       "actions": ["smr_trans_region"],
       "outputs": ["<out>.smr"]
     }
@@ -920,7 +920,7 @@
       "noop_kind": "global_noop",
       "must_preserve": {
         "argv_slots": 1,
-        "assign_targets": ["eremlFlag", "eFileName"],
+        "assign_targets": ["ereml_flag_", "e_file_name_"],
         "require_flag_valid_ck": true,
         "require_file_exist": false,
         "echo_flag": true
@@ -1038,7 +1038,7 @@
       "noop_kind": "global_noop",
       "must_preserve": {
         "argv_slots": 1,
-        "assign_targets": ["traitlstName"],
+        "assign_targets": ["traitlst_name_"],
         "require_flag_valid_ck": true,
         "require_file_exist": true,
         "echo_flag": true
@@ -1379,7 +1379,7 @@
       "noop_kind": "global_noop",
       "must_preserve": {
         "argv_slots": 1,
-        "assign_targets": ["smrRltFileName"],
+        "assign_targets": ["smr_rlt_file_name_"],
         "require_flag_valid_ck": true,
         "require_file_exist": true,
         "echo_flag": true
@@ -1423,7 +1423,7 @@
       "noop_kind": "global_noop",
       "must_preserve": {
         "argv_slots": 1,
-        "assign_targets": ["vpFileName"],
+        "assign_targets": ["vp_file_name_"],
         "require_flag_valid_ck": true,
         "require_file_exist": true,
         "echo_flag": true
@@ -3053,7 +3053,7 @@
       "noop_kind": "global_noop",
       "must_preserve": {
         "argv_slots": 0,
-        "assign_targets": ["esdstd"],
+        "assign_targets": ["esdstd_"],
         "require_flag_valid_ck": false,
         "require_file_exist": false,
         "echo_flag": true

@@ -16,8 +16,15 @@
 #include <vector>
 
 #include "SMR_data.hpp"
+#include "cli/cli_options.hpp"
 
-void option(int option_num, char* option_str[]);
+namespace smr::cli {
+
+CliOptions parse_options(int option_num, char* option_str[]);
+void dispatch_options(const CliOptions& options);
+void run(int option_num, char* option_str[]);
+
+}  // namespace smr::cli
 
 static inline bool not_in_flags(std::vector<std::string>& flags, std::string str) {
   return std::find(flags.begin(), flags.end(), str) == flags.end();

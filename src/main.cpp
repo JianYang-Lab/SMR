@@ -68,7 +68,7 @@ int main(int argc, char** argv) {
   std::cout << "\nOptions:" << std::endl;
 
   try {
-    option(argc, argv);
+    smr::cli::run(argc, argv);
   } catch (const std::exception& err_msg) {
     std::cerr << "\n" << err_msg.what() << std::endl;
     return EXIT_FAILURE;

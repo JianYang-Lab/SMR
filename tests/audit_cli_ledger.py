@@ -2,7 +2,7 @@
 """Audit tests/cli_capability_ledger.json against SMR's C++ CLI and CTest tests.
 
 Uses only the Python standard library. The audit checks canonical flag completeness
-and order, option() parse branches and arity, global-noop parser side effects, the
+and order, parse_options() parse branches and arity, global-noop parser side effects, the
 top-level action dispatch chain and its outputs metadata, and referenced CTest
 names / Python scenarios. test_cases records where a flag appears and stays
 intentionally partial: flags with an empty test_cases list are counted and
@@ -46,35 +46,35 @@ CONTROL_KEYWORDS = {"if", "while", "for", "switch", "sizeof"}
 GLOBAL_NOOP_CONTRACT = {
     "--efile": {
         "argv_slots": 1,
-        "assign_targets": ["eremlFlag", "eFileName"],
+        "assign_targets": ["ereml_flag_", "e_file_name_"],
         "require_flag_valid_ck": True,
         "require_file_exist": False,
         "echo_flag": True,
     },
     "--esd-std": {
         "argv_slots": 0,
-        "assign_targets": ["esdstd"],
+        "assign_targets": ["esdstd_"],
         "require_flag_valid_ck": False,
         "require_file_exist": False,
         "echo_flag": True,
     },
     "--probe-var": {
         "argv_slots": 1,
-        "assign_targets": ["vpFileName"],
+        "assign_targets": ["vp_file_name_"],
         "require_flag_valid_ck": True,
         "require_file_exist": True,
         "echo_flag": True,
     },
     "--smr-file": {
         "argv_slots": 1,
-        "assign_targets": ["smrRltFileName"],
+        "assign_targets": ["smr_rlt_file_name_"],
         "require_flag_valid_ck": True,
         "require_file_exist": True,
         "echo_flag": True,
     },
     "--extract-trait": {
         "argv_slots": 1,
-        "assign_targets": ["traitlstName"],
+        "assign_targets": ["traitlst_name_"],
         "require_flag_valid_ck": True,
         "require_file_exist": True,
         "echo_flag": True,
@@ -185,9 +185,9 @@ def extract_canonical_flags(hpp_text):
 
 
 def extract_option_branches(cpp_masked):
-    fn_match = re.search(r"\bvoid\s+option\s*\(", cpp_masked)
+    fn_match = re.search(r"\bCliOptions\s+parse_options\s*\(", cpp_masked)
     if not fn_match:
-        raise AuditError("could not find option() definition in src/cli/option_parser.cpp")
+        raise AuditError("could not find parse_options() definition in src/cli/option_parser.cpp")
     paren_pos = cpp_masked.index("(", fn_match.start())
     paren_end = match_pair(cpp_masked, paren_pos, "(", ")")
     body_open = cpp_masked.index("{", paren_end)
@@ -199,7 +199,7 @@ def extract_option_branches(cpp_masked):
         fn_body,
     )
     if not loop_match:
-        raise AuditError("could not find option() parsing for-loop")
+        raise AuditError("could not find parse_options() parsing for-loop")
     loop_open = fn_body.index("{", loop_match.end())
     loop_close = match_pair(fn_body, loop_open, "{", "}")
     loop_body = fn_body[loop_open + 1:loop_close]
@@ -224,8 +224,8 @@ def extract_option_branches(cpp_masked):
         b_close = match_pair(loop_body, b_open, "{", "}")
         branches.setdefault(flag, []).append(loop_body[b_open + 1:b_close])
 
-    # Dispatch starts at the post-parse `if (shownflag)` chain inside option().
-    dispatch_pos = cpp_masked.index("if (shownflag)", body_open + 1 + loop_close)
+    # Dispatch starts at the `if (options.shownflag_)` chain in dispatch_options().
+    dispatch_pos = cpp_masked.index("if (options.shownflag_)", body_open + 1 + loop_close)
     return branches, dispatch_pos
 
 
@@ -316,12 +316,12 @@ def extract_source_routes(cpp_masked, dispatch_pos):
     source_routes = []
     lookup_positions = []
     for outer_index, (cond, body_text) in enumerate(outer, start=1):
-        if cond == "lookup_flag":
+        if cond == "options.lookup_flag_":
             lookup_positions.append(outer_index)
             inner_start = body_text.index("if (")
             inner, _ = parse_if_chain(body_text[inner_start:], 0)
-            if len(inner) != 2 or inner[0][0] != "bldFileName" or inner[1][0] != "":
-                raise AuditError("lookup_flag inner dispatch no longer has if (bldFileName) / else")
+            if len(inner) != 2 or inner[0][0] != "options.bld_file_name_" or inner[1][0] != "":
+                raise AuditError("lookup inner dispatch no longer has its BLD/non-BLD branches")
             source_routes.append({
                 "id": "query_bld",
                 "dispatch_order": outer_index,
@@ -453,7 +453,7 @@ def run_audit(ledger_path, repo_root, list_uncovered=False):
         errors.append(f"parser branches not in flgs[]: {sorted(branch_set - canonical_set)}")
     missing_branches = sorted(canonical_set - branch_set)
     if missing_branches:
-        errors.append(f"flags missing option() parse branch: {missing_branches}")
+        errors.append(f"flags missing parse_options() parse branch: {missing_branches}")
     duplicate_branches = sorted(f for f, bs in branches_by_flag.items() if len(bs) != 1)
     if duplicate_branches:
         errors.append(f"flags with duplicate parse branches: {duplicate_branches}")
@@ -745,7 +745,7 @@ def run_audit(ledger_path, repo_root, list_uncovered=False):
 
     print(
         f"CLI capability ledger audit passed: {stats['flag_count']}/{EXPECTED_FLAG_COUNT} "
-        f"canonical flags matched in flgs order with option() parse branches; "
+        f"canonical flags matched in flgs order with parse_options() parse branches; "
         f"{stats['top_level_route_count']} top-level dispatch routes "
         f"({stats['leaf_route_count']} leaf routes including query_bld/query_besd) matched in order."
     )

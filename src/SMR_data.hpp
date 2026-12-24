@@ -14,12 +14,14 @@
 
 #include "data/besd/import.h"
 #include "data/besd/meta.h"
+#include "data/besd/reader.h"
 #include "data/besd/transform.h"
 #include "data/genotype/bed_file.hpp"
 #include "data/genotype/ld_matrix.hpp"
 #include "data/summary/epi_esi_reader.hpp"
 #include "data/summary/gwas_reader.hpp"
 #include "infra/mmap_read.hpp"
+#include "workflows/e2e_workflow.h"
 
 extern FILE* techeQTLfile;
 
@@ -27,17 +29,6 @@ namespace smr {
 
 struct AnalysisOptions;
 struct RuntimeContext;
-
-void read_bim_file(BedData* bdata, const std::string& bimfile);
-void read_fam_file(BedData* bdata, const std::string& famfile);
-void read_bed_file(BedData* bdata, const std::string& bedfile);
-void read_gwas_data(GwasData* gdata, char* gwasFileName, bool enableGwasComments = false);
-void read_esi_file(EqtlData* eqtlinfo, const std::string& esifile, bool prtscr = true);
-void read_esi_file_by_chr(EqtlData* eqtlinfo, const std::string& esifile, int snpchr, bool prtscr = true);
-
-void read_epi_file(EqtlData* eqtlinfo, const std::string& epifile, bool prtscr = true);
-void read_besd_file(EqtlData* eqtlinfo, const std::string& besdfile, bool prtscr = true);
-void read_besd_file_mmap(EqtlData* eqtlinfo, MappedFile mapped, bool prtscr = true);
 
 bool has_prefix(const std::string& str, const std::string& prefix);
 bool has_suffix(const std::string& str, const std::string& suffix);
@@ -47,36 +38,17 @@ void allele_check(LdData* ldinfo, GwasData* gdata, EqtlData* esdata, double maf,
 
 void update_geIndx(BedData* bdata, GwasData* gdata, EqtlData* esdata);
 void allele_check(GwasData* gdata, EqtlData* esdata);
-void update_gwas(GwasData* gdata);
-
-
-void keep_indi(BedData* bdata, const std::string& indi_list_file);
-void extract_snp(BedData* bdata, const std::string& snplistfile);
-void extract_snp(BedData* bdata, int chr);
 
 void extract_prob(EqtlData* eqtlinfo, const std::string& problstName);
 void extract_eqtl_snp(EqtlData* eqtlinfo, const std::string& snplstName);
 void exclude_eqtl_snp(EqtlData* eqtlinfo, const std::string& snplstName);
 void exclude_prob(EqtlData* eqtlinfo, const std::string& problstName);
 
-void free_gwas_data(GwasData* gdata);
-
-
 void make_full_besd(char* outFileName, char* eqtlFileName, char* snplstName, char* problstName, bool bFlag,
                     bool make_besd_flag, char* snplst2exclde, char* problst2exclde, int cis_itvl, char* genelistName,
                     int chr, int prbchr, char* prbname, char* fromprbname, char* toprbname, int prbWind, int fromprbkb,
                     int toprbkb, bool prbwindFlag, char* genename, int snpchr, char* snprs, char* fromsnprs,
                     char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, int addn);
-
-void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlFileName2, double maf, char* indilstName,
-             char* snplstName, char* problstName, char* eproblstName, char* mproblstName, bool bFlag, double p_hetero,
-             double ld_prune, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
-             char* problst2exclde, char* eproblst2exclde, char* mproblst2exclde, double p_smr, char* refSNP,
-             bool heidioffFlag, double heidiskipthresh, int cis_itvl, char* traitlstName, int op_wind, char* oprobe,
-             char* eprobe, char* oprobe2rm, char* eprobe2rm, double prepsmrthres, bool new_het_mth, bool opt,
-             double ld_min, bool cis2all, bool sampleoverlap, double pmecs, int minCor, bool ssmrflg, int expanWind,
-             double ld_top_multi, char* targetsnpproblstName, char* snpproblstName, double afthresh,
-             double percenthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options);
 
 int comp_esi(const void* a, const void* b);
 int comp(const void* a, const void* b);
@@ -85,15 +57,12 @@ int comp_estn(const void* a, const void* b);
 int comp_i4tran(const void* a, const void* b);
 
 void read_smas_list(std::vector<std::string>& smasNames, const std::string& eqtlsmaslstName);
-void remove_indi(BedData* bdata, const std::string& indi_list_file);
-void exclude_snp(BedData* bdata, const std::string& snplistfile);
 void allele_check(BedData* bdata, EqtlData* etrait, EqtlData* esdata);
 void update_geIndx(BedData* bdata, EqtlData* etrait, EqtlData* esdata);
 void progress_print(float progress);
 
 void extract_prob_by_gene(EqtlData* eqtlinfo, const std::string& genelistName);
 void update_freq(char* eqtlFileName, char* frqfile);
-void extract_region_bp(BedData* bdata, int chr, int fromkb, int tokb);
 void extract_eqtl_single_snp(EqtlData* eqtlinfo, const std::string& snprs);
 void extract_eqtl_snp(EqtlData* eqtlinfo, const std::string& fromsnprs, const std::string& tosnprs);
 void extract_eqtl_snp(EqtlData* eqtlinfo, int chr, int fromsnpkb, int tosnpkb);

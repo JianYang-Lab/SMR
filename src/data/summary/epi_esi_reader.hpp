@@ -100,8 +100,8 @@ struct EqtlData {
   bool containsSNP(const std::string& snp_name) const { return snp_name_map_.find(snp_name) != snp_name_map_.end(); }
 };
 
-void read_esi_file(EqtlData* eqtlinfo, const std::string& esifile, bool prtscr);
-void read_esi_file_by_chr(EqtlData* eqtlinfo, const std::string& esifile, int snpchr, bool prtscr);
-void read_epi_file(EqtlData* eqtlinfo, const std::string& epifile, bool prtscr);
+void read_esi_file(EqtlData* eqtlinfo, const std::string& esifile, bool prtscr = true);
+void read_esi_file_by_chr(EqtlData* eqtlinfo, const std::string& esifile, int snpchr, bool prtscr = true);
+void read_epi_file(EqtlData* eqtlinfo, const std::string& epifile, bool prtscr = true);
 
 }  // namespace smr

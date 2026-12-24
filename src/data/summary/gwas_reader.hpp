@@ -41,6 +41,8 @@ struct GwasData {
   bool containsSNP(const std::string& snp_name) const { return snp_name_map_.find(snp_name) != snp_name_map_.end(); }
 };
 
-void read_gwas_data(GwasData* gdata, char* gwasFileName, bool enableGwasComments);
+void read_gwas_data(GwasData* gdata, char* gwasFileName, bool enableGwasComments = false);
+void free_gwas_data(GwasData* gdata);
+void update_gwas(GwasData* gdata);
 
 }  // namespace smr

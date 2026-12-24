@@ -36,7 +36,8 @@ void smr_multiple_snp_for_each_chr(
     int fromprbkb, int toprbkb, bool prbwindFlag, char* genename, int snpchr, char* snprs, char* fromsnprs,
     char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* setlstName,
     char* geneAnnoFileName, int expanWind, double ld_min, double threshpsmrest, bool sampleoverlap, double pmecs,
-    int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments);
+    int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments,
+    const char* freq_check_out_file_name);
 void init_smr_wk(SmrWorkspace* smrwk);
 long fill_smr_wk(BedData* bdata, GwasData* gdata, EqtlData* esdata, SmrWorkspace* smrwk, const char* refSNP, int cis_itvl,
                  bool heidioffFlag);

@@ -20,7 +20,6 @@ extern int thread_num;
 extern bool mute;
 extern bool forcefrqck;
 extern FILE* techeQTLfile;
-extern char* outFileName;
 
 namespace smr {
 
@@ -384,10 +383,10 @@ void free_snplist(std::vector<info4trans>& a);
 void free_probelist(std::vector<probeinfolst2>& a);
 void read_epistartend(EqtlData* eqtlinfo, char* prbseqregion);
 int shown(const std::string& besdfile);
-double freq_check(BedData* bdata, GwasData* gdata, EqtlData* esdata, double& freqthresh, double& percenthresh);
-double freq_check(GwasData* gdata, EqtlData* esdata, double& freqthresh, double& percenthresh);
-double freq_check(BedData* bdata, EqtlData* etrait, EqtlData* esdata, double& freqthresh, double& percenthresh);
-double freq_check(EqtlData* etrait, EqtlData* esdata, double& freqthresh, double& percenthresh);
+double freq_check(BedData* bdata, GwasData* gdata, EqtlData* esdata, double& freqthresh, double& percenthresh, const char* out_file_name);
+double freq_check(GwasData* gdata, EqtlData* esdata, double& freqthresh, double& percenthresh, const char* out_file_name);
+double freq_check(BedData* bdata, EqtlData* etrait, EqtlData* esdata, double& freqthresh, double& percenthresh, const char* out_file_name);
+double freq_check(EqtlData* etrait, EqtlData* esdata, double& freqthresh, double& percenthresh, const char* out_file_name);
 void allele_check(EqtlData* etrait, EqtlData* esdata);
 void extract_targets(EqtlData* eqtlinfo, const std::string& snpprblistfile,
                      std::unordered_map<std::string, std::string>& prb_snp);

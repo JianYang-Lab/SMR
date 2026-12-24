@@ -5,6 +5,7 @@ namespace smr::cli {
 // Complete parsed configuration for one legacy SMR invocation. Path pointers
 // refer to argv and remain valid for the lifetime of the dispatch call.
 struct CliOptions {
+    char* out_file_name_ = nullptr;
     char* b_file_name_ = nullptr;
     char* gwas_file_name_ = nullptr;
     char* eqtl_file_name_ = nullptr;

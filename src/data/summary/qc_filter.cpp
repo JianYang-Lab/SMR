@@ -1138,14 +1138,14 @@ void update_geIndx(BedData* bdata, GwasData* gdata, EqtlData* esdata) {
   gdata->include_ = tmpIdx1;
   esdata->esi_include_ = tmpIdx2;
 }
-double freq_check(BedData* bdata, GwasData* gdata, EqtlData* esdata, double& freqthresh, double& percenthresh) {
+double freq_check(BedData* bdata, GwasData* gdata, EqtlData* esdata, double& freqthresh, double& percenthresh, const char* out_file_name) {
   printf(
       "Checking the consistency of allele frequency of each SNP between pairwise data sets (including the GWAS summary "
       "data, the eQTL summary data and the LD reference data).\n");
   bool success = true;
   long failcount = 0, snpnum = bdata->include_.size();
   std::vector<int> pasbid, pasgid, paseid;
-  std::string fname = std::string(outFileName) + ".snp_failed_freq_ck.list";
+  std::string fname = std::string(out_file_name) + ".snp_failed_freq_ck.list";
   FILE* tmpfile = fopen(fname.c_str(), "w");
   if (!(tmpfile)) {
     printf("Error: Failed to open file %s.\n", fname.c_str());
@@ -1222,14 +1222,14 @@ double freq_check(BedData* bdata, GwasData* gdata, EqtlData* esdata, double& fre
   fclose(tmpfile);
   return prop;
 }
-double freq_check(GwasData* gdata, EqtlData* esdata, double& freqthresh, double& percenthresh) {
+double freq_check(GwasData* gdata, EqtlData* esdata, double& freqthresh, double& percenthresh, const char* out_file_name) {
   printf(
       "Checking the consistency of allele frequency of each SNP between pairwise data sets (including the GWAS summary "
       "data and the eQTL summary data).\n");
   bool success = true;
   long failcount = 0, snpnum = esdata->esi_include_.size();
   std::vector<int> pasgid, paseid;
-  std::string fname = std::string(outFileName) + ".snp_failed_freq_ck.list";
+  std::string fname = std::string(out_file_name) + ".snp_failed_freq_ck.list";
   FILE* tmpfile = fopen(fname.c_str(), "w");
   if (!(tmpfile)) {
     printf("Error: Failed to open file %s.\n", fname.c_str());
@@ -1279,14 +1279,14 @@ double freq_check(GwasData* gdata, EqtlData* esdata, double& freqthresh, double&
   fclose(tmpfile);
   return prop;
 }
-double freq_check(BedData* bdata, EqtlData* etrait, EqtlData* esdata, double& freqthresh, double& percenthresh) {
+double freq_check(BedData* bdata, EqtlData* etrait, EqtlData* esdata, double& freqthresh, double& percenthresh, const char* out_file_name) {
   printf(
       "Checking the consistency of allele frequency of each SNP between pairwise data sets (including the outcome eQTL "
       "summary data, the exposure eQTL summary data and the LD reference data).\n");
   bool success = true;
   long failcount = 0, snpnum = bdata->include_.size();
   std::vector<int> pasbid, pasgid, paseid;
-  std::string fname = std::string(outFileName) + ".snp_failed_freq_ck.list";
+  std::string fname = std::string(out_file_name) + ".snp_failed_freq_ck.list";
   FILE* tmpfile = fopen(fname.c_str(), "w");
   if (!(tmpfile)) {
     printf("Error: Failed to open file %s.\n", fname.c_str());
@@ -1362,14 +1362,14 @@ double freq_check(BedData* bdata, EqtlData* etrait, EqtlData* esdata, double& fr
   fclose(tmpfile);
   return prop;
 }
-double freq_check(EqtlData* etrait, EqtlData* esdata, double& freqthresh, double& percenthresh) {
+double freq_check(EqtlData* etrait, EqtlData* esdata, double& freqthresh, double& percenthresh, const char* out_file_name) {
   printf(
       "Checking the consistency of allele frequency of each SNP between pairwise data sets (including the outcome eQTL "
       "summary data and the exposure eQTL summary data).\n");
   bool success = true;
   long failcount = 0, snpnum = esdata->esi_include_.size();
   std::vector<int> pasbid, pasgid, paseid;
-  std::string fname = std::string(outFileName) + ".snp_failed_freq_ck.list";
+  std::string fname = std::string(out_file_name) + ".snp_failed_freq_ck.list";
   FILE* tmpfile = fopen(fname.c_str(), "w");
   if (!(tmpfile)) {
     printf("Error: Failed to open file %s.\n", fname.c_str());

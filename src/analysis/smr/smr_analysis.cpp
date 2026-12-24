@@ -591,7 +591,7 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
         update_geIndx(&bdata, &gdata, &esdata);
       }
       if (forcefrqck) {
-        double prop = freq_check(&bdata, &gdata, &esdata, afthresh, percenthresh);
+        double prop = freq_check(&bdata, &gdata, &esdata, afthresh, percenthresh, outFileName);
         if (prop > percenthresh) {
           printf(
               "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
@@ -647,7 +647,7 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
   } else {
     allele_check(&gdata, &esdata);
     if (forcefrqck) {
-      double prop = freq_check(&gdata, &esdata, afthresh, percenthresh);
+      double prop = freq_check(&gdata, &esdata, afthresh, percenthresh, outFileName);
       if (prop > percenthresh) {
         printf(
             "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
@@ -1113,7 +1113,7 @@ void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, ch
       update_geIndx(&bdata, &gdata, &esdata);
     }
     if (forcefrqck) {
-      double prop = freq_check(&bdata, &gdata, &esdata, afthresh, percenthresh);
+      double prop = freq_check(&bdata, &gdata, &esdata, afthresh, percenthresh, outFileName);
       if (prop > percenthresh) {
         printf(
             "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
@@ -1126,7 +1126,7 @@ void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, ch
   } else {
     allele_check(&gdata, &esdata);
     if (forcefrqck) {
-      double prop = freq_check(&gdata, &esdata, afthresh, percenthresh);
+      double prop = freq_check(&gdata, &esdata, afthresh, percenthresh, outFileName);
       if (prop > percenthresh) {
         printf(
             "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "

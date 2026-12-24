@@ -521,7 +521,8 @@ static void smr_multiple_snp_core(
     int fromprbkb, int toprbkb, bool prbwindFlag, char* genename, int snpchr, char* snprs, char* fromsnprs,
     char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* setlstName,
     char* geneAnnoFileName, int expanWind, double ld_min, double threshpsmrest, bool sampleoverlap, double pmecs,
-    int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments);
+    int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments,
+    const char* freq_check_out_file_name);
 
 void smr_multiple_snp(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName,
                      double maf, char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero,
@@ -552,7 +553,8 @@ void smr_multiple_snp(char* outFileName, char* bFileName, char* bldFileName, cha
                        genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb,
                        prbwindFlag, genename, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb,
                        snpwindFlag, cis_flag, setlstName, geneAnnoFileName, expanWind, ld_min, threshpsmrest,
-                       sampleoverlap, pmecs, minCor, ld_top_multi, afthresh, percenthresh, enableGwasComments);
+                       sampleoverlap, pmecs, minCor, ld_top_multi, afthresh, percenthresh, enableGwasComments,
+                       outFileName);
 }
 
 void smr_multiple_snp_v2(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName,
@@ -638,7 +640,7 @@ void smr_multiple_snp_v2(char* outFileName, char* bFileName, char* bldFileName, 
           genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb, prbwindFlag,
           genename, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag, cis_flag, setlstName,
           geneAnnoFileName, expanWind, ld_min, threshpsmrest, sampleoverlap, pmecs, minCor, ld_top_multi, afthresh,
-          percenthresh, enableGwasComments);
+          percenthresh, enableGwasComments, outFileName);
     } catch (const std::exception& e) {
       std::cerr << "Error, exception: " << e.what() << std::endl;
     }
@@ -660,7 +662,8 @@ static void smr_multiple_snp_core(
     int fromprbkb, int toprbkb, bool prbwindFlag, char* genename, int snpchr, char* snprs, char* fromsnprs,
     char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* setlstName,
     char* geneAnnoFileName, int expanWind, double ld_min, double threshpsmrest, bool sampleoverlap, double pmecs,
-    int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments) {
+    int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments,
+    const char* freq_check_out_file_name) {
   double theta = 0;
   setNbThreads(thread_num);
 
@@ -737,7 +740,7 @@ static void smr_multiple_snp_core(
       update_geIndx(&bdata, &gdata, &esdata);
     }
     if (forcefrqck) {
-      double prop = freq_check(&bdata, &gdata, &esdata, afthresh, percenthresh);
+      double prop = freq_check(&bdata, &gdata, &esdata, afthresh, percenthresh, freq_check_out_file_name);
       if (prop > percenthresh) {
         printf(
             "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
@@ -1341,13 +1344,15 @@ void smr_multiple_snp_for_each_chr(
     int fromprbkb, int toprbkb, bool prbwindFlag, char* genename, int snpchr, char* snprs, char* fromsnprs,
     char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* setlstName,
     char* geneAnnoFileName, int expanWind, double ld_min, double threshpsmrest, bool sampleoverlap, double pmecs,
-    int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments) {
+    int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments,
+    const char* freq_check_out_file_name) {
   smr_multiple_snp_core(gdata, outFileName, bFileName, bldFileName, eqtlFileName, &besd_mapped, true, maf, indilstName,
                        snplstName, problstName, bFlag, p_hetero, ld_top, m_hetero, opt_hetero, indilst2remove,
                        snplst2exclde, problst2exclde, p_smr, refSNP, heidioffFlag, heidiskipthresh, cis_itvl,
                        genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb,
                        prbwindFlag, genename, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb,
                        snpwindFlag, cis_flag, setlstName, geneAnnoFileName, expanWind, ld_min, threshpsmrest,
-                       sampleoverlap, pmecs, minCor, ld_top_multi, afthresh, percenthresh, enableGwasComments);
+                       sampleoverlap, pmecs, minCor, ld_top_multi, afthresh, percenthresh, enableGwasComments,
+                       freq_check_out_file_name);
 }
 }  // namespace smr

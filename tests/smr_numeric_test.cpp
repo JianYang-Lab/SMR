@@ -17,7 +17,6 @@ int MAX_NUM_LD = 500;
 bool mute = true;
 bool forcefrqck = false;
 FILE* techeQTLfile = nullptr;
-char* outFileName = nullptr;
 
 namespace smr {
 bool freq_ck_fail(double bfrq, double gfrq, double efrq, double freqthresh);

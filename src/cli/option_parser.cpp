@@ -182,11 +182,11 @@ CliOptions parse_options(int option_num, char* option_str[]) {
       options.make_besd_flag_ = true;
       std::cout << "--make-besd " << std::endl;
     } else if (0 == strcmp(option_str[i], "--out")) {
-      outFileName = option_str[++i];
-      if (outFileName != nullptr && has_prefix(outFileName, "--")) {
-        outFileName = nullptr;
+      options.out_file_name_ = option_str[++i];
+      if (options.out_file_name_ != nullptr && has_prefix(options.out_file_name_, "--")) {
+        options.out_file_name_ = nullptr;
         i--;
-      } else printf("--out %s\n", outFileName);
+      } else printf("--out %s\n", options.out_file_name_);
     } else if (0 == strcmp(option_str[i], "--peqtl-smr")) {
       options.p_smr_ = atof(option_str[++i]);
       printf("--peqtl-smr %10.2e\n", options.p_smr_);
@@ -766,8 +766,8 @@ void dispatch_options(const CliOptions& options) {
 #endif
 
   std::cout << std::endl;
-  char tmpch[4] = "smr";
-  if (outFileName == nullptr) outFileName = tmpch;
+  char default_out_name[] = "smr";
+  char* out_file_name = options.out_file_name_ != nullptr ? options.out_file_name_ : default_out_name;
 
   /*
       show sample size/
@@ -778,15 +778,15 @@ void dispatch_options(const CliOptions& options) {
       make bld file from
    */
   else if (options.make_bld_flag_)
-    ld_report(outFileName, options.b_file_name_, options.indilst_name_, options.indilst2remove_, options.snplst_name_, options.snplst2exclde_, options.chr_, options.snprs_, options.maf_, options.ldr_,
+    ld_report(out_file_name, options.b_file_name_, options.indilst_name_, options.indilst2remove_, options.snplst_name_, options.snplst2exclde_, options.chr_, options.snprs_, options.maf_, options.ldr_,
               options.ldr2_, options.ld_wind_);
 
   else if (options.make_besd_flag_ && (options.mateqtlflag_ || options.fastqtlnflag_ || options.fastqtlpflag_ || options.qtltoolsnflag_ || options.qtltoolspflag_))
-    make_besd_fmat(options.eqtl_file_name_, outFileName, options.mateqtlflag_, options.fastqtlnflag_, options.fastqtlpflag_, options.qtltoolsnflag_, options.qtltoolspflag_,
+    make_besd_fmat(options.eqtl_file_name_, out_file_name, options.mateqtlflag_, options.fastqtlnflag_, options.fastqtlpflag_, options.qtltoolsnflag_, options.qtltoolspflag_,
                    options.addn_);
 
   else if (options.make_besd_flag_ && (options.gctaflag_ || options.plinkflag_ || options.gemmaflag_ || options.boltflag_ || options.merlinflag_))
-    make_besd(outFileName, options.syllabus_name_, options.gctaflag_, options.plinkflag_, options.gemmaflag_, options.merlinflag_, options.boltflag_, options.save_dense_flag_,
+    make_besd(out_file_name, options.syllabus_name_, options.gctaflag_, options.plinkflag_, options.gemmaflag_, options.merlinflag_, options.boltflag_, options.save_dense_flag_,
               options.cis_itvl_, options.trans_itvl_, options.trans_thres_, options.rest_thres_, options.genouni_, options.addn_);
 
   /* Make besd file from qfile. use --qfile and --make-besd flags to trigger this function.
@@ -800,32 +800,32 @@ void dispatch_options(const CliOptions& options) {
          addn: default is -9.
    */
   else if (options.make_besd_flag_ && options.queryfileflg_)
-    make_besd_by_qfile(options.query_file_name_, outFileName, options.save_dense_flag_, options.cis_itvl_, options.trans_itvl_, options.trans_thres_, options.rest_thres_, options.addn_);
+    make_besd_by_qfile(options.query_file_name_, out_file_name, options.save_dense_flag_, options.cis_itvl_, options.trans_itvl_, options.trans_thres_, options.rest_thres_, options.addn_);
 
   else if (options.metaflg_)
-    meta(options.eqtlsmaslst_name_, outFileName, options.meta_mtd_, options.pmecs_, options.cis_flag_, options.cis_itvl_, options.nmecs_, options.problst_name_, options.problst2exclde_,
+    meta(options.eqtlsmaslst_name_, out_file_name, options.meta_mtd_, options.pmecs_, options.cis_flag_, options.cis_itvl_, options.nmecs_, options.problst_name_, options.problst2exclde_,
          options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_,
          options.snplst_name_, options.snplst2exclde_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_, options.snpwind_flag_);
 
   else if (options.combine_flg_ && !options.metaflg_)
-    combine_besd(options.eqtlsmaslst_name_, outFileName, options.save_dense_flag_, options.cis_itvl_, options.trans_itvl_, options.trans_thres_, options.rest_thres_, options.genouni_,
+    combine_besd(options.eqtlsmaslst_name_, out_file_name, options.save_dense_flag_, options.cis_itvl_, options.trans_itvl_, options.trans_thres_, options.rest_thres_, options.genouni_,
                 options.addn_);
 
   else if (options.save_dense_flag_)
-    make_full_besd(outFileName, options.eqtl_file_name_, options.snplst_name_, options.problst_name_, options.b_flag_, options.make_besd_flag_, options.snplst2exclde_,
+    make_full_besd(out_file_name, options.eqtl_file_name_, options.snplst_name_, options.problst_name_, options.b_flag_, options.make_besd_flag_, options.snplst2exclde_,
                    options.problst2exclde_, options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_,
                    options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_,
                    options.tosnpkb_, options.snpwind_flag_, options.cis_flag_, options.addn_);
 
   else if (options.make_besd_flag_)
-    make_sparse_besd(options.eqtl_file_name_, outFileName, options.cis_itvl_, options.trans_itvl_, options.trans_thres_, options.rest_thres_, options.genelist_name_, options.chr_, options.prbchr_,
+    make_sparse_besd(options.eqtl_file_name_, out_file_name, options.cis_itvl_, options.trans_itvl_, options.trans_thres_, options.rest_thres_, options.genelist_name_, options.chr_, options.prbchr_,
                      options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_,
                      options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_, options.snpwind_flag_, options.cis_flag_, options.snplst_name_, options.problst_name_,
                      options.snplst2exclde_, options.problst2exclde_, options.qcflag_, options.qcmtd_, options.z_thresh_, options.extract_cis_only_, options.prbseqregion_, options.ptech_,
                      options.pinsnp_, options.pexsnp_, options.addn_);
 
   else if (options.plotflg_ && options.eqtl_file_name2_ != nullptr)
-    plot_triple(outFileName, options.b_file_name_, options.gwas_file_name_, options.eqtl_file_name2_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_,
+    plot_triple(out_file_name, options.b_file_name_, options.gwas_file_name_, options.eqtl_file_name2_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_,
                 options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_, options.p_smr_, options.ref_snp_, options.cis_itvl_,
                 options.prbname_, options.prb_wind_, options.prbwind_flag_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_,
                 options.snpwind_flag_, options.cis_flag_, options.gene_anno_name_, options.pthres_me2esmr_, options.threshpsmrest_, options.new_het_mth_, options.threshphet_,
@@ -833,7 +833,7 @@ void dispatch_options(const CliOptions& options) {
                 options.diff_freq_ratio_, options.heidiskipthresh_);
 
   else if (options.plotflg_)
-    plot_newheidi(outFileName, options.b_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_, options.b_flag_,
+    plot_newheidi(out_file_name, options.b_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_, options.b_flag_,
                   options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_, options.problst2exclde_, options.p_smr_,
                   options.ref_snp_, options.heidioff_flag_, options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_,
                   options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_,
@@ -842,7 +842,7 @@ void dispatch_options(const CliOptions& options) {
 
   // step 1, smr_e2e is in SMR_data.cpp
   else if (options.eqtl_file_name2_ != nullptr)
-    smr_e2e(outFileName, options.b_file_name_, options.eqtl_file_name2_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_,
+    smr_e2e(out_file_name, options.b_file_name_, options.eqtl_file_name2_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_,
             options.oproblst_name_, options.eproblst_name_, options.b_flag_, options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_,
             options.problst2exclde_, options.oproblst2exclde_, options.eproblst2exclde_, options.p_smr_, options.ref_snp_, options.heidioff_flag_, options.heidiskipthresh_, options.cis_itvl_,
             options.traitlst_name_, options.outcome_prb_wind_, options.oprobe_, options.eprobe_, options.oprobe2rm_, options.eprobe2rm_, options.threshpsmrest_, options.new_het_mth_,
@@ -853,14 +853,14 @@ void dispatch_options(const CliOptions& options) {
   // by this flag.
   else if (options.lookup_flag_) {
     if (options.bld_file_name_)
-      lookup(outFileName, options.bld_file_name_, options.snplst_name_, options.snplst2exclde_, options.chr_, options.snprs_, options.snp2rm_, options.fromsnprs_, options.tosnprs_, options.snp_wind_,
+      lookup(out_file_name, options.bld_file_name_, options.snplst_name_, options.snplst2exclde_, options.chr_, options.snprs_, options.snp2rm_, options.fromsnprs_, options.tosnprs_, options.snp_wind_,
              options.snpwind_flag_, options.fromsnpkb_, options.tosnpkb_, options.ld_wind_);
 
     /*  if --bld flag is not used and --beqtl-summary should used to indicat beqtl summary
         Fuctions:
             filter eqtl summary data by conditions.
         Argument:
-            outFileName: set by --out flag.
+            out_file_name: set by --out flag.
             eqtlFileName: set by --beqtl-summary flag.
             snplstName: list file name which contain snp name want to extract. set by --extract-snp flag.
             problstName: list file name which contain probe name want to extract. set by --extract-probe flag.
@@ -890,16 +890,16 @@ void dispatch_options(const CliOptions& options) {
             snpproblstName:
      */
     else
-      lookup(outFileName, options.eqtl_file_name_, options.snplst_name_, options.problst_name_, options.genelist_name_, options.plookup_, options.b_flag_, options.chr_, options.prbchr_, options.snpchr_,
+      lookup(out_file_name, options.eqtl_file_name_, options.snplst_name_, options.problst_name_, options.genelist_name_, options.plookup_, options.b_flag_, options.chr_, options.prbchr_, options.snpchr_,
              options.snprs_, options.fromsnprs_, options.tosnprs_, options.prbname_, options.fromprbname_, options.toprbname_, options.snp_wind_, options.prb_wind_, options.genename_, options.fromsnpkb_, options.tosnpkb_,
              options.fromprbkb_, options.toprbkb_, options.snpwind_flag_, options.prbwind_flag_, options.cis_flag_, options.cis_itvl_, options.snpproblst_name_);
   } else if (options.count_cis_flag_)
     // output top-SNP in the cis-regions
-    count_cis(outFileName, options.eqtl_file_name_, options.cis_thres_, options.cis_itvl_);
+    count_cis(out_file_name, options.eqtl_file_name_, options.cis_thres_, options.cis_itvl_);
 
   else if (options.count_trans_flag_)
     // output top-SNP in the trans-regions. trans-region is defined as the region aside of the cis_itvl
-    count_trans(outFileName, options.eqtl_file_name_, options.trans_thres_, options.cis_itvl_, options.trans_itvl_);
+    count_trans(out_file_name, options.eqtl_file_name_, options.trans_thres_, options.cis_itvl_, options.trans_itvl_);
 
   else if (options.freq_name_) update_freq(options.eqtl_file_name_, options.freq_name_);
 
@@ -909,10 +909,10 @@ void dispatch_options(const CliOptions& options) {
   }
 
   else if (options.recodeflg_)
-    make_cojo(outFileName, options.eqtl_file_name_, options.snplst_name_, options.snplst2exclde_, options.problst_name_, options.problst2exclde_, options.genelist_name_, options.b_flag_);
+    make_cojo(out_file_name, options.eqtl_file_name_, options.snplst_name_, options.snplst2exclde_, options.problst_name_, options.problst2exclde_, options.genelist_name_, options.b_flag_);
 
   else if (options.ssmrflg_ && options.eqtl_file_name_) {
-    smr_multiple_snp(outFileName, options.b_file_name_, options.bld_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_,
+    smr_multiple_snp(out_file_name, options.b_file_name_, options.bld_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_,
                     options.problst_name_, options.b_flag_, options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_,
                     options.problst2exclde_, options.p_smr_, options.ref_snp_, options.heidioff_flag_, options.heidiskipthresh_, options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_,
                     options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_,
@@ -922,7 +922,7 @@ void dispatch_options(const CliOptions& options) {
   }
 
   else if (options.ssmrflg_ && options.eqtllist_file_name_) {
-    smr_multiple_snp_v2(outFileName, options.b_file_name_, options.bld_file_name_, options.gwas_file_name_, options.eqtllist_file_name_, options.eqtllist_index_, options.maf_,
+    smr_multiple_snp_v2(out_file_name, options.b_file_name_, options.bld_file_name_, options.gwas_file_name_, options.eqtllist_file_name_, options.eqtllist_index_, options.maf_,
                        options.indilst_name_, options.snplst_name_, options.problst_name_, options.b_flag_, options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_,
                        options.indilst2remove_, options.snplst2exclde_, options.problst2exclde_, options.p_smr_, options.ref_snp_, options.heidioff_flag_, options.heidiskipthresh_,
                        options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_,
@@ -932,7 +932,7 @@ void dispatch_options(const CliOptions& options) {
   }
 
   else if (options.smr_flag_ && !options.smr_trans_flag_)
-    run_smr(outFileName, options.b_file_name_, options.bld_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_,
+    run_smr(out_file_name, options.b_file_name_, options.bld_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_,
         options.b_flag_, options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_, options.problst2exclde_, options.p_smr_, options.ref_snp_,
         options.heidioff_flag_, options.heidiskipthresh_, options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_,
         options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_,
@@ -943,7 +943,7 @@ void dispatch_options(const CliOptions& options) {
     est_effect_splsize(options.eqtlsmaslst_name_, options.eqtl_file_name_, options.snplst_name_, options.problst_name_, options.snplst2exclde_, options.problst2exclde_, options.p_smr_);
 
   else if (options.smr_flag_ && options.smr_trans_flag_)
-    smr_trans_region(outFileName, options.b_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_,
+    smr_trans_region(out_file_name, options.b_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_,
                      options.b_flag_, options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_, options.problst2exclde_,
                      options.trans_thres_, options.ref_snp_, options.heidioff_flag_, options.cis_itvl_, options.trans_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_,
                      options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_,

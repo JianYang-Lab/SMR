@@ -604,7 +604,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
     update_geIndx(&bdata_clone, &gdata_clone, &edata_clone);
   }
   if (forcefrqck) {
-    double prop = freq_check(&bdata_clone, &gdata_clone, &edata_clone, afthresh, percenthresh);
+    double prop = freq_check(&bdata_clone, &gdata_clone, &edata_clone, afthresh, percenthresh, outFileName);
     if (prop > percenthresh) {
       printf(
           "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
@@ -651,7 +651,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
     update_geIndx(&bdata_clone, &gdata_clone, &mdata_clone);
   }
   if (forcefrqck) {
-    double prop = freq_check(&bdata_clone, &gdata_clone, &mdata_clone, afthresh, percenthresh);
+    double prop = freq_check(&bdata_clone, &gdata_clone, &mdata_clone, afthresh, percenthresh, outFileName);
     if (prop > percenthresh) {
       printf(
           "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
@@ -710,7 +710,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
     update_geIndx(&bdata_clone, &gdata_clone, &mdata_clone);
   }
   if (forcefrqck) {
-    double prop = freq_check(&bdata_clone, &gdata_clone, &mdata_clone, afthresh, percenthresh);
+    double prop = freq_check(&bdata_clone, &gdata_clone, &mdata_clone, afthresh, percenthresh, outFileName);
     if (prop > percenthresh) {
       printf(
           "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
@@ -1306,7 +1306,7 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
     update_geIndx(&bdata_clone, &gdata_clone, &edata_clone);
   }
   if (forcefrqck) {
-    double prop = freq_check(&bdata_clone, &gdata_clone, &edata_clone, afthresh, percenthresh);
+    double prop = freq_check(&bdata_clone, &gdata_clone, &edata_clone, afthresh, percenthresh, outFileName);
     if (prop > percenthresh) {
       printf(
           "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "

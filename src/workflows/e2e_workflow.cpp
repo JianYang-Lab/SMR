@@ -125,7 +125,7 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
       update_geIndx(&bdata, &etrait, &esdata);
     }
     if (forcefrqck) {
-      double prop = freq_check(&bdata, &etrait, &esdata, afthresh, percenthresh);
+      double prop = freq_check(&bdata, &etrait, &esdata, afthresh, percenthresh, outFileName);
       if (prop > percenthresh) {
         printf(
             "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
@@ -138,7 +138,7 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
   } else {
     allele_check(&etrait, &esdata);
     if (forcefrqck) {
-      double prop = freq_check(&etrait, &esdata, afthresh, percenthresh);
+      double prop = freq_check(&etrait, &esdata, afthresh, percenthresh, outFileName);
       if (prop > percenthresh) {
         printf(
             "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "

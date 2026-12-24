@@ -19,7 +19,6 @@
 int thread_num;
 bool mute = false;
 bool forcefrqck = true;
-char* outFileName = nullptr;
 int MAX_NUM_LD = 500;
 
 std::string get_os_name() {

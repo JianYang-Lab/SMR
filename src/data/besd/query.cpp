@@ -28,6 +28,11 @@ using namespace StrFunc;
 namespace SMRDATA {
 void get_thres_sets(eqtlInfo* eqtlinfo, std::vector<std::string>& prbIds, std::vector<float>& beta,
                     std::vector<float>& se, std::vector<std::string>& rs, float thres) {
+  // pchisq(z^2, 1) is the upper-tail survival function and decreases monotonically with z^2,
+  // so pval < thres is only possible above chi_val(1, thres). chi_val is a numerical inverse,
+  // so the 0.999 margin keeps this prefilter conservative: cells below the cutoff cannot pass,
+  // and borderline cells still take the original pchisq path. thres >= 1.0 filters nothing.
+  const double zsq_cutoff = (thres < 1.0) ? chi_val(1.0, thres) * 0.999 : 0.0;
   if (eqtlinfo->_rowid.empty()) {
     for (int i = 0; i < eqtlinfo->_include.size(); i++) {
       std::string probeId = eqtlinfo->_epi_prbID[eqtlinfo->_include[i]];
@@ -41,6 +46,8 @@ void get_thres_sets(eqtlInfo* eqtlinfo, std::vector<std::string>& prbIds, std::v
             float sexz = eqtlinfo->_sexz[eqtlinfo->_include[i]][eqtlinfo->_esi_include[j]];
             float zxz = bxz / sexz;
             zxz *= zxz;
+            // A NaN comparison is false, so NaN cells keep the original path.
+            if (zxz < zsq_cutoff) continue;
             double pval = pchisq(zxz, 1);
             if (pval < thres) {
               prbIds.push_back(probeId);
@@ -70,6 +77,8 @@ void get_thres_sets(eqtlInfo* eqtlinfo, std::vector<std::string>& prbIds, std::v
           float sexz = eqtlinfo->_val[se_start + j];
           float zxz = bxz / sexz;
           zxz *= zxz;
+          // A NaN comparison is false, so NaN cells keep the original path.
+          if (zxz < zsq_cutoff) continue;
           double pval = pchisq(zxz, 1);
           if (pval < thres) {
             prbIds.push_back(probeId);

@@ -42,23 +42,12 @@ namespace {
 // Locale-independent std::from_chars fast path with exact atof/atoi fallback for
 // tokens it cannot parse identically (leading '+'/whitespace, trailing text, hex,
 // out-of-range, or NaN payload).
-double parse_double(const std::string& text) {
-  const char* first = text.data();
-  const char* last = first + text.size();
-  double value = 0.0;
-  std::from_chars_result result = std::from_chars(first, last, value);
-  if (result.ec == std::errc() && result.ptr == last && value == value) return value;
-  return std::atof(first);
-}
+double parse_double(std::string_view text);
+int parse_int(std::string_view text);
 
-int parse_int(const std::string& text) {
-  const char* first = text.data();
-  const char* last = first + text.size();
-  int value = 0;
-  std::from_chars_result result = std::from_chars(first, last, value);
-  if (result.ec == std::errc() && result.ptr == last) return value;
-  return std::atoi(first);
-}
+double parse_double(const std::string& text) { return parse_double(std::string_view(text)); }
+
+int parse_int(const std::string& text) { return parse_int(std::string_view(text)); }
 
 double parse_double(std::string_view text) {
   const char* first = text.data();

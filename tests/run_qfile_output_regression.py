@@ -216,6 +216,19 @@ def build_static_inputs(input_dir):
     ]
     warning_qfile = write_qfile(input_dir / "warnings.qfile", warning_rows)
 
+    # Numeric fallback characterization: from_chars rejects a leading '+', then
+    # atoi/atof accepts it; trailing text leaves result.ptr != last, after which
+    # atoi/atof applies its usual prefix parsing. Other cells remain BASE_CELLS.
+    parse_edge_qfile = write_qfile(
+        input_dir / "parse_edges.qfile",
+        [
+            "rs1\t+1\t+1000\tA\tG\t+0.75\tP1\t1\t1500\tGENE1\t+\t+0.40\t+0.05\t1e-12",
+            "rs2\t1\t2000junk\tC\tT\t0.75\tP1\t1\t1500\tGENE1\t+\t-0.60junk\t0.06junk\t1e-12",
+            "rs1\t1\t1000\tG\tA\t0.75\tP2\t1\t1600\tGENE2\t-\t-0.40\t0.05\t1e-12",
+            "rs2\t1\t2000\tC\tT\t0.75\tP2\t1\t1600\tGENE2\t-\t0.70\t0.07\t1e-12",
+        ],
+    )
+
     # Trans fixture: probe on chr1, eQTL SNP on chr2.
     trans_qfile = write_qfile(input_dir / "eqtl_trans.qfile", TRANS_QFILE_ROWS)
     trans_ref = input_dir / "ref_trans"
@@ -333,6 +346,7 @@ def build_static_inputs(input_dir):
         "long_qfile": long_qfile,
         "lowsparse_qfile": lowsparse_qfile,
         "warning_qfile": warning_qfile,
+        "parse_edge_qfile": parse_edge_qfile,
         "trans_qfile": trans_qfile,
         "long_trans_qfile": long_trans_qfile,
         "null_qfile": null_qfile,
@@ -958,6 +972,15 @@ def main():
         None,
         ["--qfile", fixtures["base_qfile"], "--make-besd", "--add-n", "321", "--out", "result"],
         verify_qfile_addn,
+        ["result.besd", "result.esi", "result.epi", "result.summary"],
+    )
+
+    suite.add_positive(
+        "qfile_parse_plus_and_prefix",
+        "qfile_positive",
+        None,
+        ["--qfile", fixtures["parse_edge_qfile"], "--make-besd", "--out", "result"],
+        make_verify("result", SPARSE_FILE_TYPE_3, require_warning=True),
         ["result.besd", "result.esi", "result.epi", "result.summary"],
     )
 

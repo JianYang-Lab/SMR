@@ -25,6 +25,7 @@
 #include "analysis/smr/smr_analysis.hpp"
 #include "analysis/smr/smr_workspace.hpp"
 #include "analysis/smr/wald_ratio.hpp"
+#include "reporting/multi_smr_report.hpp"
 #include "analysis/analysis_options.hpp"
 #include "SMR_data.hpp"
 #include "infra/comm_func.hpp"
@@ -767,9 +768,7 @@ void smr_multiple_snp_core(
     exit(1);
   }
 
-  std::string outstr =
-      "probeID\tProbeChr\tGene\tProbe_bp\ttopSNP\ttopSNP_chr\ttopSNP_bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_GWAS\tb_"
-      "eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_SMR_multi\tp_HEIDI\tnsnp_HEIDI\n";
+  std::string outstr = make_multi_smr_report_header();
   fputs(outstr.c_str(), smr);
   long write_count = 0;
   std::unordered_map<std::string, int>::iterator iter;
@@ -962,14 +961,13 @@ void smr_multiple_snp_core(
         printf("skip HEIDI test for probe %s\n", probename.c_str());
       }
 
-      outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + topsnpname + '\t' +
-               atos(esdata.esi_chr_[out_raw_id]) + '\t' + atos(esdata.esi_bp_[out_raw_id]) + '\t' +
-               esdata.esi_allele1_[out_raw_id] + '\t' + esdata.esi_allele2_[out_raw_id] + '\t' +
-               atos(bFileName ? bdata.mu_[bdata.include_[out_raw_id]] / 2 : smrwk.freq_[slct_maxid]) + '\t';
-      outstr += atos(byz_max) + '\t' + atos(seyz_max) + '\t' + dtos(pyz_max) + '\t';
-      outstr += atos(bxz_max) + '\t' + atos(sexz_max) + '\t' + dtos(pxz_max) + '\t';
-      outstr += atos(bxy_max) + '\t' + atos(sexy_max) + '\t' + dtos(pxy_max) + '\t' + dtos(set_pval_smr) + '\t' +
-                (pdev > 0 ? dtos(pdev) : "NA") + '\t' + (nsnp > 0 ? atos(nsnp + 1) : "NA") + '\n';
+      MultiSmrReportRow report_row = {
+          {probename, probechr, probegene, probebp, topsnpname, esdata.esi_chr_[out_raw_id], esdata.esi_bp_[out_raw_id],
+           esdata.esi_allele1_[out_raw_id], esdata.esi_allele2_[out_raw_id],
+           (bFileName ? bdata.mu_[bdata.include_[out_raw_id]] / 2 : smrwk.freq_[slct_maxid]), byz_max, seyz_max,
+           pyz_max, bxz_max, sexz_max, pxz_max, bxy_max, sexy_max, pxy_max, pdev, nsnp},
+          set_pval_smr};
+      outstr = format_multi_smr_report_row(report_row);
       if (fputs_checked(outstr.c_str(), smr)) {
         printf("ERROR: in writing file %s .\n", smrfile.c_str());
         exit(EXIT_FAILURE);
@@ -1174,22 +1172,13 @@ void smr_multiple_snp_core(
         printf("skip HEIDI test for probe %s\n", probename.c_str());
       }
 
-      if (bFileName) {
-        outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + topsnpname +
-                 '\t' + atos(esdata.esi_chr_[out_raw_id]) + '\t' + atos(esdata.esi_bp_[out_raw_id]) + '\t' +
-                 esdata.esi_allele1_[out_raw_id] + '\t' + esdata.esi_allele2_[out_raw_id] + '\t' +
-                 atos(bdata.mu_[bdata.include_[out_raw_id]] / 2) + '\t';
-      } else {
-        outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + topsnpname +
-                 '\t' + atos(esdata.esi_chr_[out_raw_id]) + '\t' + atos(esdata.esi_bp_[out_raw_id]) + '\t' +
-                 esdata.esi_allele1_[out_raw_id] + '\t' + esdata.esi_allele2_[out_raw_id] + '\t' +
-                 atos(smrwk.freq_[slct_maxid]) + '\t';
-      }
-
-      outstr += atos(byz_max) + '\t' + atos(seyz_max) + '\t' + dtos(pyz_max) + '\t';
-      outstr += atos(bxz_max) + '\t' + atos(sexz_max) + '\t' + dtos(pxz_max) + '\t';
-      outstr += atos(bxy_max) + '\t' + atos(sexy_max) + '\t' + dtos(pxy_max) + '\t' + dtos(set_pval_smr) + '\t' +
-                (pdev > 0 ? dtos(pdev) : "NA") + '\t' + (nsnp > 0 ? atos(nsnp + 1) : "NA") + '\n';
+      MultiSmrReportRow report_row = {
+          {probename, probechr, probegene, probebp, topsnpname, esdata.esi_chr_[out_raw_id], esdata.esi_bp_[out_raw_id],
+           esdata.esi_allele1_[out_raw_id], esdata.esi_allele2_[out_raw_id],
+           (bFileName ? bdata.mu_[bdata.include_[out_raw_id]] / 2 : smrwk.freq_[slct_maxid]), byz_max, seyz_max,
+           pyz_max, bxz_max, sexz_max, pxz_max, bxy_max, sexy_max, pxy_max, pdev, nsnp},
+          set_pval_smr};
+      outstr = format_multi_smr_report_row(report_row);
       if (fputs_checked(outstr.c_str(), smr)) {
         printf("ERROR: in writing file %s .\n", smrfile.c_str());
         exit(EXIT_FAILURE);

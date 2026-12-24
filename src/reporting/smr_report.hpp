@@ -41,7 +41,7 @@ inline std::string make_smr_report_header(bool target_snp) {
            "eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_HEIDI\tnsnp_HEIDI\n";
 }
 
-inline std::string format_smr_report_row(const SmrReportRow& row) {
+inline std::string format_smr_report_prefix(const SmrReportRow& row) {
     std::string output = row.probe_id_ + '\t' + comm_func::atos(row.probe_chr_) + '\t' + row.gene_ + '\t' +
                          comm_func::atos(row.probe_bp_) + '\t' + row.snp_ + '\t' + comm_func::atos(row.snp_chr_) + '\t' +
                          comm_func::atos(row.snp_bp_) + '\t' + row.a1_ + '\t' + row.a2_ + '\t' +
@@ -52,6 +52,11 @@ inline std::string format_smr_report_row(const SmrReportRow& row) {
               comm_func::dtos(row.p_eqtl_) + '\t';
     output += comm_func::atos(row.b_smr_) + '\t' + comm_func::atos(row.se_smr_) + '\t' +
               comm_func::dtos(row.p_smr_) + '\t';
+    return output;
+}
+
+inline std::string format_smr_report_row(const SmrReportRow& row) {
+    std::string output = format_smr_report_prefix(row);
     output += (row.p_het_ >= 0 ? comm_func::dtos(row.p_het_) : "NA") + '\t' +
               (row.nsnp_ > 0 ? comm_func::atos(row.nsnp_ + 1) : "NA") + '\n';
     return output;

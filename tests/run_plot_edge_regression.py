@@ -19,12 +19,16 @@ capability ledger are untouched.
 
 import argparse
 import copy
+import math
 import os
 import random
 import shutil
 import struct
 import subprocess
 from pathlib import Path
+
+from run_regression import assert_close, read_table
+from stat_oracle import heidi_cpp_core
 
 DENSE_FILE_TYPE_3 = 5
 SPARSE_FILE_TYPE_3 = 3
@@ -401,6 +405,113 @@ def build_heidi_ld_fixture(root):
         "gwas": root / "gwas.ma",
         "genes": root / "genes.txt",
         "ds": root / "ds",
+    }
+
+
+def dosage_correlation(left, right):
+    """Pearson correlation from integer dosages, without using SMR output."""
+    count = len(left)
+    left_mean = sum(left) / count
+    right_mean = sum(right) / count
+    covariance = sum(
+        (left[index] - left_mean) * (right[index] - right_mean)
+        for index in range(count)
+    )
+    left_ss = sum((value - left_mean) ** 2 for value in left)
+    right_ss = sum((value - right_mean) ** 2 for value in right)
+    return covariance / math.sqrt(left_ss * right_ss)
+
+
+def build_heidi_boundary_fixture(root):
+    """Exact r(T,A)=-0.5 and r(T,C)=r(A,C)=0.25 dose fixture.
+
+    T=(0,0,0,0,1,1), A=(0,0,1,1,0,0), C=(0,0,0,1,0,1)
+    gives integer scatter-matrix covariance entries -4, 2 and 2, with all
+    variances 8. Thus r^2(T,A)=1/4 exactly, including ld_calc_o2m's raw-dosage
+    calculation, while C passes the strict ld_min=0 lower bound. P1/P2 use
+    non-equal Wald ratios (2, 1.92, 1.875 and 2, 1.5, 1.875), avoiding the
+    existing pchisqsum(0) NaN branch and yielding finite independent p-values.
+    Pempty has only T above the eQTL threshold, forcing the empty-candidate
+    early return while retaining a significant SMR top SNP.
+    """
+    root = Path(root)
+    if root.exists():
+        shutil.rmtree(root)
+    root.mkdir(parents=True)
+
+    order = ["T", "A", "C"]
+    vectors = {
+        "T": [0, 0, 0, 0, 1, 1],
+        "A": [0, 0, 1, 1, 0, 0],
+        "C": [0, 0, 0, 1, 0, 1],
+    }
+    if dosage_correlation(vectors["T"], vectors["A"]) != -0.5:
+        raise AssertionError("HEIDI boundary fixture no longer has exact r(T,A)=-0.5")
+    for pair in (("T", "C"), ("A", "C")):
+        if dosage_correlation(vectors[pair[0]], vectors[pair[1]]) != 0.25:
+            raise AssertionError(f"HEIDI boundary fixture correlation changed for {pair}")
+
+    positions = [995000, 1000000, 1005000]
+    snps = [
+        {
+            "chr": 1,
+            "id": snp_id,
+            "bp": bp,
+            "a1": "A",
+            "a2": "G",
+            "freq": sum(vectors[snp_id]) / len(vectors[snp_id]) / 2.0,
+        }
+        for snp_id, bp in zip(order, positions)
+    ]
+    write_plink(root / "ref", snps, [vectors[snp_id] for snp_id in order])
+
+    # Binary fractions keep the expected ratios exact after BESD float32
+    # storage. P2 changes only A: its ratio is 1.5 and |z| remains below T
+    # but above C, so selection/top-SNP identity stays controlled.
+    gwas_values = {
+        "T": (0.25, 0.0125, 1.0e-8),
+        "A": (0.1875, 0.0125, 1.0e-8),
+        "C": (0.1171875, 0.0125, 1.0e-8),
+    }
+    write_gwas(root / "gwas.ma", snps, [gwas_values[snp_id] for snp_id in order])
+    common_cells = {
+        "T": (0.125, 0.015625),
+        "C": (0.0625, 0.015625),
+    }
+    cells = {
+        "P1": {**common_cells, "A": (0.09765625, 0.015625)},
+        "P2": {**common_cells, "A": (0.125, 0.025)},
+        "Pempty": {
+            "T": common_cells["T"],
+            "A": (0.015625, 0.015625),
+            "C": (0.015625, 0.015625),
+        },
+    }
+    probes = [
+        {"chr": 1, "id": "P1", "bp": 1000000, "gene": "G1", "orien": "+"},
+        {"chr": 1, "id": "P2", "bp": 1000100, "gene": "G2", "orien": "+"},
+        {"chr": 1, "id": "Pempty", "bp": 1000200, "gene": "G3", "orien": "+"},
+    ]
+    besd_cells = {
+        (probe_index, snp_index): cells[probe["id"]][snp_id]
+        for probe_index, probe in enumerate(probes)
+        for snp_index, snp_id in enumerate(order)
+    }
+    write_dataset(root / "ds", snps, probes, besd_cells, dense=False)
+    write_genes(
+        root / "genes.txt",
+        [(1, 900000, 1100000, f"G{index}", "+") for index in range(1, 4)],
+    )
+    return {
+        "root": root,
+        "ref": root / "ref",
+        "gwas": root / "gwas.ma",
+        "genes": root / "genes.txt",
+        "ds": root / "ds",
+        "order": order,
+        "vectors": vectors,
+        "gwas_values": gwas_values,
+        "cells": cells,
     }
 
 
@@ -882,10 +993,267 @@ def run_open_failure_suite(runner, fixt):
         )
 
 
+def expected_boundary_heidi(fixt, probe_id, retained):
+    """Independent p/nsnp expectation for an explicitly selected SNP set."""
+    by = [fixt["gwas_values"][snp_id][0] for snp_id in retained]
+    se_y = [fixt["gwas_values"][snp_id][1] for snp_id in retained]
+    bx = [f32(fixt["cells"][probe_id][snp_id][0]) for snp_id in retained]
+    se_x = [f32(fixt["cells"][probe_id][snp_id][1]) for snp_id in retained]
+    ld = [
+        [dosage_correlation(fixt["vectors"][left], fixt["vectors"][right]) for right in retained]
+        for left in retained
+    ]
+    ratios = [by[index] / bx[index] for index in range(len(retained))]
+    if all(ratio == ratios[0] for ratio in ratios[1:]):
+        # Every contrast in bxy_hetero3 is exactly zero, so its weighted
+        # chi-square statistic is zero and the survival probability is one.
+        # stat_oracle's saddlepoint implementation intentionally divides by
+        # the statistic and therefore is not called for this degenerate case.
+        return 1.0, len(retained)
+    p_value, internal_nsnp = heidi_cpp_core(by, bx, se_y, se_x, ld)
+    if internal_nsnp != len(retained) - 1:
+        raise AssertionError(
+            f"independent HEIDI oracle returned nsnp={internal_nsnp} for {retained}"
+        )
+    return p_value, len(retained)
+
+
+def parse_newheidi_heidi_output(path):
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    if not lines or not lines[0].startswith("$probe "):
+        raise AssertionError(f"missing $probe header in {path}")
+    probe_count = int(lines[0].split()[1])
+    probe_rows = {}
+    for line in lines[1:1 + probe_count]:
+        fields = line.split()
+        probe_rows[fields[0]] = fields
+    eqtl_header = next(
+        (index for index, line in enumerate(lines) if line.startswith("$eQTL ")),
+        None,
+    )
+    if eqtl_header is None:
+        raise AssertionError(f"missing $eQTL header in {path}")
+    block_count = int(lines[eqtl_header].split()[1])
+    blocks = {}
+    block_order = []
+    cursor = eqtl_header + 1
+    for _ in range(block_count):
+        header = lines[cursor].split()
+        probe_id, count = header[0], int(header[1])
+        cursor += 1
+        rows = []
+        for line in lines[cursor:cursor + count]:
+            fields = line.split()
+            rows.append((fields[0], fields[3]))
+        cursor += count
+        blocks[probe_id] = rows
+        block_order.append(probe_id)
+    return probe_rows, blocks, block_order
+
+
+def boundary_plot_args(fixt, ld_top, extra=()):
+    args = newheidi_args(fixt, fixt["ds"], probe="P1", extra=extra)
+    args[args.index("--ld-upper-limit") + 1] = format(ld_top, ".17g")
+    return args
+
+
+def boundary_standard_args(fixt, ld_top):
+    return [
+        "--bfile", fixt["ref"],
+        "--gwas-summary", fixt["gwas"],
+        "--beqtl-summary", fixt["ds"],
+        "--smr",
+        "--ld-lower-limit", "0",
+        "--ld-upper-limit", format(ld_top, ".17g"),
+        "--heidi-min-m", "2",
+        "--out", "res",
+    ]
+
+
+def expected_boundary_ld_rows(fixt, retained):
+    # The retained table is in test order and its first entry has the largest
+    # |z| in every non-degenerate case. outld is C(reference, current), while
+    # SNPs absent from ldrs retain the writer's NA sentinel.
+    reference = retained[0]
+    retained_set = set(retained)
+    rows = []
+    for snp_id in fixt["order"]:
+        if snp_id not in retained_set:
+            ld_text = "NA"
+        else:
+            value = dosage_correlation(fixt["vectors"][reference], fixt["vectors"][snp_id])
+            ld_text = format(value, ".6g")
+        rows.append((snp_id, ld_text))
+    return rows
+
+
+def verify_boundary_plot(path, fixt, retained):
+    probe_rows, blocks, block_order = parse_newheidi_heidi_output(path)
+    if block_order != ["P1", "P2", "Pempty"]:
+        raise AssertionError(f"{path}: unexpected eQTL block order {block_order}")
+    expected_ld = expected_boundary_ld_rows(fixt, retained)
+    for probe_id in ("P1", "P2"):
+        expected_p, _ = expected_boundary_heidi(fixt, probe_id, retained)
+        p_text = probe_rows[probe_id][-1]
+        if p_text == "NA":
+            raise AssertionError(f"{path} {probe_id}: unexpected NA p_HET")
+        assert_close(p_text, expected_p, f"{path} {probe_id} p_HET", rel_tol=1.0e-6, abs_tol=0.0)
+        if blocks[probe_id] != expected_ld:
+            raise AssertionError(
+                f"{path} {probe_id}: ldrs/outld projection {blocks[probe_id]} != {expected_ld}"
+            )
+    if probe_rows["Pempty"][-1] != "NA":
+        raise AssertionError(f"{path}: empty HEIDI candidate set should return NA")
+    if blocks["Pempty"] != [(snp_id, "NA") for snp_id in fixt["order"]]:
+        raise AssertionError(f"{path}: empty HEIDI candidate set emitted LD diagnostics")
+    return probe_rows, blocks
+
+
+def run_heidi_boundary_characterization(runner, fixt):
+    # Expected sets are derived from the exact dose correlations, not captured
+    # from either binary. Standard uses r2 < top. Plot admits r2 < top+1e-6,
+    # then applies strict |r| > sqrt(top) pairwise pruning. In particular:
+    # * exact top: plot keeps A; equality does not trigger pairwise pruning.
+    # * top-0.5e-6: plot's first filter keeps A, but pairwise pruning removes
+    #   T (the lower index in the tied-degree pair), leaving A,C.
+    # * top-2e-6: both first filters reject A.
+    # * above top: both retain all SNPs and pairwise pruning is a no-op.
+    all_snps = ("T", "A", "C")
+    without_a = ("T", "C")
+    cases = [
+        ("exact", 0.25, without_a, all_snps),
+        ("below_within_slack", 0.25 - 0.5e-6, without_a, ("A", "C")),
+        ("below_outside_slack", 0.25 - 2.0e-6, without_a, without_a),
+        ("above_within_slack", 0.25 + 0.5e-6, all_snps, all_snps),
+        ("above_outside_slack", 0.25 + 2.0e-6, all_snps, all_snps),
+    ]
+    normal_plot = None
+    normal_top = None
+    for label, ld_top, standard_set, plot_set in cases:
+        standard_name = f"heidi_boundary_standard_{label}"
+        standard_result = runner.run(
+            standard_name,
+            boundary_standard_args(fixt, ld_top),
+            runner.fresh(standard_name),
+            expected=0,
+        )
+        _, standard_rows = read_table(runner.scenario_dir / standard_name / "res.smr")
+        standard_by_probe = {row["probeID"]: row for row in standard_rows}
+        if set(standard_by_probe) != {"P1", "P2", "Pempty"}:
+            raise AssertionError(f"{standard_name}: unexpected probes {sorted(standard_by_probe)}")
+        for probe_id in ("P1", "P2"):
+            expected_p, expected_nsnp = expected_boundary_heidi(fixt, probe_id, standard_set)
+            row = standard_by_probe[probe_id]
+            if int(row["nsnp_HEIDI"]) != expected_nsnp:
+                raise AssertionError(
+                    f"{standard_name} {probe_id}: nsnp {row['nsnp_HEIDI']} != {expected_nsnp}; "
+                    f"independent retained set {standard_set}"
+                )
+            assert_close(
+                row["p_HEIDI"], expected_p, f"{standard_name} {probe_id} p_HEIDI",
+                rel_tol=1.0e-6, abs_tol=0.0,
+            )
+        empty_row = standard_by_probe["Pempty"]
+        if empty_row["p_HEIDI"] != "NA" or empty_row["nsnp_HEIDI"] != "NA":
+            raise AssertionError(f"{standard_name}: empty candidate set did not return NA/NA")
+
+        plot_name = f"heidi_boundary_plot_{label}"
+        runner.run(
+            plot_name,
+            boundary_plot_args(fixt, ld_top, extra=("--heidi-min-m", "2")),
+            runner.fresh(plot_name),
+            expected=0,
+        )
+        plot_path = runner.scenario_dir / plot_name / "plot" / "res.P1.txt"
+        verify_boundary_plot(plot_path, fixt, plot_set)
+
+        # At default spdlog info level neither path emits the standard-only
+        # debug messages. The two spdlog::debug calls remain a source-level
+        # standard/plot difference to preserve if the algorithms are shared.
+        combined = standard_result.stdout + standard_result.stderr
+        if "Removing SNPs with LD r-squared" in combined or "SNPs are removed and" in combined:
+            raise AssertionError(f"{standard_name}: unexpected default-level debug output")
+        if label == "above_within_slack":
+            normal_top = ld_top
+            normal_plot = plot_path.read_bytes()
+
+    # No SNP is pruned in this all-three-SNP case. Thus plot's historical
+    # sn_ids.size() < C.size() full-matrix rebuild is taken (3 < 9), whereas
+    # standard's sn_ids.size() < C.rows() condition is false (3 == 3).
+    # Comparing one and four OpenMP threads also pins deterministic filling
+    # of _byz/_seyz/bxz_/sexz_/_zsxz and identical ldnperprb/ldrs/outld output.
+    threaded_name = "heidi_boundary_plot_no_prune_four_threads"
+    runner.run(
+        threaded_name,
+        boundary_plot_args(fixt, normal_top, extra=("--heidi-min-m", "2", "--thread-num", "4")),
+        runner.fresh(threaded_name),
+        expected=0,
+    )
+    threaded_plot = runner.scenario_dir / threaded_name / "plot" / "res.P1.txt"
+    if threaded_plot.read_bytes() != normal_plot:
+        raise AssertionError("no-prune plot output differs between one and four OpenMP threads")
+
+    # plot_newheidi currently drops its heidioffFlag when calling
+    # smr_heidi_plot (the argument is literal false). Characterize, rather
+    # than repair, that existing behavior: --heidi-off is byte-identical to
+    # the normal plot, including all LD diagnostics.
+    off_name = "heidi_boundary_plot_heidi_off_current_behavior"
+    runner.run(
+        off_name,
+        boundary_plot_args(fixt, normal_top, extra=("--heidi-min-m", "2", "--heidi-off")),
+        runner.fresh(off_name),
+        expected=0,
+    )
+    off_plot = runner.scenario_dir / off_name / "plot" / "res.P1.txt"
+    if off_plot.read_bytes() != normal_plot:
+        raise AssertionError("current plot --heidi-off behavior changed")
+
+    # p_SMR skip happens before heidi_test_new_plot: no successful probe adds
+    # an ldnperprb endpoint, ldrs/outld stay empty, and every LD cell is NA.
+    skip_name = "heidi_boundary_plot_psmr_skip"
+    runner.run(
+        skip_name,
+        boundary_plot_args(fixt, normal_top, extra=("--heidi-min-m", "2", "--psmr", "0")),
+        runner.fresh(skip_name),
+        expected=0,
+        stdout_has=("INFO: the HEIDI test for probe P1 is skipped",),
+    )
+    skip_path = runner.scenario_dir / skip_name / "plot" / "res.P1.txt"
+    probe_rows, blocks, block_order = parse_newheidi_heidi_output(skip_path)
+    if block_order != ["P1", "P2", "Pempty"]:
+        raise AssertionError(f"PSMR-skip block order changed: {block_order}")
+    for probe_id in block_order:
+        if probe_rows[probe_id][-1] != "NA":
+            raise AssertionError(f"PSMR-skip {probe_id}: expected NA p_HET")
+        if blocks[probe_id] != [(snp_id, "NA") for snp_id in fixt["order"]]:
+            raise AssertionError(f"PSMR-skip {probe_id}: expected all-NA LD diagnostics")
+
+    # With --phet 0.94, P1 (independent p=0.952542110544...) still emits
+    # diagnostics and its eQTL block; P2 (p=0.562125437597...) and Pempty emit
+    # neither. This pins the pdev >= threshpheidiest gate without changing
+    # production behavior.
+    phet_name = "heidi_boundary_plot_phet_diagnostic_gate"
+    runner.run(
+        phet_name,
+        boundary_plot_args(fixt, normal_top, extra=("--heidi-min-m", "2", "--phet", "0.94")),
+        runner.fresh(phet_name),
+        expected=0,
+    )
+    phet_path = runner.scenario_dir / phet_name / "plot" / "res.P1.txt"
+    _, phet_blocks, phet_order = parse_newheidi_heidi_output(phet_path)
+    if phet_order != ["P1"]:
+        raise AssertionError(f"phet diagnostic gate emitted unexpected blocks: {phet_order}")
+    expected_ld = expected_boundary_ld_rows(fixt, all_snps)
+    if phet_blocks["P1"] != expected_ld:
+        raise AssertionError("phet diagnostic gate changed P1 ldrs/outld order")
+
+
 def run_suite(runner, fixtures):
     fixt = fixtures["basic"]
     heidi = fixtures["heidi"]
     datasets = fixtures["datasets"]
+
+    run_heidi_boundary_characterization(runner, fixtures["heidi_boundary"])
 
     # SMR.cpp duplicate --gwas-summary parsing (lines 296-299).
     cwd = runner.fresh("smr_duplicate_gwas_summary")
@@ -1391,8 +1759,14 @@ def main():
     fixture_root = work_dir / "fixtures"
     basic = build_basic_fixture(fixture_root / "basic")
     heidi = build_heidi_ld_fixture(fixture_root / "heidi_ld")
+    heidi_boundary = build_heidi_boundary_fixture(fixture_root / "heidi_boundary")
     datasets = build_edge_datasets(basic)
-    fixtures = {"basic": basic, "heidi": heidi, "datasets": datasets}
+    fixtures = {
+        "basic": basic,
+        "heidi": heidi,
+        "heidi_boundary": heidi_boundary,
+        "datasets": datasets,
+    }
 
     runner = Runner(binary, work_dir, reference)
     run_suite(runner, fixtures)

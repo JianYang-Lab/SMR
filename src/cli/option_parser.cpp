@@ -26,8 +26,8 @@
 #include "data/genotype/ld_matrix.hpp"
 #include "config.h"
 
-using namespace CommFunc;
-using namespace SMRDATA;
+using namespace comm_func;
+using namespace smr;
 
 extern int MAX_NUM_LD;
 
@@ -223,12 +223,12 @@ void option(int option_num, char* option_str[]) {
         gwasFileName = option_str[++i];
         FLAG_VALID_CK("--gwas-summary", gwasFileName);
         printf("--gwas-summary %s\n", gwasFileName);
-        CommFunc::FileExist(gwasFileName);
+        comm_func::FileExist(gwasFileName);
       } else {
         gwasFileName2 = option_str[++i];
         FLAG_VALID_CK("--gwas-summary", gwasFileName2);
         printf("--gwas-summary %s\n", gwasFileName2);
-        CommFunc::FileExist(gwasFileName2);
+        comm_func::FileExist(gwasFileName2);
       }
     }
     // eQTL files
@@ -270,17 +270,17 @@ void option(int option_num, char* option_str[]) {
       indilstName = option_str[++i];
       FLAG_VALID_CK("--keep", indilstName);
       std::cout << "--keep " << indilstName << std::endl;
-      CommFunc::FileExist(indilstName);
+      comm_func::FileExist(indilstName);
     } else if (strcmp(option_str[i], "--remove") == 0) {
       indilst2remove = option_str[++i];
       FLAG_VALID_CK("--remove", indilst2remove);
       std::cout << "--remove " << indilst2remove << std::endl;
-      CommFunc::FileExist(indilst2remove);
+      comm_func::FileExist(indilst2remove);
     } else if (strcmp(option_str[i], "--extract-snp") == 0) {
       snplstName = option_str[++i];
       FLAG_VALID_CK("--extract-snp", snplstName);
       std::cout << "--extract-snp " << snplstName << std::endl;
-      CommFunc::FileExist(snplstName);
+      comm_func::FileExist(snplstName);
     } else if (strcmp(option_str[i], "--extract-snp-p") == 0) {
       pinsnp = atof(option_str[++i]);
       std::cout << "--extract-snp-p " << pinsnp << std::endl;
@@ -301,37 +301,37 @@ void option(int option_num, char* option_str[]) {
       problstName = option_str[++i];
       FLAG_VALID_CK("--extract-probe", problstName);
       std::cout << "--extract-probe " << problstName << std::endl;
-      CommFunc::FileExist(problstName);
+      comm_func::FileExist(problstName);
     } else if (strcmp(option_str[i], "--extract-exposure-probe") == 0) {
       eproblstName = option_str[++i];
       FLAG_VALID_CK("--extract-exposure-probe", eproblstName);
       std::cout << "--extract-exposure-probe " << eproblstName << std::endl;
-      CommFunc::FileExist(eproblstName);
+      comm_func::FileExist(eproblstName);
     } else if (strcmp(option_str[i], "--extract-outcome-probe") == 0) {
       oproblstName = option_str[++i];
       FLAG_VALID_CK("--extract-outcome-probe", oproblstName);
       std::cout << "--extract-outcome-probe " << oproblstName << std::endl;
-      CommFunc::FileExist(oproblstName);
+      comm_func::FileExist(oproblstName);
     } else if (strcmp(option_str[i], "--exclude-snp") == 0) {
       snplst2exclde = option_str[++i];
       FLAG_VALID_CK("--exclude-snp", snplst2exclde);
       std::cout << "--exclude-snp " << snplst2exclde << std::endl;
-      CommFunc::FileExist(snplst2exclde);
+      comm_func::FileExist(snplst2exclde);
     } else if (strcmp(option_str[i], "--exclude-probe") == 0) {
       problst2exclde = option_str[++i];
       FLAG_VALID_CK("--exclude-probe", problst2exclde);
       std::cout << "--exclude-probe " << problst2exclde << std::endl;
-      CommFunc::FileExist(problst2exclde);
+      comm_func::FileExist(problst2exclde);
     } else if (strcmp(option_str[i], "--exclude-exposure-probe") == 0) {
       eproblst2exclde = option_str[++i];
       FLAG_VALID_CK("--exclude-exposure-probe", eproblst2exclde);
       std::cout << "--exclude-exposure-probe " << eproblst2exclde << std::endl;
-      CommFunc::FileExist(eproblst2exclde);
+      comm_func::FileExist(eproblst2exclde);
     } else if (strcmp(option_str[i], "--exclude-outcome-probe") == 0) {
       oproblst2exclde = option_str[++i];
       FLAG_VALID_CK("--exclude-outcome-probe", oproblst2exclde);
       std::cout << "--exclude-outcome-probe " << oproblst2exclde << std::endl;
-      CommFunc::FileExist(oproblst2exclde);
+      comm_func::FileExist(oproblst2exclde);
     }
 
     else if (strcmp(option_str[i], "--maf") == 0) {
@@ -459,17 +459,17 @@ void option(int option_num, char* option_str[]) {
       genelistName = option_str[++i];
       FLAG_VALID_CK("--genes", genelistName);
       std::cout << "--genes " << genelistName << std::endl;
-      CommFunc::FileExist(genelistName);
+      comm_func::FileExist(genelistName);
     } else if (strcmp(option_str[i], "--gene-list") == 0) {
       geneAnnoName = option_str[++i];
       FLAG_VALID_CK("--gene-list", geneAnnoName);
       std::cout << "--gene-list " << geneAnnoName << std::endl;
-      CommFunc::FileExist(geneAnnoName);
+      comm_func::FileExist(geneAnnoName);
     } else if (strcmp(option_str[i], "--set-list") == 0) {
       setlstName = option_str[++i];
       FLAG_VALID_CK("--set-list", setlstName);
       std::cout << "--set-list " << setlstName << std::endl;
-      CommFunc::FileExist(setlstName);
+      comm_func::FileExist(setlstName);
     } else if (0 == strcmp(option_str[i], "--target-snp")) {
       refSNP = option_str[++i];
       FLAG_VALID_CK("--target-snp", refSNP);
@@ -496,7 +496,7 @@ void option(int option_num, char* option_str[]) {
       eqtlsmaslstName = option_str[++i];
       FLAG_VALID_CK("--besd-flist", eqtlsmaslstName);
       printf("--besd-flist %s\n", eqtlsmaslstName);
-      CommFunc::FileExist(eqtlsmaslstName);
+      comm_func::FileExist(eqtlsmaslstName);
     } else if (0 == strcmp(option_str[i], "--plot")) {
       plotflg = true;
       printf("--plot \n");
@@ -549,7 +549,7 @@ void option(int option_num, char* option_str[]) {
       traitlstName = option_str[++i];
       FLAG_VALID_CK("--extract-trait", traitlstName);
       std::cout << "--extract-trait " << traitlstName << std::endl;
-      CommFunc::FileExist(traitlstName);
+      comm_func::FileExist(traitlstName);
     } else if (strcmp(option_str[i], "--esd-std") == 0) {
       esdstd = true;
       std::cout << "--esd-std " << std::endl;
@@ -557,12 +557,12 @@ void option(int option_num, char* option_str[]) {
       freqName = option_str[++i];
       FLAG_VALID_CK("--update-freq", freqName);
       std::cout << "--update-freq " << freqName << std::endl;
-      CommFunc::FileExist(freqName);
+      comm_func::FileExist(freqName);
     } else if (strcmp(option_str[i], "--probe-var") == 0) {
       vpFileName = option_str[++i];
       FLAG_VALID_CK("--probe-var", vpFileName);
       std::cout << "--probe-var " << vpFileName << std::endl;
-      CommFunc::FileExist(vpFileName);
+      comm_func::FileExist(vpFileName);
     } else if (strcmp(option_str[i], "--meta") == 0) {
       metaflg = true;
       combineFlg = false;
@@ -625,7 +625,7 @@ void option(int option_num, char* option_str[]) {
       smrRltFileName = option_str[++i];
       FLAG_VALID_CK("--smr-file", smrRltFileName);
       std::cout << "--smr-file " << smrRltFileName << std::endl;
-      CommFunc::FileExist(smrRltFileName);
+      comm_func::FileExist(smrRltFileName);
     } else if (strcmp(option_str[i], "--recode") == 0) {
       recodeflg = true;
       std::cout << "--recode " << std::endl;
@@ -681,7 +681,7 @@ void option(int option_num, char* option_str[]) {
     } else if (strcmp(option_str[i], "--snp-wind") == 0) {
       snpwindFlag = true;
       char* tmpstr = option_str[++i];
-      if (tmpstr == nullptr || SMRDATA::has_prefix(tmpstr, "--")) i--;
+      if (tmpstr == nullptr || smr::has_prefix(tmpstr, "--")) i--;
       else snpWind = atoi(tmpstr);
       printf("--snp-wind %d Kb\n", snpWind);
       if (snpWind < 0) {
@@ -691,7 +691,7 @@ void option(int option_num, char* option_str[]) {
     } else if (strcmp(option_str[i], "--probe-wind") == 0) {
       prbwindFlag = true;
       char* tmpstr = option_str[++i];
-      if (tmpstr == nullptr || SMRDATA::has_prefix(tmpstr, "--")) i--;
+      if (tmpstr == nullptr || smr::has_prefix(tmpstr, "--")) i--;
       else prbWind = atoi(tmpstr);
       printf("--probe-wind %d Kb\n", prbWind);
       if (prbWind < 0) {
@@ -1091,7 +1091,7 @@ void option(int option_num, char* option_str[]) {
   }
 
   else if (smr_flag && !smr_trans_flag)
-    smr(outFileName, bFileName, bldFileName, gwasFileName, eqtlFileName, maf, indilstName, snplstName, problstName,
+    run_smr(outFileName, bFileName, bldFileName, gwasFileName, eqtlFileName, maf, indilstName, snplstName, problstName,
         bFlag, p_hetero, ld_prune, m_hetero, opt_hetero, indilst2remove, snplst2exclde, problst2exclde, p_smr, refSNP,
         heidioffFlag, heidiskipthresh, cis_itvl, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind,
         fromprbkb, toprbkb, prbwindFlag, genename, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb,

@@ -17,7 +17,7 @@
 
 using namespace Eigen;
 
-namespace SMRDATA {
+namespace smr {
 // PLINK binary genotype data (bed/bim/fam) in Struct-of-Arrays layout:
 // every vector below is indexed by SNP index k or individual index i.
 struct bInfo {
@@ -98,4 +98,4 @@ void make_geno_zscore_vec(bInfo* bdata, int j, VectorXf& x, bool resize);
 void init_zwin(bInfo* bdata, MatrixXf& zwin, long snpnum);
 void write_smr_esi(char* outFileName, bInfo* binfo);
 void extract_snp_kb(bInfo* bdata, std::string rsnames, int windInKb);
-}  // namespace SMRDATA
+}  // namespace smr

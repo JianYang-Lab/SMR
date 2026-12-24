@@ -17,10 +17,10 @@
 #include "SMR_data.hpp"
 #include "data/summary/text_parse.hpp"
 
-using namespace CommFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace string_utils;
 
-namespace SMRDATA {
+namespace smr {
 
 void read_gwas_data(gwasData* gdata, char* gwasFileName, bool enableGwasComments) {
   bool warnnullfreq = false;
@@ -144,4 +144,4 @@ void read_gwas_data(gwasData* gdata, char* gwasFileName, bool enableGwasComments
   fmt::print("GWAS summary data of {} SNPs to be included from [{}].\n", gdata->snpNum, gwasFileName);
   std::fclose(gwas_fp);
 }
-}  // namespace SMRDATA
+}  // namespace smr

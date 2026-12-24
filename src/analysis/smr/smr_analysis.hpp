@@ -7,7 +7,7 @@
 
 #include "SMR_data.hpp"
 
-namespace SMRDATA {
+namespace smr {
 
 void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bdata, gwasData* gdata, eqtlInfo* esdata,
                     int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP, double p_hetero,
@@ -19,7 +19,7 @@ void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, ldInfo* ldi
                     double p_hetero, double ld_top, int m_hetero, double p_smr, double threshpsmrest,
                     bool new_heidi_mth, bool opt, double ld_min, int opt_hetero, bool sampleoverlap, double pmecs,
                     int minCor, std::unordered_map<std::string, std::string>& prb_snp, bool targetLstFlg);
-void smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName, double maf,
+void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName, double maf,
          char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero, double ld_top,
          int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde, char* problst2exclde, double p_smr,
          char* refSNP, bool heidioffFlag, double heidiskipthresh, int cis_itvl, char* genelistName, int chr, int prbchr,
@@ -41,4 +41,4 @@ void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, ch
                       bool snpwindFlag, bool cis_flag, double threshpsmrest, bool new_het_mth, double p_smr, bool opt,
                       double ld_min, double afthresh, double percenthresh);
 
-}  // namespace SMRDATA
+}  // namespace smr

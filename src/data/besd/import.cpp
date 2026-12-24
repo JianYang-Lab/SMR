@@ -26,12 +26,12 @@
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
 
-using namespace StatFunc;
-using namespace StrFunc;
-using namespace CommFunc;
+using namespace distributions;
+using namespace string_utils;
+using namespace comm_func;
 
 FILE* techeQTLfile = nullptr;
-namespace SMRDATA {
+namespace smr {
 
 namespace {
 
@@ -2640,7 +2640,7 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
 
   bool warningdone = false;
   bool warningdone1 = false;
-  char buf[MAX_LINE_SIZE];  // defined in CommFunc.h
+  char buf[MAX_LINE_SIZE];  // defined in comm_func.h
   std::vector<std::string> vs_buf;
 
   buf[0] = '\0';
@@ -2989,8 +2989,8 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
         exit(EXIT_FAILURE);
       }
 
-      std::uint32_t filetype = DENSE_FILE_TYPE_3;  // DENSE_FILE_TYPE_3 is 5 as definded in CommFunc.h
-      std::vector<int> ten_ints(RESERVEDUNITS);    // RESERVEDUNITS is 16 as defined in CommFunc.h
+      std::uint32_t filetype = DENSE_FILE_TYPE_3;  // DENSE_FILE_TYPE_3 is 5 as definded in comm_func.h
+      std::vector<int> ten_ints(RESERVEDUNITS);    // RESERVEDUNITS is 16 as defined in comm_func.h
 
       // write first 16 int into file.
       ten_ints[0] = filetype;
@@ -3058,8 +3058,8 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
       }
 
       // print first 16 int.
-      std::uint32_t filetype = SPARSE_FILE_TYPE_3;  // SPARSE_FILE_TYPE_3 is 3 as defined in CommFunc.h
-      std::vector<int> ten_ints(RESERVEDUNITS);     // the micro value is 16 as definded in CommFunc.h
+      std::uint32_t filetype = SPARSE_FILE_TYPE_3;  // SPARSE_FILE_TYPE_3 is 3 as defined in comm_func.h
+      std::vector<int> ten_ints(RESERVEDUNITS);     // the micro value is 16 as definded in comm_func.h
       ten_ints[0] = filetype;
       if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
       ten_ints[1] = addn;
@@ -3127,8 +3127,8 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
     }
 
     // Wirte first 16 int.
-    std::uint32_t filetype = SPARSE_FILE_TYPE_3;  // the micro value is 3 as defined in CommFunc.h
-    std::vector<int> ten_ints(RESERVEDUNITS);     // the micro value is 16 as defined in CommFunc.h
+    std::uint32_t filetype = SPARSE_FILE_TYPE_3;  // the micro value is 3 as defined in comm_func.h
+    std::vector<int> ten_ints(RESERVEDUNITS);     // the micro value is 16 as defined in comm_func.h
     ten_ints[0] = filetype;
     if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
     ten_ints[1] = addn;
@@ -3277,4 +3277,4 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
   }
 }
 
-}  // namespace SMRDATA
+}  // namespace smr

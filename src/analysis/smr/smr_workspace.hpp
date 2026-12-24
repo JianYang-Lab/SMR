@@ -6,7 +6,7 @@
 
 #include "SMR_data.hpp"
 
-namespace SMRDATA {
+namespace smr {
 
 void init_smr_wk(SMRWK* smrwk);
 std::pair<int, int> dense_snp_window(const eqtlInfo* esdata, int chromosome, std::int64_t lower_bp,
@@ -27,4 +27,4 @@ long fill_trans_smr_wk(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK*
                        const char* refSNP, int cis_itvl, int trans_itvl, bool heidioffFlag, int tridx);
 int max_zsmr_id(SMRWK* smrwk, double p_smr);
 
-}  // namespace SMRDATA
+}  // namespace smr

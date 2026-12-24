@@ -24,10 +24,10 @@
 #include "SMR_data.hpp"
 #include "infra/distributions.hpp"
 
-using namespace CommFunc;
-using namespace StatFunc;
+using namespace comm_func;
+using namespace distributions;
 
-namespace SMRDATA {
+namespace smr {
 void combine_esi(std::vector<snpinfolst>& snpinfo, std::vector<std::string>& smasNames, bool genouni) {
   long counter = 0;
   std::map<std::string, int> rs_map;
@@ -2830,4 +2830,4 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
   if (techeQTLfile) fclose(techeQTLfile);
 }
 
-}  // namespace SMRDATA
+}  // namespace smr

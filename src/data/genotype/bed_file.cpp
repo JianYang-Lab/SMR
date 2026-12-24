@@ -25,10 +25,10 @@
 #include "linalg/ExecutionContext.hpp"
 #include "linalg/Gemm.h"
 
-using namespace CommFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace string_utils;
 
-namespace SMRDATA {
+namespace smr {
 void read_famfile(bInfo* bdata, const std::string& famfile) {
   bdata->_autosome_num = 22;
   std::ifstream ifs_fam(famfile.c_str());
@@ -190,10 +190,10 @@ void read_bimfile(bInfo* bdata, const std::string& bimfile) {
     ifs_bim >> ibuf;
     bdata->_bp.push_back(ibuf);
     ifs_bim >> cbuf;
-    StrFunc::to_upper(cbuf);
+    string_utils::to_upper(cbuf);
     bdata->_allele1.push_back(cbuf);
     ifs_bim >> cbuf;
-    StrFunc::to_upper(cbuf);
+    string_utils::to_upper(cbuf);
     bdata->_allele2.push_back(cbuf);
   }
   ifs_bim.close();
@@ -618,4 +618,4 @@ void extract_snp_kb(bInfo* bdata, std::string rsnames, int windInKb) {
   update_id_map_kp(snplist, bdata->_snp_name_map, bdata->_include);
   printf("%ld SNPs including %s are extracted.\n", bdata->_include.size(), rsnames.c_str());
 }
-}  // namespace SMRDATA
+}  // namespace smr

@@ -21,11 +21,11 @@
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
 
-using namespace CommFunc;
-using namespace StatFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace distributions;
+using namespace string_utils;
 
-namespace SMRDATA {
+namespace smr {
 void get_thres_sets(eqtlInfo* eqtlinfo, std::vector<std::string>& prbIds, std::vector<float>& beta,
                     std::vector<float>& se, std::vector<std::string>& rs, float thres) {
   // pchisq(z^2, 1) is the upper-tail survival function and decreases monotonically with z^2,
@@ -428,4 +428,4 @@ void lookup(char* outFileName, char* eqtlFileName, char* snplstName, char* probl
 }
 
 
-}  // namespace SMRDATA
+}  // namespace smr

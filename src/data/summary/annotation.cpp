@@ -16,10 +16,10 @@
 #include "infra/comm_func.hpp"
 #include "infra/string_utils.hpp"
 
-using namespace CommFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace string_utils;
 
-namespace SMRDATA {
+namespace smr {
 
 void rm_unmatched_snp(gwasData* gdata, eqtlInfo* esdata) {
   std::cout << "Checking the consistency of SNP alleles between GWAS summary data and eQTL summary data..."
@@ -34,17 +34,17 @@ void rm_unmatched_snp(gwasData* gdata, eqtlInfo* esdata) {
   std::vector<std::string> essnp;
   if (esdata->_esi_include.size() < esdata->_snpNum) {
     for (int i = 0; i < esdata->_esi_include.size(); i++) essnp.push_back(esdata->_esi_rs[esdata->_esi_include[i]]);
-    StrFunc::match_only(essnp, gdata->snpName, gdId);
+    string_utils::match_only(essnp, gdata->snpName, gdId);
     if (gdId.empty()) throw std::runtime_error("Error: no common SNPs found.");
     for (int i : gdId) slctSNPs.push_back(gdata->snpName[i]);
   } else {
-    StrFunc::match_only(esdata->_esi_rs, gdata->snpName, gdId);
+    string_utils::match_only(esdata->_esi_rs, gdata->snpName, gdId);
     if (gdId.empty()) throw std::runtime_error("Error: no common SNPs found.");
     for (int i : gdId) slctSNPs.push_back(gdata->snpName[i]);
   }
 
   // alleles check
-  StrFunc::match(slctSNPs, esdata->_esi_rs, edId);
+  string_utils::match(slctSNPs, esdata->_esi_rs, edId);
   id_unmatched_esd.clear();
   id_unmatched_gwas.clear();
   for (int i = 0; i < edId.size(); i++) {
@@ -99,7 +99,7 @@ void rm_unmatched_snp(eqtlInfo* etrait, eqtlInfo* esdata) {
     if (gdId.empty()) throw std::runtime_error("Error: no SNPs in common.");
     for (int i : gdId) slctSNPs.push_back(etsnp[i]);
   } else {
-    StrFunc::match_only(esdata->_esi_rs, etrait->_esi_rs, gdId);
+    string_utils::match_only(esdata->_esi_rs, etrait->_esi_rs, gdId);
     if (gdId.empty()) throw std::runtime_error("Error: no SNPs in common.");
     for (int i : gdId) slctSNPs.push_back(etrait->_esi_rs[i]);
   }
@@ -211,7 +211,7 @@ void read_geneAnno(std::string gAnno_file, std::vector<std::string>& gene_name, 
   std::string str_buf;
   std::vector<std::string> vs_buf;
   while (std::getline(in_gAnno, str_buf)) {
-    if (StrFunc::split_string(str_buf, vs_buf) != 4) throw std::runtime_error("Error: in line \"" + str_buf + "\".");
+    if (string_utils::split_string(str_buf, vs_buf) != 4) throw std::runtime_error("Error: in line \"" + str_buf + "\".");
     gene_chr.push_back(atoi(vs_buf[0].c_str()));
     gene_bp1.push_back(atoi(vs_buf[1].c_str()));
     gene_bp2.push_back(atoi(vs_buf[2].c_str()));
@@ -279,4 +279,4 @@ void sbat_read_snpset(bInfo* bdata, char* snpset_file, std::vector<std::string>&
   std::cout << snp_name.size() << " SNPs in " << snpset.size() << " sets have been matched and included." << std::endl;
 }
 
-}  // namespace SMRDATA
+}  // namespace smr

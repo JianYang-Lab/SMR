@@ -22,7 +22,7 @@ extern bool forcefrqck;
 extern FILE* techeQTLfile;
 extern char* outFileName;
 
-namespace SMRDATA {
+namespace smr {
 
 struct gwasData {
   long snpNum;
@@ -391,7 +391,7 @@ double freq_check(eqtlInfo* etrait, eqtlInfo* esdata, double& freqthresh, double
 void allele_check(eqtlInfo* etrait, eqtlInfo* esdata);
 void extract_targets(eqtlInfo* eqtlinfo, const std::string& snpprblistfile,
                      std::unordered_map<std::string, std::string>& prb_snp);
-}  // namespace SMRDATA
+}  // namespace smr
 
 #include "analysis/heidi/heidi_test.hpp"
 #include "analysis/heidi/ld_covariance.hpp"

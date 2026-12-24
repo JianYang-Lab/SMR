@@ -178,7 +178,7 @@
       "dispatch_order": 21,
       "branch_order": 1,
       "condition": "smr_flag && !smr_trans_flag",
-      "actions": ["smr"],
+      "actions": ["run_smr"],
       "outputs": ["<out>.smr"]
     },
     {

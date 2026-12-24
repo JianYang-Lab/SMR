@@ -6,11 +6,11 @@
 
 #include "SMR_data.hpp"
 
-namespace SMRDATA {
+namespace smr {
 
 bool is_na(const std::string& val);
 void update_epi(eqtlInfo* eqtlinfo);
 void update_esi(eqtlInfo* eqtlinfo);
 void filter_probe_null(eqtlInfo* eqtlinfo);
 
-}  // namespace SMRDATA
+}  // namespace smr

@@ -9,7 +9,7 @@
 #ifndef __SMR_CPP__SMR_plot__
 #define __SMR_CPP__SMR_plot__
 
-namespace SMRDATA {
+namespace smr {
 void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char* eqtlFileName, double maf,
                    char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero, double ld_top,
                    int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde, char* problst2exclde,
@@ -30,6 +30,6 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
                  double afthresh, double percenthresh, double heidiskipthresh);
 void count_trans(char* outFileName, char* eqtlFileName, double transThres, long cis_itvl, long trans_itvl);
 void count_cis(char* outFileName, char* eqtlFileName, double p_smr, int cis_itvl);
-}  // namespace SMRDATA
+}  // namespace smr
 
 #endif /* defined(__SMR_CPP__SMR_plot__) */

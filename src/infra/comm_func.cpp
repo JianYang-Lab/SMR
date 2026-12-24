@@ -24,7 +24,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-void CommFunc::update_id_map_kp(const std::vector<std::string>& id_list, std::unordered_map<std::string, int>& id_map,
+void comm_func::update_id_map_kp(const std::vector<std::string>& id_list, std::unordered_map<std::string, int>& id_map,
                                 std::vector<int>& keep) {
   std::unordered_set<std::string> keep_ids;
   keep_ids.reserve(id_list.size());
@@ -44,7 +44,7 @@ void CommFunc::update_id_map_kp(const std::vector<std::string>& id_list, std::un
   std::stable_sort(keep.begin(), keep.end());
 }
 
-void CommFunc::update_id_map_rm(const std::vector<std::string>& id_list, std::unordered_map<std::string, int>& id_map,
+void comm_func::update_id_map_rm(const std::vector<std::string>& id_list, std::unordered_map<std::string, int>& id_map,
                                 std::vector<int>& keep) {
   std::unordered_set<std::string> remove_ids;
   remove_ids.reserve(id_list.size());
@@ -64,7 +64,7 @@ void CommFunc::update_id_map_rm(const std::vector<std::string>& id_list, std::un
   std::stable_sort(keep.begin(), keep.end());
 }
 
-void CommFunc::read_indi_list(const std::string& indi_list_file, std::vector<std::string>& indi_list) {
+void comm_func::read_indi_list(const std::string& indi_list_file, std::vector<std::string>& indi_list) {
   std::ifstream i_indi_list(indi_list_file.c_str());
   if (!i_indi_list) throw std::runtime_error("Error: can not open the file [" + indi_list_file + "] to read.");
   std::string str_buf, id_buf;
@@ -81,7 +81,7 @@ void CommFunc::read_indi_list(const std::string& indi_list_file, std::vector<std
   i_indi_list.close();
 }
 
-void CommFunc::read_msglist(const std::string& msglistfile, std::vector<std::string>& msglist, const std::string& msg) {
+void comm_func::read_msglist(const std::string& msglistfile, std::vector<std::string>& msglist, const std::string& msg) {
   // Read msglist file
   msglist.clear();
   std::string StrBuf;
@@ -95,29 +95,29 @@ void CommFunc::read_msglist(const std::string& msglistfile, std::vector<std::str
   i_msglist.close();
 }
 
-std::string CommFunc::dtos(double value) {
+std::string comm_func::dtos(double value) {
   char buffer[64];
   const int written = std::snprintf(buffer, sizeof(buffer), "%e", value);
   return std::string(buffer, static_cast<std::size_t>(written));
 }
 
-std::string CommFunc::itos(int value) {
+std::string comm_func::itos(int value) {
   return std::to_string(value);
 }
 
-double CommFunc::Abs(const double& x) { return std::fabs(x); }
+double comm_func::Abs(const double& x) { return std::fabs(x); }
 
-bool CommFunc::FloatEqual(double lhs, double rhs) {
+bool comm_func::FloatEqual(double lhs, double rhs) {
   if (Abs(lhs - rhs) < FloatErr) return true;
   return false;
 }
 
-void CommFunc::FileExist(const std::string& filename) {
+void comm_func::FileExist(const std::string& filename) {
   std::ifstream ifile(filename.c_str());
   if (!ifile) throw std::runtime_error("Error: can not open the file [" + filename + "] to read.");
 }
 
-int CommFunc::max_abs_id(std::vector<double>& zsxz) {
+int comm_func::max_abs_id(std::vector<double>& zsxz) {
   int id = 0;
   double tmpVal, cmpVal = abs(zsxz[0]);
   for (int i = 1; i < zsxz.size(); i++) {
@@ -130,7 +130,7 @@ int CommFunc::max_abs_id(std::vector<double>& zsxz) {
   return id;
 }
 
-int CommFunc::max_abs_id(VectorXd& zsxz) {
+int comm_func::max_abs_id(VectorXd& zsxz) {
   int id = 0;
   double tmpVal, cmpVal = fabs(zsxz[0]);
   for (int i = 1; i < zsxz.size(); i++) {
@@ -143,7 +143,7 @@ int CommFunc::max_abs_id(VectorXd& zsxz) {
   return (id);
 }
 
-void CommFunc::getRank_norep(std::vector<int>& a, std::vector<int>& b) {
+void comm_func::getRank_norep(std::vector<int>& a, std::vector<int>& b) {
   const std::size_t count = a.size();
   b.resize(count);
   std::vector<std::size_t> order(count);
@@ -159,7 +159,7 @@ void CommFunc::getRank_norep(std::vector<int>& a, std::vector<int>& b) {
   }
 }
 
-void CommFunc::match(const std::vector<std::uint32_t>& VecA, const std::vector<std::uint32_t>& VecB,
+void comm_func::match(const std::vector<std::uint32_t>& VecA, const std::vector<std::uint32_t>& VecB,
                      std::vector<int>& VecC) {
   std::unordered_map<std::uint32_t, int> id_map;
   id_map.reserve(VecB.size());
@@ -173,42 +173,42 @@ void CommFunc::match(const std::vector<std::uint32_t>& VecA, const std::vector<s
   }
 }
 
-void CommFunc::strcpy2(char** to, const std::string& from) {
+void comm_func::strcpy2(char** to, const std::string& from) {
   char* tmp = new char[from.size() + 1];
   std::copy(from.begin(), from.end(), tmp);
   tmp[from.size()] = '\0';
   *to = tmp;
 }
 
-float CommFunc::readfloat(FILE* f) {
+float comm_func::readfloat(FILE* f) {
   float v;
   if (fread(reinterpret_cast<void*>(&v), sizeof(v), 1, f) != 1)
     throw std::runtime_error("ERROR: unexpected end of file or read error while reading float data.");
   return v;
 }
 
-std::uint64_t CommFunc::readuint64(FILE* f) {
+std::uint64_t comm_func::readuint64(FILE* f) {
   std::uint64_t v;
   if (fread(reinterpret_cast<void*>(&v), sizeof(v), 1, f) != 1)
     throw std::runtime_error("ERROR: unexpected end of file or read error while reading uint64 data.");
   return v;
 }
 
-std::uint32_t CommFunc::readuint32(FILE* f) {
+std::uint32_t comm_func::readuint32(FILE* f) {
   std::uint32_t v;
   if (fread(reinterpret_cast<void*>(&v), sizeof(v), 1, f) != 1)
     throw std::runtime_error("ERROR: unexpected end of file or read error while reading uint32 data.");
   return v;
 }
 
-int CommFunc::readint(FILE* f) {
+int comm_func::readint(FILE* f) {
   int v;
   if (fread(reinterpret_cast<void*>(&v), sizeof(v), 1, f) != 1)
     throw std::runtime_error("ERROR: unexpected end of file or read error while reading int data.");
   return v;
 }
 
-double CommFunc::cor(std::vector<double>& y, std::vector<double>& x) {
+double comm_func::cor(std::vector<double>& y, std::vector<double>& x) {
   long N = x.size();
   if (N != y.size() || N < 1) {
     printf("Error: The lengths of x and y do not match.\n");
@@ -254,7 +254,7 @@ double CommFunc::cor(std::vector<double>& y, std::vector<double>& x) {
   return (r);
 }
 
-void CommFunc::update_map_kp(const std::vector<std::string>& id_list, std::map<std::string, int>& id_map,
+void comm_func::update_map_kp(const std::vector<std::string>& id_list, std::map<std::string, int>& id_map,
                              std::vector<int>& keep) {
   int i = 0;
   std::map<std::string, int> id_map_buf(id_map);
@@ -267,7 +267,7 @@ void CommFunc::update_map_kp(const std::vector<std::string>& id_list, std::map<s
   std::stable_sort(keep.begin(), keep.end());
 }
 
-void CommFunc::update_map_rm(const std::vector<std::string>& id_list, std::map<std::string, int>& id_map,
+void comm_func::update_map_rm(const std::vector<std::string>& id_list, std::map<std::string, int>& id_map,
                              std::vector<int>& keep) {
   int i = 0;
   for (i = 0; i < id_list.size(); i++) id_map.erase(id_list[i]);
@@ -278,7 +278,7 @@ void CommFunc::update_map_rm(const std::vector<std::string>& id_list, std::map<s
   std::stable_sort(keep.begin(), keep.end());
 }
 
-void CommFunc::progress(int cur, double& disp, int ttl) {
+void comm_func::progress(int cur, double& disp, int ttl) {
   double desti = 1.0 * cur / (ttl - 1);
   if (desti >= disp) {
     printf("%3.0f%%\r", 100.0 * desti);

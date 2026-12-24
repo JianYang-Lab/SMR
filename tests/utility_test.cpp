@@ -53,18 +53,18 @@ void check_vector(const std::vector<T>& actual, const std::vector<T>& expected, 
 void test_comm_func() {
   std::vector<int> values{1, 1, 2};
   std::vector<int> ranks;
-  CommFunc::getRank_norep(values, ranks);
+  comm_func::getRank_norep(values, ranks);
   check_vector(ranks, std::vector<int>{1, 0, 2}, "getRank_norep duplicate handling");
 
   std::vector<std::uint32_t> left{10, 20, 30};
   std::vector<std::uint32_t> right{30, 10};
   std::vector<int> matches;
-  CommFunc::match(left, right, matches);
+  comm_func::match(left, right, matches);
   check_vector(matches, std::vector<int>{1, -9, 0}, "match present and missing ids");
 
   std::vector<double> x{1.0, 2.0};
   std::vector<double> y{2.0, 4.0};
-  check_close(CommFunc::cor(y, x), 1.0, "cor perfectly correlated pair");
+  check_close(comm_func::cor(y, x), 1.0, "cor perfectly correlated pair");
 
   auto expect_read_error = [](auto reader, const std::string& label) {
     FILE* file = std::tmpfile();
@@ -79,58 +79,58 @@ void test_comm_func() {
     std::fclose(file);
     check(threw, label + " short read");
   };
-  expect_read_error([](FILE* file) { return CommFunc::readfloat(file); }, "readfloat");
-  expect_read_error([](FILE* file) { return CommFunc::readuint32(file); }, "readuint32");
-  expect_read_error([](FILE* file) { return CommFunc::readuint64(file); }, "readuint64");
-  expect_read_error([](FILE* file) { return CommFunc::readint(file); }, "readint");
+  expect_read_error([](FILE* file) { return comm_func::readfloat(file); }, "readfloat");
+  expect_read_error([](FILE* file) { return comm_func::readuint32(file); }, "readuint32");
+  expect_read_error([](FILE* file) { return comm_func::readuint64(file); }, "readuint64");
+  expect_read_error([](FILE* file) { return comm_func::readint(file); }, "readint");
 }
 
 void test_str_func() {
   std::vector<std::string> fields;
-  check(StrFunc::split_string("a\r\nb\x7f\xc3\xbf" "c", fields, ", \t\n") == 3, "split control and high bytes");
+  check(string_utils::split_string("a\r\nb\x7f\xc3\xbf" "c", fields, ", \t\n") == 3, "split control and high bytes");
   check_vector(fields, std::vector<std::string>{"a", "b", "c"}, "split fields");
-  check(StrFunc::split_string("", fields, ", \t\n") == 0, "split empty input");
+  check(string_utils::split_string("", fields, ", \t\n") == 0, "split empty input");
 
-  check(StrFunc::has_suffix("file.gz", ".gz"), "has_suffix positive");
-  check(!StrFunc::has_suffix("file.gz", ".gzx"), "has_suffix short input");
-  check(!StrFunc::has_suffix("file.txt", ".gz"), "has_suffix negative");
+  check(string_utils::has_suffix("file.gz", ".gz"), "has_suffix positive");
+  check(!string_utils::has_suffix("file.gz", ".gzx"), "has_suffix short input");
+  check(!string_utils::has_suffix("file.txt", ".gz"), "has_suffix negative");
 
   std::vector<std::string> strings{"b", "a", "c", "a"};
   std::vector<std::string> string_result;
-  StrFunc::set_intersect(strings, {"a", "c", "d"}, string_result);
+  string_utils::set_intersect(strings, {"a", "c", "d"}, string_result);
   check_vector(string_result, std::vector<std::string>{"a", "c", "a"}, "set_intersect preserves left order");
   std::vector<int> numbers{2, 1, 3, 1};
   std::vector<int> int_result;
-  StrFunc::set_intersect(numbers, {1, 3, 4}, int_result);
+  string_utils::set_intersect(numbers, {1, 3, 4}, int_result);
   check_vector(int_result, std::vector<int>{1, 3, 1}, "set_intersect int");
-  StrFunc::set_complement(std::vector<int>{1}, numbers, int_result);
+  string_utils::set_complement(std::vector<int>{1}, numbers, int_result);
   check_vector(int_result, std::vector<int>{2, 3}, "set_complement int");
 
   std::string text = "a1";
-  StrFunc::to_upper(text);
+  string_utils::to_upper(text);
   check(text == "A1", "to_upper string");
   char raw[] = "a1";
-  StrFunc::to_upper(raw, 2);
+  string_utils::to_upper(raw, 2);
   check(std::string(raw) == "A1", "to_upper buffer");
 }
 
 void test_stat_func() {
-  check(StatFunc::pchisq(-1, 1) == -9, "pchisq negative input");
-  check(StatFunc::qchisq(-1, 1) == -9, "qchisq negative input");
-  check(StatFunc::qchisq(1, 1) == 0, "qchisq upper boundary");
-  check(std::isfinite(StatFunc::qchisq(1e-170, 1)) && StatFunc::qchisq(1e-170, 1) > 0, "qchisq tiny lower tail");
-  check(std::isfinite(StatFunc::qchisq(1e-200, 1)) && StatFunc::qchisq(1e-200, 1) > 0, "qchisq extreme lower tail");
+  check(distributions::pchisq(-1, 1) == -9, "pchisq negative input");
+  check(distributions::qchisq(-1, 1) == -9, "qchisq negative input");
+  check(distributions::qchisq(1, 1) == 0, "qchisq upper boundary");
+  check(std::isfinite(distributions::qchisq(1e-170, 1)) && distributions::qchisq(1e-170, 1) > 0, "qchisq tiny lower tail");
+  check(std::isfinite(distributions::qchisq(1e-200, 1)) && distributions::qchisq(1e-200, 1) > 0, "qchisq extreme lower tail");
 
   Eigen::VectorXd zero_lambda = Eigen::VectorXd::Zero(2);
-  check_close(StatFunc::pchisqsum(0, zero_lambda), 2.0, "pchisqsum zero lambda");
+  check_close(distributions::pchisqsum(0, zero_lambda), 2.0, "pchisqsum zero lambda");
   Eigen::VectorXd one_lambda = Eigen::VectorXd::Ones(1);
-  check_close(StatFunc::Brents_Kp_min_x(one_lambda, 10, -1, 1, 1e-8), 1, "Brent no sign change");
+  check_close(distributions::Brents_Kp_min_x(one_lambda, 10, -1, 1, 1e-8), 1, "Brent no sign change");
 
   double gamser = 0;
   double gln = 0;
   bool threw = false;
   try {
-    StatFunc::gser(gamser, 1e9, 1e9, gln);
+    distributions::gser(gamser, 1e9, 1e9, gln);
   } catch (const std::runtime_error&) {
     threw = true;
   }
@@ -138,7 +138,7 @@ void test_stat_func() {
 
   threw = false;
   try {
-    StatFunc::gser(gamser, 1, -1, gln);
+    distributions::gser(gamser, 1, -1, gln);
   } catch (const std::runtime_error&) {
     threw = true;
   }
@@ -147,7 +147,7 @@ void test_stat_func() {
   threw = false;
   double gammcf = 0;
   try {
-    StatFunc::gcf(gammcf, 1e9, 1e9, gln);
+    distributions::gcf(gammcf, 1e9, 1e9, gln);
   } catch (const std::runtime_error&) {
     threw = true;
   }
@@ -260,7 +260,7 @@ void test_mmap_fstat_failure() {
 #endif
 
 void test_binfo_is_x() {
-  SMRDATA::bInfo bdata{};
+  smr::bInfo bdata{};
   bdata._autosome_num = 22;
   check(!bdata.is_x(0), "is_x zero false");
   check(!bdata.is_x(1), "is_x chr1 false");

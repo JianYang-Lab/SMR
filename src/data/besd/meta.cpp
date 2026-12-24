@@ -20,11 +20,11 @@
 #include "linalg/DenseSolvers.h"
 #include "linalg/ExecutionContext.hpp"
 
-using namespace CommFunc;
-using namespace StatFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace distributions;
+using namespace string_utils;
 
-namespace SMRDATA {
+namespace smr {
 
 void inverse_V(MatrixXd& Vi, bool& determinant_zero) {
   const gcta_linalg::ExecutionContext context{thread_num};
@@ -831,4 +831,4 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
 }
 
 
-}  // namespace SMRDATA
+}  // namespace smr

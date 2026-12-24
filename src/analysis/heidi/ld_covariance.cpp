@@ -26,13 +26,13 @@
 #include "linalg/ExecutionContext.hpp"
 #include "linalg/Syrk.h"
 
-using namespace CommFunc;
-using namespace StatFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace distributions;
+using namespace string_utils;
 
 extern int MAX_NUM_LD;
 
-namespace SMRDATA {
+namespace smr {
 
 void make_XMat(bInfo* bdata, std::vector<std::uint32_t>& snpids, MatrixXd& X, bool minus_2p) {
   // Eigen is column-major by default. here row of X is individual, column of X is SNP.
@@ -161,4 +161,4 @@ void cor_calc(MatrixXd& LD, MatrixXd& X) {
   LD.array().rowwise() *= scale.transpose().array();
 }
 
-}  // namespace SMRDATA
+}  // namespace smr

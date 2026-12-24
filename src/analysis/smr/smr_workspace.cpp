@@ -26,13 +26,13 @@
 #include "linalg/ExecutionContext.hpp"
 #include "linalg/Syrk.h"
 
-using namespace CommFunc;
-using namespace StatFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace distributions;
+using namespace string_utils;
 
 extern int MAX_NUM_LD;
 
-namespace SMRDATA {
+namespace smr {
 
 void init_smr_wk(SMRWK* smrwk) {
   smrwk->bxz.clear(), smrwk->sexz.clear(), smrwk->curId.clear(), smrwk->rs.clear(), smrwk->snpchrom.clear(),
@@ -655,4 +655,4 @@ int max_zsmr_id(SMRWK* smrwk, double p_smr) {
   return (id);
 }
 
-}  // namespace SMRDATA
+}  // namespace smr

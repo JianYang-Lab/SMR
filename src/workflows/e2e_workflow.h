@@ -1,6 +1,6 @@
 #pragma once
 
-namespace SMRDATA {
+namespace smr {
 
 void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlFileName2, double maf, char* indilstName,
              char* snplstName, char* problstName, char* oproblstName, char* eproblstName, bool bFlag, double p_hetero,
@@ -12,4 +12,4 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
              double ld_top_multi, char* targetsnpproblstName, char* snpproblstName, double afthresh,
              double percenthresh);
 
-}  // namespace SMRDATA
+}  // namespace smr

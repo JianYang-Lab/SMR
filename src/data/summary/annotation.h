@@ -5,7 +5,7 @@
 
 #include "SMR_data.hpp"
 
-namespace SMRDATA {
+namespace smr {
 
 void rm_unmatched_snp(gwasData* gdata, eqtlInfo* esdata);
 void rm_unmatched_snp(eqtlInfo* etrait, eqtlInfo* esdata);
@@ -17,4 +17,4 @@ void sbat_read_snpset(bInfo* bdata, char* snpset_file, std::vector<std::string>&
                       std::vector<int>& gene_bp1, std::vector<int>& gene_bp2,
                       std::vector<std::vector<std::string>>& snpset);
 
-}  // namespace SMRDATA
+}  // namespace smr

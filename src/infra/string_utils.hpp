@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace StrFunc {
+namespace string_utils {
 
 int split_string(const std::string& str, std::vector<std::string>& out_vec, const std::string& separators = " ,\t;\n");
 void to_upper(char* str, int len);
@@ -33,4 +33,4 @@ void set_intersect(const std::vector<std::string>& VecA, const std::vector<std::
 void set_intersect(const std::vector<int>& VecA, const std::vector<int>& VecB, std::vector<int>& VecC);
 void set_complement(const std::vector<int>& toRm, const std::vector<int>& source, std::vector<int>& VecC);
 
-}  // namespace StrFunc
+}  // namespace string_utils

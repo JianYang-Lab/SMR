@@ -5,7 +5,7 @@
 
 #include "SMR_data.hpp"
 
-namespace SMRDATA {
+namespace smr {
 
 void get_square_idxes(std::vector<int>& sn_ids, VectorXd& zsxz, double threshold);
 void get_square_ldpruning_idxes(std::vector<int>& sn_ids, VectorXd& zsxz, double threshold, VectorXd& ld_v, long maxid,
@@ -32,4 +32,4 @@ void extract_smrwk(SMRWK* smrwk, std::vector<int>& sn_ids, SMRWK* smrwk2);
 void rm_cor_sbat(const MatrixXd& R, double R_cutoff, int m, std::vector<int>& rm_ID1);
 void update_smrwk_x(SMRWK* smrwk, std::vector<int>& sn_ids, MatrixXd& X);
 
-}  // namespace SMRDATA
+}  // namespace smr

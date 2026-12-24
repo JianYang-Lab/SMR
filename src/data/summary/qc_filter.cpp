@@ -23,11 +23,11 @@
 #include "infra/string_utils.hpp"
 #include "error_codes.hpp"
 
-using namespace CommFunc;
-using namespace StatFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace distributions;
+using namespace string_utils;
 
-namespace SMRDATA {
+namespace smr {
 
 bool is_na(const std::string& val);
 
@@ -84,7 +84,7 @@ void extract_targets(eqtlInfo* eqtlinfo, const std::string& snpprblistfile,
   std::vector<std::string> common_probes;
   set_intersect(prblist, raw_problist, common_probes);
   eqtlinfo->_include.clear();
-  StrFunc::match_only(common_probes, eqtlinfo->_epi_prbID, eqtlinfo->_include);
+  string_utils::match_only(common_probes, eqtlinfo->_epi_prbID, eqtlinfo->_include);
   std::stable_sort(eqtlinfo->_include.begin(), eqtlinfo->_include.end());
   std::cout << eqtlinfo->_include.size() << " probes are extracted from [" + snpprblistfile + "]." << std::endl;
 }
@@ -121,11 +121,11 @@ void extract_eqtl_snp(eqtlInfo* eqtlinfo, const std::string& snplstName) {
   read_msglist(snplstName, snplist, msg);
   if (eqtlinfo->_esi_include.size() == eqtlinfo->_snpNum) {
     eqtlinfo->_esi_include.clear();
-    StrFunc::match_only(snplist, eqtlinfo->_esi_rs, eqtlinfo->_esi_include);
+    string_utils::match_only(snplist, eqtlinfo->_esi_rs, eqtlinfo->_esi_include);
     std::stable_sort(eqtlinfo->_esi_include.begin(), eqtlinfo->_esi_include.end());
   } else {
     std::vector<int> icld_step1;
-    StrFunc::match_only(snplist, eqtlinfo->_esi_rs, icld_step1);
+    string_utils::match_only(snplist, eqtlinfo->_esi_rs, icld_step1);
 
     std::vector<int> common_probes;
     set_intersect(icld_step1, eqtlinfo->_esi_include, common_probes);
@@ -282,7 +282,7 @@ void exclude_eqtl_snp(eqtlInfo* eqtlinfo, const std::string& snplstName) {
   }
 
   eqtlinfo->_esi_include.clear();
-  StrFunc::set_complement(snplist, mapstr, tmp, eqtlinfo->_esi_include);  // sorted
+  string_utils::set_complement(snplist, mapstr, tmp, eqtlinfo->_esi_include);  // sorted
   std::stable_sort(eqtlinfo->_esi_include.begin(), eqtlinfo->_esi_include.end());
   std::cout << pre_num - eqtlinfo->_esi_include.size() << " SNPs are excluded from [" + snplstName + "] and there are "
             << eqtlinfo->_esi_include.size() << " SNPs remaining." << std::endl;
@@ -352,7 +352,7 @@ void extract_prob(eqtlInfo* eqtlinfo, const std::string& problstName) {
   std::vector<std::string> common_probes;
   set_intersect(problist, raw_problist, common_probes);
   eqtlinfo->_include.clear();
-  StrFunc::match_only(common_probes, eqtlinfo->_epi_prbID, eqtlinfo->_include);
+  string_utils::match_only(common_probes, eqtlinfo->_epi_prbID, eqtlinfo->_include);
   std::stable_sort(eqtlinfo->_include.begin(), eqtlinfo->_include.end());
   std::cout << eqtlinfo->_include.size() << " probes are extracted from [" + problstName + "]." << std::endl;
 }
@@ -527,7 +527,7 @@ void exclude_prob(eqtlInfo* eqtlinfo, const std::string& problstName) {
   }
 
   eqtlinfo->_include.clear();
-  StrFunc::set_complement(problist, mappro, tmp, eqtlinfo->_include);
+  string_utils::set_complement(problist, mappro, tmp, eqtlinfo->_include);
 
   std::cout << pre_num - eqtlinfo->_include.size() << " probes are excluded from [" + problstName + "]and there are "
             << eqtlinfo->_include.size() << " probes remaining." << std::endl;
@@ -572,19 +572,19 @@ void allele_check(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata) {
   if (bdata->_include.size() < bdata->_snp_num || esdata->_esi_include.size() < esdata->_snpNum) {
     for (int i = 0; i < bdata->_include.size(); i++) bsnp.push_back(bdata->_snp_name[bdata->_include[i]]);
     for (int i = 0; i < esdata->_esi_include.size(); i++) essnp.push_back(esdata->_esi_rs[esdata->_esi_include[i]]);
-    StrFunc::match_only(bsnp, gdata->snpName, edId);
+    string_utils::match_only(bsnp, gdata->snpName, edId);
     if (edId.empty()) throw std::runtime_error("Error: no SNPs in common between reference data and GWAS data.");
     for (int i : edId) common_snps.push_back(gdata->snpName[i]);
-    StrFunc::match_only(common_snps, essnp, edId);
+    string_utils::match_only(common_snps, essnp, edId);
     if (edId.empty()) throw std::runtime_error("Error: no SNPs in common.");
     for (int& i : edId) i = esdata->_esi_include[i];
     for (int i : edId) slctSNPs.push_back(esdata->_esi_rs[i]);
   } else {
-    StrFunc::match_only(bdata->_snp_name, gdata->snpName, edId);
+    string_utils::match_only(bdata->_snp_name, gdata->snpName, edId);
     if (edId.empty()) throw std::runtime_error("Error: no SNPs in common  between reference data and GWAS data.");
     for (int i : edId) common_snps.push_back(gdata->snpName[i]);
     edId.clear();
-    StrFunc::match_only(common_snps, esdata->_esi_rs, edId);
+    string_utils::match_only(common_snps, esdata->_esi_rs, edId);
     if (edId.empty()) throw std::runtime_error("Error: no SNPs in common.");
     for (int i : edId) slctSNPs.push_back(esdata->_esi_rs[i]);
   }
@@ -592,8 +592,8 @@ void allele_check(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata) {
   // slctSNPs is in the order as bdata. so bdId is in increase order. edId and gdId may not.
 
   // alleles check
-  StrFunc::match(slctSNPs, bdata->_snp_name, bdId);
-  StrFunc::match(slctSNPs, gdata->snpName, gdId);
+  string_utils::match(slctSNPs, bdata->_snp_name, bdId);
+  string_utils::match(slctSNPs, gdata->snpName, gdId);
   common_snps.clear();
   bdata->_include.clear();
   gdata->_include.clear();
@@ -818,17 +818,17 @@ void allele_check(gwasData* gdata, eqtlInfo* esdata) {
   std::vector<std::string> essnp;
   if (esdata->_esi_include.size() < esdata->_snpNum) {
     for (int i = 0; i < esdata->_esi_include.size(); i++) essnp.push_back(esdata->_esi_rs[esdata->_esi_include[i]]);
-    StrFunc::match_only(essnp, gdata->snpName, gdId);
+    string_utils::match_only(essnp, gdata->snpName, gdId);
     if (gdId.empty()) throw std::runtime_error("Error: no SNPs in common.");
     for (int i : gdId) slctSNPs.push_back(gdata->snpName[i]);
   } else {
-    StrFunc::match_only(esdata->_esi_rs, gdata->snpName, gdId);
+    string_utils::match_only(esdata->_esi_rs, gdata->snpName, gdId);
     if (gdId.empty()) throw std::runtime_error("Error: no SNPs in common.");
     for (int i : gdId) slctSNPs.push_back(gdata->snpName[i]);
   }
 
   // alleles check
-  StrFunc::match(slctSNPs, esdata->_esi_rs, edId);
+  string_utils::match(slctSNPs, esdata->_esi_rs, edId);
   cmmnSNPs.clear();
   gdata->_include.clear();
   esdata->_esi_include.clear();
@@ -875,19 +875,19 @@ void allele_check(eqtlInfo* etrait, eqtlInfo* esdata) {
   if (esdata->_esi_include.size() < esdata->_snpNum || etrait->_esi_include.size() < etrait->_snpNum) {
     for (int i = 0; i < esdata->_esi_include.size(); i++) essnp.push_back(esdata->_esi_rs[esdata->_esi_include[i]]);
     for (int i = 0; i < etrait->_esi_include.size(); i++) etsnp.push_back(etrait->_esi_rs[etrait->_esi_include[i]]);
-    StrFunc::match_only(essnp, etsnp, gdId);
+    string_utils::match_only(essnp, etsnp, gdId);
     if (gdId.empty()) throw std::runtime_error("Error: no SNPs in common.");
     for (int i : gdId) slctSNPs.push_back(etsnp[i]);
   } else {
-    StrFunc::match_only(esdata->_esi_rs, etrait->_esi_rs, gdId);
+    string_utils::match_only(esdata->_esi_rs, etrait->_esi_rs, gdId);
     if (gdId.empty()) throw std::runtime_error("Error: no SNPs in common.");
     for (int i : gdId) slctSNPs.push_back(etrait->_esi_rs[i]);
   }
 
   // alleles check
-  StrFunc::match(slctSNPs, esdata->_esi_rs, edId);
+  string_utils::match(slctSNPs, esdata->_esi_rs, edId);
   gdId.clear();
-  StrFunc::match(slctSNPs, etrait->_esi_rs, gdId);
+  string_utils::match(slctSNPs, etrait->_esi_rs, gdId);
   cmmnSNPs.clear();
   etrait->_esi_include.clear();
   esdata->_esi_include.clear();
@@ -1583,4 +1583,4 @@ void epi_man(eqtlInfo* eqtlinfo, char* problstName, char* genelistName, int chr,
 }
 
 
-}  // namespace SMRDATA
+}  // namespace smr

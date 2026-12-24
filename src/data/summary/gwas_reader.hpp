@@ -2,9 +2,9 @@
 
 #pragma once
 
-namespace SMRDATA {
+namespace smr {
 
 struct gwasData;
 void read_gwas_data(gwasData* gdata, char* gwasFileName, bool enableGwasComments);
 
-}  // namespace SMRDATA
+}  // namespace smr

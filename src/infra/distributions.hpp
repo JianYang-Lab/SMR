@@ -17,7 +17,7 @@
 
 using namespace Eigen;
 
-namespace StatFunc {
+namespace distributions {
 ////////// P-value Calculatiion Functions Start ////////////////
 double gammln(double xx);
 
@@ -49,6 +49,6 @@ double Kp(double zeta, VectorXd& lambda);
 double Kpp(double zeta, VectorXd& lambda);
 double Kp_min_x(double zeta, VectorXd& lambda, double x);
 double Brents_Kp_min_x(VectorXd& lambda, double x, double lowerLimit, double upperLimit, double errorTol);
-}  // namespace StatFunc
+}  // namespace distributions
 
 #endif

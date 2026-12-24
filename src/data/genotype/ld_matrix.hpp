@@ -20,7 +20,7 @@
 
 using namespace Eigen;
 
-namespace SMRDATA {
+namespace smr {
 struct bInfo;
 
 // LD panel data (.bld + .esi) in Struct-of-Arrays layout.
@@ -73,4 +73,4 @@ void extract_ld_esi_snps(ldInfo* ldinfo, std::string fromsnprs, std::string tosn
 void extract_ld_esi_snps(ldInfo* ldinfo, int chr, int fromsnpkb, int tosnpkb);
 void exclude_ld_esi_snp(ldInfo* ldinfo, std::string snplstName);
 void exclude_ld_esi_snps(ldInfo* ldinfo, std::string snprs2exclde);
-}  // namespace SMRDATA
+}  // namespace smr

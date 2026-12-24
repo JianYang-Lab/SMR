@@ -22,7 +22,7 @@ extern "C" {
 
 ////////// P-value Calculatiion Functions Start ////////////////
 
-double StatFunc::gammln(double xx) {
+double distributions::gammln(double xx) {
   int j;
   double x, y, tmp, ser;
   static const double cof[6] = {76.18009172947146,  -86.50532032941677,    24.01409824083091,
@@ -36,9 +36,9 @@ double StatFunc::gammln(double xx) {
   return -tmp + log(2.5066282746310005 * ser / x);
 }
 
-double StatFunc::chi_prob(double df, double chi_sqr_val) { return 1 - StatFunc::gammp(df * 0.5, chi_sqr_val * 0.5); }
+double distributions::chi_prob(double df, double chi_sqr_val) { return 1 - distributions::gammp(df * 0.5, chi_sqr_val * 0.5); }
 
-double StatFunc::gammp(const double a, const double x) {
+double distributions::gammp(const double a, const double x) {
   double gamser, gammcf, gln;
 
   if (x < 0.0 || a <= 0.0) throw std::runtime_error("Invalid arguments in routine gammp");
@@ -52,7 +52,7 @@ double StatFunc::gammp(const double a, const double x) {
   }
 }
 
-void StatFunc::gser(double& gamser, const double a, const double x, double& gln) {
+void distributions::gser(double& gamser, const double a, const double x, double& gln) {
   const int ITMAX = 500;
   const double Eps = 1.0e-08;
   int n;
@@ -70,7 +70,7 @@ void StatFunc::gser(double& gamser, const double a, const double x, double& gln)
       ++ap;
       del *= x / ap;
       sum += del;
-      if (CommFunc::Abs(del) < CommFunc::Abs(sum) * Eps) {
+      if (comm_func::Abs(del) < comm_func::Abs(sum) * Eps) {
         gamser = sum * exp(-x + a * log(x) - gln);
         return;
       }
@@ -80,7 +80,7 @@ void StatFunc::gser(double& gamser, const double a, const double x, double& gln)
   }
 }
 
-void StatFunc::gcf(double& gammcf, const double a, const double x, double& gln) {
+void distributions::gcf(double& gammcf, const double a, const double x, double& gln) {
   const int ITMAX = 100;
   const double EPS = std::numeric_limits<double>::epsilon();
   const double FPMIN = (std::numeric_limits<double>::min)() / EPS;
@@ -96,13 +96,13 @@ void StatFunc::gcf(double& gammcf, const double a, const double x, double& gln) 
     an = -i * (i - a);
     b += 2.0;
     d = an * d + b;
-    if (CommFunc::Abs(d) < FPMIN) d = FPMIN;
+    if (comm_func::Abs(d) < FPMIN) d = FPMIN;
     c = b + an / c;
-    if (CommFunc::Abs(c) < FPMIN) c = FPMIN;
+    if (comm_func::Abs(c) < FPMIN) c = FPMIN;
     d = 1.0 / d;
     del = d * c;
     h *= del;
-    if (CommFunc::Abs(del - 1.0) <= EPS) break;
+    if (comm_func::Abs(del - 1.0) <= EPS) break;
   }
   if (i > ITMAX) throw std::runtime_error("a too large, ITMAX too small in gcf");
   gammcf = exp(-x + a * log(x) - gln) * h;
@@ -110,13 +110,13 @@ void StatFunc::gcf(double& gammcf, const double a, const double x, double& gln) 
 ////////// P-value Calculatiion Functions End ////////////////
 
 // not good, do not use
-double StatFunc::chi_val(double df, double prob) {
+double distributions::chi_val(double df, double prob) {
   double walk = 100.0;
   double chi_val = walk;
   double way = 0.0, preway = 0.0;
   double prob_buf = chi_prob(df, chi_val);
 
-  if (CommFunc::Abs(prob_buf - prob) < 1.0e-08) return chi_val;
+  if (comm_func::Abs(prob_buf - prob) < 1.0e-08) return chi_val;
 
   if (prob_buf > prob) {
     preway = way = 1.0;
@@ -132,7 +132,7 @@ double StatFunc::chi_val(double df, double prob) {
     if (prob_buf > prob) way = 1.0;
     else way = -1.0;
 
-    if (CommFunc::Abs(preway - way) > 1.0e-08) walk *= 0.5;
+    if (comm_func::Abs(preway - way) > 1.0e-08) walk *= 0.5;
     chi_val += walk * way;
     preway = way;
 
@@ -143,7 +143,7 @@ double StatFunc::chi_val(double df, double prob) {
 }
 
 // Default: upper-tail
-double StatFunc::pnorm(double x) {
+double distributions::pnorm(double x) {
   double z = 0.0;
   if (x > 0) z = -1.0 * x;
   else z = x;
@@ -155,7 +155,7 @@ double StatFunc::pnorm(double x) {
   return x >= 0 ? p0 : 1.0 - p0;
 }
 
-double StatFunc::pchisq(double x, double df) {
+double distributions::pchisq(double x, double df) {
   if (x < 0) return -9;
 
   double p, q;
@@ -174,7 +174,7 @@ double StatFunc::pchisq(double x, double df) {
 }
 
 // q is not good to be less than 1e-161
-double StatFunc::qchisq(double q, double df) {
+double distributions::qchisq(double q, double df) {
   if (q < 0) return -9;
   else if (q >= 1) return 0;
 
@@ -215,13 +215,13 @@ double StatFunc::qchisq(double q, double df) {
 // #################
 //  functions to calculate pchisqsum
 
-double StatFunc::pchisqsum(double x, VectorXd lambda) {
+double distributions::pchisqsum(double x, VectorXd lambda) {
   double pval = psadd(x, lambda);
   if (pval > 1.0) pval = psatt(x, lambda);
   return pval;
 }
 
-double StatFunc::psadd(double x, VectorXd lambda) {
+double distributions::psadd(double x, VectorXd lambda) {
   double d = lambda.maxCoeff();
   if (d <= 0.0) return 2.0;
   lambda = lambda.array() / d;
@@ -246,9 +246,9 @@ double StatFunc::psadd(double x, VectorXd lambda) {
   else return pnorm(w + log(v / w) / w);
 }
 
-double StatFunc::psatt(double x, VectorXd lambda) {
+double distributions::psatt(double x, VectorXd lambda) {
   double sum = lambda.sum();
-  if (CommFunc::FloatEqual(sum, 0.0)) return 2.0;
+  if (comm_func::FloatEqual(sum, 0.0)) return 2.0;
 
   double sq_sum = lambda.dot(lambda);
   double sum_sq = sum * sum;
@@ -258,19 +258,19 @@ double StatFunc::psatt(double x, VectorXd lambda) {
   return pchisq(x / a, b);
 }
 
-double StatFunc::K(double zeta, VectorXd& lambda) { return -0.5 * (1.0 - 2.0 * zeta * lambda.array()).log().sum(); }
+double distributions::K(double zeta, VectorXd& lambda) { return -0.5 * (1.0 - 2.0 * zeta * lambda.array()).log().sum(); }
 
-double StatFunc::Kp(double zeta, VectorXd& lambda) {
+double distributions::Kp(double zeta, VectorXd& lambda) {
   return (lambda.array() / (1.0 - 2.0 * zeta * lambda.array())).sum();
 }
 
-double StatFunc::Kpp(double zeta, VectorXd& lambda) {
+double distributions::Kpp(double zeta, VectorXd& lambda) {
   return 2.0 * (lambda.array().square() / (1.0 - 2.0 * zeta * lambda.array()).array().square()).sum();
 }
 
-double StatFunc::Kp_min_x(double zeta, VectorXd& lambda, double x) { return Kp(zeta, lambda) - x; }
+double distributions::Kp_min_x(double zeta, VectorXd& lambda, double x) { return Kp(zeta, lambda) - x; }
 
-double StatFunc::Brents_Kp_min_x(VectorXd& lambda, double x, double lowerLimit, double upperLimit, double errorTol) {
+double distributions::Brents_Kp_min_x(VectorXd& lambda, double x, double lowerLimit, double upperLimit, double errorTol) {
   double a = lowerLimit;
   double b = upperLimit;
   double c = 0;

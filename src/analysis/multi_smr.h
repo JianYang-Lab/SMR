@@ -5,7 +5,7 @@
 #include "SMR_data.hpp"
 #include "infra/mmap_read.hpp"
 
-namespace SMRDATA {
+namespace smr {
 void smr_multipleSNP(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName,
                      double maf, char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero,
                      double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
@@ -40,4 +40,4 @@ void smr_multipleSNP_for_each_chr(
 void init_smr_wk(SMRWK* smrwk);
 long fill_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, const char* refSNP, int cis_itvl,
                  bool heidioffFlag);
-}  // namespace SMRDATA
+}  // namespace smr

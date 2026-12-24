@@ -27,13 +27,13 @@
 #include "linalg/Syrk.h"
 #include "analysis/heidi/ld_covariance.hpp"
 
-using namespace CommFunc;
-using namespace StatFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace distributions;
+using namespace string_utils;
 
 extern int MAX_NUM_LD;
 
-namespace SMRDATA {
+namespace smr {
 
 void get_square_idxes(std::vector<int>& sn_ids, VectorXd& zsxz, double threshold) {
   for (int i = 0; i < zsxz.size(); i++) {
@@ -830,4 +830,4 @@ double heidi_test_new(ldInfo* ldinfo, FILE* ldfptr, SMRWK* smrwk, double ldr2_to
   return pdev;
 }
 
-}  // namespace SMRDATA
+}  // namespace smr

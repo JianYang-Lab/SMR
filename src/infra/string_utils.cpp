@@ -15,7 +15,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-int StrFunc::split_string(const std::string& str, std::vector<std::string>& out_vec, const std::string& separators) {
+int string_utils::split_string(const std::string& str, std::vector<std::string>& out_vec, const std::string& separators) {
   if (str.empty()) return 0;
   out_vec.clear();
   out_vec.reserve(str.size() / 4);  // heuristic, reduce reallocation
@@ -48,7 +48,7 @@ int StrFunc::split_string(const std::string& str, std::vector<std::string>& out_
   return static_cast<int>(out_vec.size());
 }
 
-void StrFunc::to_upper(char* str, int len) {
+void string_utils::to_upper(char* str, int len) {
   int i = 0;
   for (i = 0; i < len; i++) {
     if (str[i] >= 'a' && str[i] <= 'z') str[i] += 'A' - 'a';
@@ -56,9 +56,9 @@ void StrFunc::to_upper(char* str, int len) {
 }
 
 // Uppercase ASCII, avoid `std::to_upper` locale table lookup.
-void StrFunc::to_upper(std::string& str) { to_upper(str.data(), static_cast<int>(str.size())); }
+void string_utils::to_upper(std::string& str) { to_upper(str.data(), static_cast<int>(str.size())); }
 
-void StrFunc::match(const std::vector<std::string>& VecA, const std::vector<std::string>& VecB,
+void string_utils::match(const std::vector<std::string>& VecA, const std::vector<std::string>& VecB,
                     std::vector<int>& VecC) {
   std::unordered_map<std::string_view, int> id_map;
   id_map.reserve(VecB.size());
@@ -73,7 +73,7 @@ void StrFunc::match(const std::vector<std::string>& VecA, const std::vector<std:
 }
 
 /// Get intersection of `VecA` and `VecB`. `VecC` store the index of intersection in `VecB`.
-void StrFunc::match_only(const std::vector<std::string>& VecA, const std::vector<std::string>& VecB,
+void string_utils::match_only(const std::vector<std::string>& VecA, const std::vector<std::string>& VecB,
                          std::vector<int>& VecC) {
   std::unordered_map<std::string_view, int> id_map;
   id_map.reserve(VecB.size());
@@ -86,7 +86,7 @@ void StrFunc::match_only(const std::vector<std::string>& VecA, const std::vector
   }
 }
 
-void StrFunc::set_complement(const std::vector<std::string>& VecA, const std::vector<std::string>& VecB,
+void string_utils::set_complement(const std::vector<std::string>& VecA, const std::vector<std::string>& VecB,
                              const std::vector<int>& tmp, std::vector<int>& VecC) {
   std::unordered_set<std::string_view> to_remove(VecA.begin(), VecA.end());
 
@@ -98,11 +98,11 @@ void StrFunc::set_complement(const std::vector<std::string>& VecA, const std::ve
 
 // form head
 
-bool StrFunc::has_suffix(const std::string& str, const std::string& suffix) {
+bool string_utils::has_suffix(const std::string& str, const std::string& suffix) {
   return str.size() >= suffix.size() && str.compare(str.size() - suffix.size(), suffix.size(), suffix) == 0;
 }
 
-void StrFunc::set_intersect(const std::vector<std::string>& VecA, const std::vector<std::string>& VecB,
+void string_utils::set_intersect(const std::vector<std::string>& VecA, const std::vector<std::string>& VecB,
                             std::vector<std::string>& VecC) {
   std::unordered_set<std::string_view> id_set(VecB.begin(), VecB.end());
   VecC.clear();
@@ -111,7 +111,7 @@ void StrFunc::set_intersect(const std::vector<std::string>& VecA, const std::vec
     if (id_set.find(value) != id_set.end()) VecC.push_back(value);
 }
 
-void StrFunc::set_intersect(const std::vector<int>& VecA, const std::vector<int>& VecB, std::vector<int>& VecC) {
+void string_utils::set_intersect(const std::vector<int>& VecA, const std::vector<int>& VecB, std::vector<int>& VecC) {
   std::unordered_set<int> id_set(VecB.begin(), VecB.end());
   VecC.clear();
   VecC.reserve(std::min(VecA.size(), VecB.size()));
@@ -119,7 +119,7 @@ void StrFunc::set_intersect(const std::vector<int>& VecA, const std::vector<int>
     if (id_set.find(value) != id_set.end()) VecC.push_back(value);
 }
 
-void StrFunc::set_complement(const std::vector<int>& toRm, const std::vector<int>& source, std::vector<int>& VecC) {
+void string_utils::set_complement(const std::vector<int>& toRm, const std::vector<int>& source, std::vector<int>& VecC) {
   std::unordered_set<int> to_remove(toRm.begin(), toRm.end());
 
   VecC.clear();

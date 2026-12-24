@@ -24,11 +24,11 @@
 #include "infra/string_utils.hpp"
 #include "error_codes.hpp"
 
-using namespace CommFunc;
-using namespace StatFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace distributions;
+using namespace string_utils;
 
-namespace SMRDATA {
+namespace smr {
 
 bool is_na(const std::string& val) { return val == "NA" || val == "na"; }
 
@@ -1384,4 +1384,4 @@ void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
 }
 
 
-}  // namespace SMRDATA
+}  // namespace smr

@@ -28,13 +28,13 @@
 #include "analysis/heidi/heidi_test.hpp"
 #include "analysis/smr/smr_workspace.hpp"
 
-using namespace CommFunc;
-using namespace StatFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace distributions;
+using namespace string_utils;
 
 extern int MAX_NUM_LD;
 
-namespace SMRDATA {
+namespace smr {
 
 void progress_print(float progress);
 
@@ -528,7 +528,7 @@ void smr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, ldInfo* ldi
     fclose(smr);
   }
 }
-void smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName, double maf,
+void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName, double maf,
          char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero, double ld_top,
          int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde, char* problst2exclde, double p_smr,
          char* refSNP, bool heidioffFlag, double heidiskipthresh, int cis_itvl, char* genelistName, int chr, int prbchr,
@@ -1154,4 +1154,4 @@ void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, ch
                               ld_min, opt_hetero);
 }
 
-}  // namespace SMRDATA
+}  // namespace smr

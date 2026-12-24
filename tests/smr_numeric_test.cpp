@@ -19,7 +19,7 @@ bool forcefrqck = false;
 FILE* techeQTLfile = nullptr;
 char* outFileName = nullptr;
 
-namespace SMRDATA {
+namespace smr {
 bool freq_ck_fail(double bfrq, double gfrq, double efrq, double freqthresh);
 void allele_check(eqtlInfo* etrait, eqtlInfo* esdata);
 long fill_trans_smr_wk(bInfo* bdata, gwasData* gdata, eqtlInfo* esdata, SMRWK* smrwk, std::vector<int>& topTransRowid,
@@ -136,7 +136,7 @@ struct SmrExpected {
   std::string allele2;
 };
 
-bool check_smr_wk(const std::string& name, const SMRDATA::SMRWK& wk, const std::vector<SmrExpected>& expected) {
+bool check_smr_wk(const std::string& name, const smr::SMRWK& wk, const std::vector<SmrExpected>& expected) {
   bool ok = true;
   std::vector<std::uint32_t> cur_id;
   std::vector<double> bxz, sexz, zxz, byz, seyz, pyz, freq;
@@ -173,7 +173,7 @@ bool check_smr_wk(const std::string& name, const SMRDATA::SMRWK& wk, const std::
   return ok;
 }
 
-void set_eqtl_snp_geometry(SMRDATA::eqtlInfo& esdata) {
+void set_eqtl_snp_geometry(smr::eqtlInfo& esdata) {
   esdata._snpNum = 8;
   esdata._probNum = 1;
   esdata._esi_chr = {1, 1, 1, 1, 1, 1, 2, 2};
@@ -193,8 +193,8 @@ void set_eqtl_snp_geometry(SMRDATA::eqtlInfo& esdata) {
   esdata._include = {0};
 }
 
-SMRDATA::eqtlInfo make_dense_fill_eqtl() {
-  SMRDATA::eqtlInfo esdata;
+smr::eqtlInfo make_dense_fill_eqtl() {
+  smr::eqtlInfo esdata;
   set_eqtl_snp_geometry(esdata);
   esdata._bxz = {{0.5, 0.25, 1.0, 0.75, 1.25, 0.125, 0.5, 0.5}};
   esdata._sexz = {{0.25, 0.125, -9.0, 0.25, 0.125, 0.0625, 0.125, 0.125}};
@@ -202,8 +202,8 @@ SMRDATA::eqtlInfo make_dense_fill_eqtl() {
   return esdata;
 }
 
-SMRDATA::eqtlInfo make_sparse_fill_eqtl() {
-  SMRDATA::eqtlInfo esdata;
+smr::eqtlInfo make_sparse_fill_eqtl() {
+  smr::eqtlInfo esdata;
   set_eqtl_snp_geometry(esdata);
   esdata._rowid = {4, 2, 1, 5, 3, 0, 7, 6};
   esdata._cols = {0, 8};
@@ -213,8 +213,8 @@ SMRDATA::eqtlInfo make_sparse_fill_eqtl() {
   return esdata;
 }
 
-SMRDATA::gwasData make_fill_gwas() {
-  SMRDATA::gwasData gdata;
+smr::gwasData make_fill_gwas() {
+  smr::gwasData gdata;
   gdata.snpNum = 8;
   gdata.snpName = {"rs0", "rs1", "rs2", "rs3", "rs4", "rs5", "rs6", "rs7"};
   gdata.snpBp = {1000, 1200, 1300, 1500, 1800, 2100, 1300, 1500};
@@ -229,8 +229,8 @@ SMRDATA::gwasData make_fill_gwas() {
   return gdata;
 }
 
-SMRDATA::bInfo make_fill_binfo() {
-  SMRDATA::bInfo bdata;
+smr::bInfo make_fill_binfo() {
+  smr::bInfo bdata;
   bdata._snp_num = 8;
   bdata._snp_name = {"rs0", "rs1", "rs2", "rs3", "rs4", "rs5", "rs6", "rs7"};
   for (int i = 0; i < 8; ++i) bdata._snp_name_map.emplace(bdata._snp_name[i], i);
@@ -243,8 +243,8 @@ SMRDATA::bInfo make_fill_binfo() {
   return bdata;
 }
 
-SMRDATA::ldInfo make_fill_ldinfo() {
-  SMRDATA::ldInfo ldinfo;
+smr::ldInfo make_fill_ldinfo() {
+  smr::ldInfo ldinfo;
   ldinfo._snpNum = 8;
   ldinfo._esi_include = {2, 5, 0, 7, 1, 4, 6, 3};
   ldinfo._esi_freq = {0.9375, 0.8125, 0.6875, 0.5625, 0.4375, 0.3125, 0.1875, 0.0625};
@@ -275,8 +275,8 @@ FILE* make_bld_fixture(int indicator, const std::vector<std::uint64_t>& cols,
   return fp;
 }
 
-SMRDATA::ldInfo make_bld_ldinfo() {
-  SMRDATA::ldInfo ldinfo;
+smr::ldInfo make_bld_ldinfo() {
+  smr::ldInfo ldinfo;
   ldinfo._snpNum = 4;
   ldinfo._esi_chr = {1, 1, 1, 1};
   ldinfo._esi_bp = {1000, 2000, 3000, 4000};
@@ -290,8 +290,8 @@ SMRDATA::ldInfo make_bld_ldinfo() {
   return ldinfo;
 }
 
-SMRDATA::SMRWK make_heidi_work() {
-  SMRDATA::SMRWK wk;
+smr::SMRWK make_heidi_work() {
+  smr::SMRWK wk;
   wk.cur_chr = 1;
   wk.cur_prbidx = 0;
   wk.bxz = {8.0, 5.0, 6.0, 3.5};
@@ -310,8 +310,8 @@ SMRDATA::SMRWK make_heidi_work() {
   return wk;
 }
 
-SMRDATA::bInfo make_binfo_from_dosages(const std::vector<std::vector<int>>& snps) {
-  SMRDATA::bInfo bdata;
+smr::bInfo make_binfo_from_dosages(const std::vector<std::vector<int>>& snps) {
+  smr::bInfo bdata;
   bdata._snp_num = static_cast<int>(snps.size());
   bdata._snp_name = {"rs0", "rs1", "rs2", "rs3"};
   for (int i = 0; i < bdata._snp_num; ++i) bdata._snp_name_map.emplace(bdata._snp_name[i], i);
@@ -338,9 +338,9 @@ SMRDATA::bInfo make_binfo_from_dosages(const std::vector<std::vector<int>>& snps
   return bdata;
 }
 
-SMRDATA::info4trans make_trans_snp(const char* rs, const char* a1, const char* a2, int chr, int bp, float beta,
+smr::info4trans make_trans_snp(const char* rs, const char* a1, const char* a2, int chr, int bp, float beta,
                                    float se) {
-  SMRDATA::info4trans snp{};
+  smr::info4trans snp{};
   snp.snprs = const_cast<char*>(rs);
   snp.a1 = const_cast<char*>(a1);
   snp.a2 = const_cast<char*>(a2);
@@ -415,7 +415,7 @@ bool test_freq_ck_fail() {
   bool ok = true;
   for (const auto& c : cases) {
     ok &= check_bool(std::string("freq_ck_fail ") + c.name,
-                     SMRDATA::freq_ck_fail(c.bfrq, c.gfrq, c.efrq, c.thresh), c.expected);
+                     smr::freq_ck_fail(c.bfrq, c.gfrq, c.efrq, c.thresh), c.expected);
   }
   return ok;
 }
@@ -425,7 +425,7 @@ bool test_get_square_idxes() {
   Eigen::VectorXd zsxz(9);
   zsxz << 0.0, 0.5, 1.0, -1.0, 1.0000002, 1.000002, -1.001, 2.0, -1.002;
   std::vector<int> sn_ids = {7, 9};
-  SMRDATA::get_square_idxes(sn_ids, zsxz, 1.0);
+  smr::get_square_idxes(sn_ids, zsxz, 1.0);
   ok &= check_vector("get_square_idxes append", sn_ids, std::vector<int>{7, 9, 5, 6, 7, 8});
   return ok;
 }
@@ -437,7 +437,7 @@ bool test_rm_cor_sbat() {
   no_edges(1, 0) = 0.8;
   no_edges(2, 1) = -0.5;
   std::vector<int> removed = {4};
-  SMRDATA::rm_cor_sbat(no_edges, 0.8, 3, removed);
+  smr::rm_cor_sbat(no_edges, 0.8, 3, removed);
   ok &= check_vector("rm_cor_sbat no edges leaves output", removed, std::vector<int>{4});
 
   Eigen::MatrixXd chain = Eigen::MatrixXd::Zero(4, 4);
@@ -446,7 +446,7 @@ bool test_rm_cor_sbat() {
   chain(2, 0) = 0.1;
   chain(3, 2) = 0.8;
   removed = {99};
-  SMRDATA::rm_cor_sbat(chain, 0.8, 4, removed);
+  smr::rm_cor_sbat(chain, 0.8, 4, removed);
   ok &= check_vector("rm_cor_sbat chain", removed, std::vector<int>{1});
 
   Eigen::MatrixXd triangle = Eigen::MatrixXd::Zero(4, 4);
@@ -454,7 +454,7 @@ bool test_rm_cor_sbat() {
   triangle(2, 0) = -0.9;
   triangle(2, 1) = 0.9;
   removed = {};
-  SMRDATA::rm_cor_sbat(triangle, 0.8, 4, removed);
+  smr::rm_cor_sbat(triangle, 0.8, 4, removed);
   ok &= check_vector("rm_cor_sbat triangle tie", removed, std::vector<int>{0, 1});
 
   Eigen::MatrixXd star = Eigen::MatrixXd::Zero(4, 4);
@@ -463,7 +463,7 @@ bool test_rm_cor_sbat() {
   star(3, 2) = 0.9;
   star(1, 0) = 0.1;
   removed = {};
-  SMRDATA::rm_cor_sbat(star, 0.8, 4, removed);
+  smr::rm_cor_sbat(star, 0.8, 4, removed);
   ok &= check_vector("rm_cor_sbat star", removed, std::vector<int>{3});
   return ok;
 }
@@ -471,21 +471,21 @@ bool test_rm_cor_sbat() {
 bool test_update_ge_indx() {
   bool ok = true;
 
-  SMRDATA::bInfo bdata;
-  SMRDATA::gwasData gdata;
-  SMRDATA::eqtlInfo esdata;
+  smr::bInfo bdata;
+  smr::gwasData gdata;
+  smr::eqtlInfo esdata;
   bdata._include = {3, 1, 5};
   gdata._include = {10, 11, 12, 13, 14, 15, 16};
   esdata._esi_include = {20, 21, 22, 23, 24, 25, 26};
-  SMRDATA::update_geIndx(&bdata, &gdata, &esdata);
+  smr::update_geIndx(&bdata, &gdata, &esdata);
   ok &= check_vector("update_geIndx bInfo/gwas gdata", gdata._include, std::vector<int>{13, 11, 15});
   ok &= check_vector("update_geIndx bInfo/gwas esdata", esdata._esi_include, std::vector<int>{23, 21, 25});
 
-  SMRDATA::eqtlInfo etrait;
+  smr::eqtlInfo etrait;
   bdata._include = {2, 0, 1};
   etrait._esi_include = {100, 101, 102};
   esdata._esi_include = {200, 201, 202};
-  SMRDATA::update_geIndx(&bdata, &etrait, &esdata);
+  smr::update_geIndx(&bdata, &etrait, &esdata);
   ok &= check_vector("update_geIndx bInfo/eqtl etrait", etrait._esi_include, std::vector<int>{102, 100, 101});
   ok &= check_vector("update_geIndx bInfo/eqtl esdata", esdata._esi_include, std::vector<int>{202, 200, 201});
   return ok;
@@ -493,59 +493,59 @@ bool test_update_ge_indx() {
 
 bool test_fill_smr_wk_binfo_bounds() {
   bool ok = true;
-  SMRDATA::eqtlInfo esdata = make_dense_fill_eqtl();
-  SMRDATA::gwasData gdata = make_fill_gwas();
-  SMRDATA::bInfo bdata = make_fill_binfo();
+  smr::eqtlInfo esdata = make_dense_fill_eqtl();
+  smr::gwasData gdata = make_fill_gwas();
+  smr::bInfo bdata = make_fill_binfo();
 
-  SMRDATA::SMRWK wk;
+  smr::SMRWK wk;
   wk.cur_chr = 1;
   wk.cur_prbidx = 0;
-  long maxid = SMRDATA::fill_smr_wk(&bdata, &gdata, &esdata, &wk, "rs3", 1200, 1800, false);
+  long maxid = smr::fill_smr_wk(&bdata, &gdata, &esdata, &wk, "rs3", 1200, 1800, false);
   ok &= check_int("fill bInfo bounds dense maxid", maxid, 1);
   ok &= check_smr_wk("fill bInfo bounds dense heidioff false", wk, dense_bounds_expected(1.0, 0.75, 0.125));
 
-  SMRDATA::SMRWK wkh;
+  smr::SMRWK wkh;
   wkh.cur_chr = 1;
   wkh.cur_prbidx = 0;
-  maxid = SMRDATA::fill_smr_wk(&bdata, &gdata, &esdata, &wkh, nullptr, 1200, 1800, true);
+  maxid = smr::fill_smr_wk(&bdata, &gdata, &esdata, &wkh, nullptr, 1200, 1800, true);
   ok &= check_int("fill bInfo bounds dense nullptr maxid", maxid, -9);
   ok &= check_smr_wk("fill bInfo bounds dense heidioff true", wkh, dense_bounds_expected(0.25, 0.5, 0.625));
 
-  SMRDATA::SMRWK wko;
+  smr::SMRWK wko;
   wko.cur_chr = 1;
   wko.cur_prbidx = 0;
-  maxid = SMRDATA::fill_smr_wk(&bdata, &gdata, &esdata, &wko, "rs0", 1200, 1800, false);
+  maxid = smr::fill_smr_wk(&bdata, &gdata, &esdata, &wko, "rs0", 1200, 1800, false);
   ok &= check_int("fill bInfo bounds dense outside refSNP", maxid, -9);
 
-  SMRDATA::SMRWK wkc;
+  smr::SMRWK wkc;
   wkc.cur_chr = 2;
   wkc.cur_prbidx = 0;
-  maxid = SMRDATA::fill_smr_wk(&bdata, &gdata, &esdata, &wkc, "rs3", 1200, 1800, false);
+  maxid = smr::fill_smr_wk(&bdata, &gdata, &esdata, &wkc, "rs3", 1200, 1800, false);
   ok &= check_int("fill bInfo bounds dense chr mismatch maxid", maxid, -9);
   ok &= check_bool("fill bInfo bounds dense chr mismatch empty", wkc.rs.empty(), true);
 
-  SMRDATA::eqtlInfo unsorted = esdata;
+  smr::eqtlInfo unsorted = esdata;
   unsorted._esi_position_sorted = false;
-  SMRDATA::SMRWK wku;
+  smr::SMRWK wku;
   wku.cur_chr = 1;
   wku.cur_prbidx = 0;
-  maxid = SMRDATA::fill_smr_wk(&bdata, &gdata, &unsorted, &wku, "rs3", 1200, 1800, false);
+  maxid = smr::fill_smr_wk(&bdata, &gdata, &unsorted, &wku, "rs3", 1200, 1800, false);
   ok &= check_int("fill bInfo bounds dense unsorted maxid", maxid, 1);
   ok &= check_smr_wk("fill bInfo bounds dense unsorted", wku, dense_bounds_expected(1.0, 0.75, 0.125));
 
-  SMRDATA::eqtlInfo sparse = make_sparse_fill_eqtl();
-  SMRDATA::SMRWK wks;
+  smr::eqtlInfo sparse = make_sparse_fill_eqtl();
+  smr::SMRWK wks;
   wks.cur_chr = 1;
   wks.cur_prbidx = 0;
-  maxid = SMRDATA::fill_smr_wk(&bdata, &gdata, &sparse, &wks, "rs3", 1200, 1800, false);
+  maxid = smr::fill_smr_wk(&bdata, &gdata, &sparse, &wks, "rs3", 1200, 1800, false);
   ok &= check_int("fill bInfo bounds sparse maxid", maxid, 3);
   ok &= check_smr_wk("fill bInfo bounds sparse heidioff false", wks,
                      sparse_bounds_expected(0.125, 0.375, 1.0, 0.75));
 
-  SMRDATA::SMRWK wksh;
+  smr::SMRWK wksh;
   wksh.cur_chr = 1;
   wksh.cur_prbidx = 0;
-  maxid = SMRDATA::fill_smr_wk(&bdata, &gdata, &sparse, &wksh, "rs5", 1200, 1800, true);
+  maxid = smr::fill_smr_wk(&bdata, &gdata, &sparse, &wksh, "rs5", 1200, 1800, true);
   ok &= check_int("fill bInfo bounds sparse outside refSNP", maxid, -9);
   ok &= check_smr_wk("fill bInfo bounds sparse heidioff true", wksh,
                      sparse_bounds_expected(0.625, 0.4375, 0.25, 0.5));
@@ -554,36 +554,36 @@ bool test_fill_smr_wk_binfo_bounds() {
 
 bool test_fill_smr_wk_binfo_cis() {
   bool ok = true;
-  SMRDATA::eqtlInfo esdata = make_dense_fill_eqtl();
-  SMRDATA::gwasData gdata = make_fill_gwas();
-  SMRDATA::bInfo bdata = make_fill_binfo();
+  smr::eqtlInfo esdata = make_dense_fill_eqtl();
+  smr::gwasData gdata = make_fill_gwas();
+  smr::bInfo bdata = make_fill_binfo();
 
-  SMRDATA::SMRWK wk;
+  smr::SMRWK wk;
   wk.cur_chr = 1;
   wk.cur_prbidx = 0;
-  long maxid = SMRDATA::fill_smr_wk(&bdata, &gdata, &esdata, &wk, "rs3", 400, false);
+  long maxid = smr::fill_smr_wk(&bdata, &gdata, &esdata, &wk, "rs3", 400, false);
   ok &= check_int("fill bInfo cis dense maxid", maxid, 1);
   ok &= check_smr_wk("fill bInfo cis dense heidioff false", wk, dense_cis_expected(1.0, 0.75));
 
-  SMRDATA::SMRWK wkh;
+  smr::SMRWK wkh;
   wkh.cur_chr = 1;
   wkh.cur_prbidx = 0;
-  maxid = SMRDATA::fill_smr_wk(&bdata, &gdata, &esdata, &wkh, "rs4", 400, true);
+  maxid = smr::fill_smr_wk(&bdata, &gdata, &esdata, &wkh, "rs4", 400, true);
   ok &= check_int("fill bInfo cis dense missing gwas SE refSNP", maxid, -9);
   ok &= check_smr_wk("fill bInfo cis dense heidioff true", wkh, dense_cis_expected(0.25, 0.5));
 
-  SMRDATA::eqtlInfo sparse = make_sparse_fill_eqtl();
-  SMRDATA::SMRWK wks;
+  smr::eqtlInfo sparse = make_sparse_fill_eqtl();
+  smr::SMRWK wks;
   wks.cur_chr = 1;
   wks.cur_prbidx = 0;
-  maxid = SMRDATA::fill_smr_wk(&bdata, &gdata, &sparse, &wks, "rs3", 400, false);
+  maxid = smr::fill_smr_wk(&bdata, &gdata, &sparse, &wks, "rs3", 400, false);
   ok &= check_int("fill bInfo cis sparse maxid", maxid, 2);
   ok &= check_smr_wk("fill bInfo cis sparse heidioff false", wks, sparse_cis_expected(0.375, 1.0, 0.75));
 
-  SMRDATA::SMRWK wksh;
+  smr::SMRWK wksh;
   wksh.cur_chr = 1;
   wksh.cur_prbidx = 0;
-  maxid = SMRDATA::fill_smr_wk(&bdata, &gdata, &sparse, &wksh, "rs4", 400, true);
+  maxid = smr::fill_smr_wk(&bdata, &gdata, &sparse, &wksh, "rs4", 400, true);
   ok &= check_int("fill bInfo cis sparse missing gwas SE refSNP", maxid, -9);
   ok &= check_smr_wk("fill bInfo cis sparse heidioff true", wksh, sparse_cis_expected(0.4375, 0.25, 0.5));
   return ok;
@@ -591,36 +591,36 @@ bool test_fill_smr_wk_binfo_cis() {
 
 bool test_fill_smr_wk_ldinfo_cis() {
   bool ok = true;
-  SMRDATA::eqtlInfo esdata = make_dense_fill_eqtl();
-  SMRDATA::gwasData gdata = make_fill_gwas();
-  SMRDATA::ldInfo ldinfo = make_fill_ldinfo();
+  smr::eqtlInfo esdata = make_dense_fill_eqtl();
+  smr::gwasData gdata = make_fill_gwas();
+  smr::ldInfo ldinfo = make_fill_ldinfo();
 
-  SMRDATA::SMRWK wk;
+  smr::SMRWK wk;
   wk.cur_chr = 1;
   wk.cur_prbidx = 0;
-  long maxid = SMRDATA::fill_smr_wk(&ldinfo, &gdata, &esdata, &wk, "rs3", 400, false);
+  long maxid = smr::fill_smr_wk(&ldinfo, &gdata, &esdata, &wk, "rs3", 400, false);
   ok &= check_int("fill ldInfo cis dense maxid", maxid, 1);
   ok &= check_smr_wk("fill ldInfo cis dense heidioff false", wk, dense_cis_expected(0.3125, 0.0625));
 
-  SMRDATA::SMRWK wkh;
+  smr::SMRWK wkh;
   wkh.cur_chr = 1;
   wkh.cur_prbidx = 0;
-  maxid = SMRDATA::fill_smr_wk(&ldinfo, &gdata, &esdata, &wkh, nullptr, 400, true);
+  maxid = smr::fill_smr_wk(&ldinfo, &gdata, &esdata, &wkh, nullptr, 400, true);
   ok &= check_int("fill ldInfo cis dense heidioff nullptr", maxid, -9);
   ok &= check_smr_wk("fill ldInfo cis dense heidioff true", wkh, dense_cis_expected(0.25, 0.5));
 
-  SMRDATA::eqtlInfo sparse = make_sparse_fill_eqtl();
-  SMRDATA::SMRWK wks;
+  smr::eqtlInfo sparse = make_sparse_fill_eqtl();
+  smr::SMRWK wks;
   wks.cur_chr = 1;
   wks.cur_prbidx = 0;
-  maxid = SMRDATA::fill_smr_wk(&ldinfo, &gdata, &sparse, &wks, "rs3", 400, false);
+  maxid = smr::fill_smr_wk(&ldinfo, &gdata, &sparse, &wks, "rs3", 400, false);
   ok &= check_int("fill ldInfo cis sparse maxid", maxid, 2);
   ok &= check_smr_wk("fill ldInfo cis sparse heidioff false", wks, sparse_cis_expected(0.9375, 0.3125, 0.0625));
 
-  SMRDATA::SMRWK wksh;
+  smr::SMRWK wksh;
   wksh.cur_chr = 1;
   wksh.cur_prbidx = 0;
-  maxid = SMRDATA::fill_smr_wk(&ldinfo, &gdata, &sparse, &wksh, "rs4", 400, true);
+  maxid = smr::fill_smr_wk(&ldinfo, &gdata, &sparse, &wksh, "rs4", 400, true);
   ok &= check_int("fill ldInfo cis sparse missing gwas SE refSNP", maxid, -9);
   ok &= check_smr_wk("fill ldInfo cis sparse heidioff true", wksh, sparse_cis_expected(0.4375, 0.25, 0.5));
   return ok;
@@ -628,17 +628,17 @@ bool test_fill_smr_wk_ldinfo_cis() {
 
 bool test_fill_trans_smr_wk_binfo() {
   bool ok = true;
-  SMRDATA::eqtlInfo dense = make_dense_fill_eqtl();
-  SMRDATA::gwasData gdata = make_fill_gwas();
-  SMRDATA::bInfo bdata = make_fill_binfo();
+  smr::eqtlInfo dense = make_dense_fill_eqtl();
+  smr::gwasData gdata = make_fill_gwas();
+  smr::bInfo bdata = make_fill_binfo();
 
   std::vector<int> topRow = {0, 3};
   std::vector<int> topBP = {1000, 1500};
   std::vector<int> topChr = {1, 1};
-  SMRDATA::SMRWK wk;
+  smr::SMRWK wk;
   wk.cur_chr = 1;
   wk.cur_prbidx = 0;
-  long maxid = SMRDATA::fill_trans_smr_wk(&bdata, &gdata, &dense, &wk, topRow, topBP, topChr, "rs1", 0, 300, false,
+  long maxid = smr::fill_trans_smr_wk(&bdata, &gdata, &dense, &wk, topRow, topBP, topChr, "rs1", 0, 300, false,
                                           1);
   ok &= check_int("fill_trans bInfo dense backward maxid", maxid, 1);
   const std::vector<SmrExpected> dense_false_expected = {
@@ -650,10 +650,10 @@ bool test_fill_trans_smr_wk_binfo() {
   std::vector<int> topRowOne = {1};
   std::vector<int> topBPOne = {1200};
   std::vector<int> topChrOne = {1};
-  SMRDATA::SMRWK wkh;
+  smr::SMRWK wkh;
   wkh.cur_chr = 1;
   wkh.cur_prbidx = 0;
-  maxid = SMRDATA::fill_trans_smr_wk(&bdata, &gdata, &dense, &wkh, topRowOne, topBPOne, topChrOne, "rs3", 0, 300,
+  maxid = smr::fill_trans_smr_wk(&bdata, &gdata, &dense, &wkh, topRowOne, topBPOne, topChrOne, "rs3", 0, 300,
                                      true, 0);
   ok &= check_int("fill_trans bInfo dense forward maxid", maxid, 2);
   const std::vector<SmrExpected> dense_true_expected = {
@@ -663,10 +663,10 @@ bool test_fill_trans_smr_wk_binfo() {
   };
   ok &= check_smr_wk("fill_trans bInfo dense forward heidioff true", wkh, dense_true_expected);
 
-  SMRDATA::SMRWK wkf;
+  smr::SMRWK wkf;
   wkf.cur_chr = 1;
   wkf.cur_prbidx = 0;
-  maxid = SMRDATA::fill_trans_smr_wk(&bdata, &gdata, &dense, &wkf, topRowOne, topBPOne, topChrOne, "rs3", 0, 300,
+  maxid = smr::fill_trans_smr_wk(&bdata, &gdata, &dense, &wkf, topRowOne, topBPOne, topChrOne, "rs3", 0, 300,
                                      false, 0);
   ok &= check_int("fill_trans bInfo dense forward heidioff false maxid", maxid, 2);
   const std::vector<SmrExpected> dense_forward_false_expected = {
@@ -676,14 +676,14 @@ bool test_fill_trans_smr_wk_binfo() {
   };
   ok &= check_smr_wk("fill_trans bInfo dense forward heidioff false", wkf, dense_forward_false_expected);
 
-  SMRDATA::eqtlInfo sparse = make_sparse_fill_eqtl();
+  smr::eqtlInfo sparse = make_sparse_fill_eqtl();
   std::vector<int> sparseRow = {0};
   std::vector<int> sparseBP = {1300};
   std::vector<int> sparseChr = {1};
-  SMRDATA::SMRWK wks;
+  smr::SMRWK wks;
   wks.cur_chr = 1;
   wks.cur_prbidx = 0;
-  maxid = SMRDATA::fill_trans_smr_wk(&bdata, &gdata, &sparse, &wks, sparseRow, sparseBP, sparseChr, "rs3", 0, 300,
+  maxid = smr::fill_trans_smr_wk(&bdata, &gdata, &sparse, &wks, sparseRow, sparseBP, sparseChr, "rs3", 0, 300,
                                      false, 0);
   ok &= check_int("fill_trans bInfo sparse maxid", maxid, 2);
   const std::vector<SmrExpected> sparse_false_expected = {
@@ -694,10 +694,10 @@ bool test_fill_trans_smr_wk_binfo() {
   };
   ok &= check_smr_wk("fill_trans bInfo sparse heidioff false", wks, sparse_false_expected);
 
-  SMRDATA::SMRWK wksh;
+  smr::SMRWK wksh;
   wksh.cur_chr = 1;
   wksh.cur_prbidx = 0;
-  maxid = SMRDATA::fill_trans_smr_wk(&bdata, &gdata, &sparse, &wksh, sparseRow, sparseBP, sparseChr, nullptr, 0, 300,
+  maxid = smr::fill_trans_smr_wk(&bdata, &gdata, &sparse, &wksh, sparseRow, sparseBP, sparseChr, nullptr, 0, 300,
                                      true, 0);
   ok &= check_int("fill_trans bInfo sparse heidioff true maxid", maxid, 0);
   const std::vector<SmrExpected> sparse_true_expected = {
@@ -712,17 +712,17 @@ bool test_fill_trans_smr_wk_binfo() {
 
 bool test_fill_trans_smr_wk_ldinfo() {
   bool ok = true;
-  SMRDATA::eqtlInfo dense = make_dense_fill_eqtl();
-  SMRDATA::gwasData gdata = make_fill_gwas();
-  SMRDATA::ldInfo ldinfo = make_fill_ldinfo();
+  smr::eqtlInfo dense = make_dense_fill_eqtl();
+  smr::gwasData gdata = make_fill_gwas();
+  smr::ldInfo ldinfo = make_fill_ldinfo();
 
   std::vector<int> topRow = {0, 3};
   std::vector<int> topBP = {1000, 1500};
   std::vector<int> topChr = {1, 1};
-  SMRDATA::SMRWK wk;
+  smr::SMRWK wk;
   wk.cur_chr = 1;
   wk.cur_prbidx = 0;
-  long maxid = SMRDATA::fill_trans_smr_wk(&ldinfo, &gdata, &dense, &wk, topRow, topBP, topChr, "rs1", 0, 300, false,
+  long maxid = smr::fill_trans_smr_wk(&ldinfo, &gdata, &dense, &wk, topRow, topBP, topChr, "rs1", 0, 300, false,
                                           1);
   ok &= check_int("fill_trans ldInfo dense backward maxid", maxid, 1);
   const std::vector<SmrExpected> dense_false_expected = {
@@ -734,10 +734,10 @@ bool test_fill_trans_smr_wk_ldinfo() {
   std::vector<int> topRowOne = {1};
   std::vector<int> topBPOne = {1200};
   std::vector<int> topChrOne = {1};
-  SMRDATA::SMRWK wkh;
+  smr::SMRWK wkh;
   wkh.cur_chr = 1;
   wkh.cur_prbidx = 0;
-  maxid = SMRDATA::fill_trans_smr_wk(&ldinfo, &gdata, &dense, &wkh, topRowOne, topBPOne, topChrOne, "rs3", 0, 300,
+  maxid = smr::fill_trans_smr_wk(&ldinfo, &gdata, &dense, &wkh, topRowOne, topBPOne, topChrOne, "rs3", 0, 300,
                                      true, 0);
   ok &= check_int("fill_trans ldInfo dense forward heidioff true maxid", maxid, 2);
   const std::vector<SmrExpected> dense_true_expected = {
@@ -747,10 +747,10 @@ bool test_fill_trans_smr_wk_ldinfo() {
   };
   ok &= check_smr_wk("fill_trans ldInfo dense forward heidioff true", wkh, dense_true_expected);
 
-  SMRDATA::SMRWK wkf;
+  smr::SMRWK wkf;
   wkf.cur_chr = 1;
   wkf.cur_prbidx = 0;
-  maxid = SMRDATA::fill_trans_smr_wk(&ldinfo, &gdata, &dense, &wkf, topRowOne, topBPOne, topChrOne, "rs3", 0, 300,
+  maxid = smr::fill_trans_smr_wk(&ldinfo, &gdata, &dense, &wkf, topRowOne, topBPOne, topChrOne, "rs3", 0, 300,
                                      false, 0);
   ok &= check_int("fill_trans ldInfo dense forward heidioff false maxid", maxid, 2);
   const std::vector<SmrExpected> dense_forward_false_expected = {
@@ -760,10 +760,10 @@ bool test_fill_trans_smr_wk_ldinfo() {
   };
   ok &= check_smr_wk("fill_trans ldInfo dense forward heidioff false", wkf, dense_forward_false_expected);
 
-  SMRDATA::SMRWK wkn;
+  smr::SMRWK wkn;
   wkn.cur_chr = 1;
   wkn.cur_prbidx = 0;
-  maxid = SMRDATA::fill_trans_smr_wk(&ldinfo, &gdata, &dense, &wkn, topRowOne, topBPOne, topChrOne, "rs3", 0, 200,
+  maxid = smr::fill_trans_smr_wk(&ldinfo, &gdata, &dense, &wkn, topRowOne, topBPOne, topChrOne, "rs3", 0, 200,
                                      false, 0);
   ok &= check_int("fill_trans ldInfo dense narrow maxid", maxid, 0);
   const std::vector<SmrExpected> dense_narrow_expected = {
@@ -772,14 +772,14 @@ bool test_fill_trans_smr_wk_ldinfo() {
   };
   ok &= check_smr_wk("fill_trans ldInfo dense narrow window", wkn, dense_narrow_expected);
 
-  SMRDATA::eqtlInfo sparse = make_sparse_fill_eqtl();
+  smr::eqtlInfo sparse = make_sparse_fill_eqtl();
   std::vector<int> sparseRow = {0};
   std::vector<int> sparseBP = {1300};
   std::vector<int> sparseChr = {1};
-  SMRDATA::SMRWK wks;
+  smr::SMRWK wks;
   wks.cur_chr = 1;
   wks.cur_prbidx = 0;
-  maxid = SMRDATA::fill_trans_smr_wk(&ldinfo, &gdata, &sparse, &wks, sparseRow, sparseBP, sparseChr, "rs3", 0, 300,
+  maxid = smr::fill_trans_smr_wk(&ldinfo, &gdata, &sparse, &wks, sparseRow, sparseBP, sparseChr, "rs3", 0, 300,
                                      false, 0);
   ok &= check_int("fill_trans ldInfo sparse maxid", maxid, 2);
   const std::vector<SmrExpected> sparse_false_expected = {
@@ -790,10 +790,10 @@ bool test_fill_trans_smr_wk_ldinfo() {
   };
   ok &= check_smr_wk("fill_trans ldInfo sparse heidioff false", wks, sparse_false_expected);
 
-  SMRDATA::SMRWK wksh;
+  smr::SMRWK wksh;
   wksh.cur_chr = 1;
   wksh.cur_prbidx = 0;
-  maxid = SMRDATA::fill_trans_smr_wk(&ldinfo, &gdata, &sparse, &wksh, sparseRow, sparseBP, sparseChr, "rs4", 0, 300,
+  maxid = smr::fill_trans_smr_wk(&ldinfo, &gdata, &sparse, &wksh, sparseRow, sparseBP, sparseChr, "rs4", 0, 300,
                                      true, 0);
   ok &= check_int("fill_trans ldInfo sparse heidioff true maxid", maxid, 0);
   const std::vector<SmrExpected> sparse_true_expected = {
@@ -808,12 +808,12 @@ bool test_fill_trans_smr_wk_ldinfo() {
 
 bool test_fill_smr_wk_dense_technical_filter() {
   bool ok = true;
-  SMRDATA::eqtlInfo esdata = make_dense_fill_eqtl();
+  smr::eqtlInfo esdata = make_dense_fill_eqtl();
   esdata._epi_start = {1150};
   esdata._epi_end = {1350};
-  SMRDATA::gwasData gdata = make_fill_gwas();
-  SMRDATA::bInfo bdata = make_fill_binfo();
-  SMRDATA::ldInfo ldinfo = make_fill_ldinfo();
+  smr::gwasData gdata = make_fill_gwas();
+  smr::bInfo bdata = make_fill_binfo();
+  smr::ldInfo ldinfo = make_fill_ldinfo();
   const std::vector<SmrExpected> binf_cis_expected = {
       {3, 0.75, 0.25, 3.0, 4.5, 0.125, 0.25, 0.75, 1500, 1, "rs3", "A", "G"},
   };
@@ -821,30 +821,30 @@ bool test_fill_smr_wk_dense_technical_filter() {
       {3, 0.75, 0.25, 3.0, 4.5, 0.125, 0.25, 0.0625, 1500, 1, "rs3", "A", "G"},
   };
 
-  SMRDATA::SMRWK wk;
+  smr::SMRWK wk;
   wk.cur_chr = 1;
   wk.cur_prbidx = 0;
-  SMRDATA::fill_smr_wk(&bdata, &gdata, &esdata, &wk, "rs3", 1200, 1800, false);
+  smr::fill_smr_wk(&bdata, &gdata, &esdata, &wk, "rs3", 1200, 1800, false);
   ok &= check_smr_wk("fill bInfo bounds ignores technical filter arrays", wk,
                      dense_bounds_expected(1.0, 0.75, 0.125));
 
-  SMRDATA::SMRWK wkc;
+  smr::SMRWK wkc;
   wkc.cur_chr = 1;
   wkc.cur_prbidx = 0;
-  SMRDATA::fill_smr_wk(&bdata, &gdata, &esdata, &wkc, "rs3", 400, false);
+  smr::fill_smr_wk(&bdata, &gdata, &esdata, &wkc, "rs3", 400, false);
   ok &= check_smr_wk("fill bInfo cis technical filter", wkc, binf_cis_expected);
 
-  SMRDATA::SMRWK wkl;
+  smr::SMRWK wkl;
   wkl.cur_chr = 1;
   wkl.cur_prbidx = 0;
-  SMRDATA::fill_smr_wk(&ldinfo, &gdata, &esdata, &wkl, "rs3", 400, false);
+  smr::fill_smr_wk(&ldinfo, &gdata, &esdata, &wkl, "rs3", 400, false);
   ok &= check_smr_wk("fill ldInfo cis technical filter", wkl, ld_cis_expected);
   return ok;
 }
 
 bool test_cor_calc_ldinfo() {
   bool ok = true;
-  SMRDATA::ldInfo ldinfo;
+  smr::ldInfo ldinfo;
   ldinfo._snpNum = 4;
   ldinfo._esi_include = {2, 0, 3, 1};
   ldinfo._esi_gd = {10, 10, 20, 20};
@@ -863,12 +863,12 @@ bool test_cor_calc_ldinfo() {
 
   FILE* fp = make_bld_fixture(0, cols, values_r);
   Eigen::MatrixXd LD;
-  SMRDATA::cor_calc(LD, &ldinfo, fp, curId, 0);
+  smr::cor_calc(LD, &ldinfo, fp, curId, 0);
   ok &= check_matrix_tol("cor_calc ldInfo r", LD, expected, 1e-6);
   std::fclose(fp);
 
   fp = make_bld_fixture(1, cols, values_r2);
-  SMRDATA::cor_calc(LD, &ldinfo, fp, curId, 1);
+  smr::cor_calc(LD, &ldinfo, fp, curId, 1);
   ok &= check_matrix_tol("cor_calc ldInfo r2", LD, expected, 1e-6);
   std::fclose(fp);
   return ok;
@@ -876,7 +876,7 @@ bool test_cor_calc_ldinfo() {
 
 bool test_heidi_test_new_ldinfo() {
   bool ok = true;
-  SMRDATA::ldInfo ldinfo = make_bld_ldinfo();
+  smr::ldInfo ldinfo = make_bld_ldinfo();
   const std::vector<std::uint64_t> cols = {0, 3, 5, 6, 6};
   const std::vector<float> values_r = {0.6f, 0.65f, 0.1f, 0.85f, 0.2f, 0.3f};
   std::vector<float> values_r2;
@@ -886,44 +886,44 @@ bool test_heidi_test_new_ldinfo() {
   FILE* fp_r2 = make_bld_fixture(1, cols, values_r2);
 
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = -123;
-    double pdev = SMRDATA::heidi_test_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 5, nsnp, 0.05, 3, false, 0.0);
+    double pdev = smr::heidi_test_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 5, nsnp, 0.05, 3, false, 0.0);
     ok &= check_double("heidi_test_new ldInfo early m_hetero", pdev, -9.0);
     ok &= check_int("heidi_test_new ldInfo early m_hetero nsnp", nsnp, -123);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = -123;
-    double pdev = SMRDATA::heidi_test_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 4, nsnp, 0.05, 3, false, 0.0);
+    double pdev = smr::heidi_test_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 4, nsnp, 0.05, 3, false, 0.0);
     ok &= check_double("heidi_test_new ldInfo post LD filter m_hetero", pdev, -9.0);
     ok &= check_int("heidi_test_new ldInfo post LD filter nsnp", nsnp, -123);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = -123;
-    double pdev = SMRDATA::heidi_test_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 3, nsnp, 0.05, 3, false, 0.0);
+    double pdev = smr::heidi_test_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 3, nsnp, 0.05, 3, false, 0.0);
     ok &= check_double("heidi_test_new ldInfo post rm m_hetero", pdev, -9.0);
     ok &= check_int("heidi_test_new ldInfo post rm nsnp", nsnp, -123);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = 77;
-    double pdev = SMRDATA::heidi_test_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 2, nsnp, 0.05, 3, false, 0.0);
+    double pdev = smr::heidi_test_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 2, nsnp, 0.05, 3, false, 0.0);
     ok &= check_double_tol("heidi_test_new ldInfo heterogeneous", pdev, 0.2575346105614868, 1e-4);
     ok &= check_int("heidi_test_new ldInfo heterogeneous nsnp", nsnp, 1);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = 77;
-    double pdev = SMRDATA::heidi_test_new(&ldinfo, fp_r2, &wk, 0.5, 9.0, 2, nsnp, 0.05, 3, true, 0.25);
+    double pdev = smr::heidi_test_new(&ldinfo, fp_r2, &wk, 0.5, 9.0, 2, nsnp, 0.05, 3, true, 0.25);
     ok &= check_double_tol("heidi_test_new ldInfo sample overlap r2", pdev, 0.2037614334375736, 1e-4);
     ok &= check_int("heidi_test_new ldInfo sample overlap nsnp", nsnp, 1);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = 77;
-    double pdev = SMRDATA::heidi_test_new(&ldinfo, fp_r, &wk, 1.0, 9.0, 2, nsnp, 0.0, 2, false, 0.0);
+    double pdev = smr::heidi_test_new(&ldinfo, fp_r, &wk, 1.0, 9.0, 2, nsnp, 0.0, 2, false, 0.0);
     ok &= check_double_tol("heidi_test_new ldInfo opt_hetero trim", pdev, 0.2575346105614868, 1e-4);
     ok &= check_int("heidi_test_new ldInfo opt_hetero trim nsnp", nsnp, 1);
   }
@@ -934,7 +934,7 @@ bool test_heidi_test_new_ldinfo() {
 
 bool test_heidi_test_ref_new_ldinfo() {
   bool ok = true;
-  SMRDATA::ldInfo ldinfo = make_bld_ldinfo();
+  smr::ldInfo ldinfo = make_bld_ldinfo();
   const std::vector<std::uint64_t> cols = {0, 3, 5, 6, 6};
   const std::vector<float> values_r = {0.4f, 0.5f, 0.4f, 0.85f, 0.5f, 0.6f};
   std::vector<float> values_r2;
@@ -944,37 +944,37 @@ bool test_heidi_test_ref_new_ldinfo() {
   FILE* fp_r2 = make_bld_fixture(1, cols, values_r2);
 
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = -123;
-    double pdev = SMRDATA::heidi_test_ref_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 5, nsnp, 3, 0.05, 2, false, 0.0);
+    double pdev = smr::heidi_test_ref_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 5, nsnp, 3, 0.05, 2, false, 0.0);
     ok &= check_double("heidi_test_ref_new ldInfo early m_hetero", pdev, -9.0);
     ok &= check_int("heidi_test_ref_new ldInfo early nsnp", nsnp, -123);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = -123;
-    double pdev = SMRDATA::heidi_test_ref_new(&ldinfo, fp_r, &wk, 0.1, 9.0, 2, nsnp, 3, 0.05, 2, false, 0.0);
+    double pdev = smr::heidi_test_ref_new(&ldinfo, fp_r, &wk, 0.1, 9.0, 2, nsnp, 3, 0.05, 2, false, 0.0);
     ok &= check_double("heidi_test_ref_new ldInfo post LD filter", pdev, -9.0);
     ok &= check_int("heidi_test_ref_new ldInfo post LD filter nsnp", nsnp, -123);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = -123;
-    double pdev = SMRDATA::heidi_test_ref_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 4, nsnp, 3, 0.05, 2, false, 0.0);
+    double pdev = smr::heidi_test_ref_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 4, nsnp, 3, 0.05, 2, false, 0.0);
     ok &= check_double("heidi_test_ref_new ldInfo post rm m_hetero", pdev, -9.0);
     ok &= check_int("heidi_test_ref_new ldInfo post rm nsnp", nsnp, -123);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = 77;
-    double pdev = SMRDATA::heidi_test_ref_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 2, nsnp, 3, 0.05, 2, false, 0.0);
+    double pdev = smr::heidi_test_ref_new(&ldinfo, fp_r, &wk, 0.5, 9.0, 2, nsnp, 3, 0.05, 2, false, 0.0);
     ok &= check_double_tol("heidi_test_ref_new ldInfo refid replacement", pdev, 0.6421707783591277, 1e-4);
     ok &= check_int("heidi_test_ref_new ldInfo refid replacement nsnp", nsnp, 1);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = 77;
-    double pdev = SMRDATA::heidi_test_ref_new(&ldinfo, fp_r2, &wk, 0.5, 9.0, 2, nsnp, 3, 0.05, 3, true, 0.25);
+    double pdev = smr::heidi_test_ref_new(&ldinfo, fp_r2, &wk, 0.5, 9.0, 2, nsnp, 3, 0.05, 3, true, 0.25);
     ok &= check_double_tol("heidi_test_ref_new ldInfo sample overlap r2", pdev, 0.4518653844332328, 1e-4);
     ok &= check_int("heidi_test_ref_new ldInfo sample overlap nsnp", nsnp, 2);
   }
@@ -997,79 +997,79 @@ bool test_heidi_binfo_helpers() {
       {0, 2, 2, 2, 2, 2, 2, 2, 0, 2, 1, 0},
       {0, 2, 2, 2, 2, 1, 0, 2, 1, 0, 2, 1},
   };
-  SMRDATA::bInfo b1 = make_binfo_from_dosages(g1);
-  SMRDATA::bInfo b2 = make_binfo_from_dosages(g2);
+  smr::bInfo b1 = make_binfo_from_dosages(g1);
+  smr::bInfo b2 = make_binfo_from_dosages(g2);
 
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = -123;
-    double pdev = SMRDATA::heidi_test_new(&b1, &wk, 0.5, 9.0, 5, nsnp, 0.05, 3, false, 0.0);
+    double pdev = smr::heidi_test_new(&b1, &wk, 0.5, 9.0, 5, nsnp, 0.05, 3, false, 0.0);
     ok &= check_double("heidi_test_new bInfo early m_hetero", pdev, -9.0);
     ok &= check_int("heidi_test_new bInfo early nsnp", nsnp, -123);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = -123;
-    double pdev = SMRDATA::heidi_test_new(&b1, &wk, 0.5, 9.0, 4, nsnp, 0.05, 3, false, 0.0);
+    double pdev = smr::heidi_test_new(&b1, &wk, 0.5, 9.0, 4, nsnp, 0.05, 3, false, 0.0);
     ok &= check_double("heidi_test_new bInfo post LD filter", pdev, -9.0);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = -123;
-    double pdev = SMRDATA::heidi_test_new(&b1, &wk, 0.5, 9.0, 3, nsnp, 0.05, 3, false, 0.0);
+    double pdev = smr::heidi_test_new(&b1, &wk, 0.5, 9.0, 3, nsnp, 0.05, 3, false, 0.0);
     ok &= check_double("heidi_test_new bInfo post rm m_hetero", pdev, -9.0);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = 77;
-    double pdev = SMRDATA::heidi_test_new(&b1, &wk, 0.5, 9.0, 2, nsnp, 0.05, 3, false, 0.0);
+    double pdev = smr::heidi_test_new(&b1, &wk, 0.5, 9.0, 2, nsnp, 0.05, 3, false, 0.0);
     ok &= check_double_tol("heidi_test_new bInfo rm skip", pdev, 0.2673764001290577, 1e-4);
     ok &= check_int("heidi_test_new bInfo rm skip nsnp", nsnp, 1);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = 77;
-    double pdev = SMRDATA::heidi_test_new(&b1, &wk, 0.5, 9.0, 2, nsnp, 0.05, 3, true, 0.25);
+    double pdev = smr::heidi_test_new(&b1, &wk, 0.5, 9.0, 2, nsnp, 0.05, 3, true, 0.25);
     ok &= check_double_tol("heidi_test_new bInfo sample overlap", pdev, 0.2129249251715423, 1e-4);
     ok &= check_int("heidi_test_new bInfo sample overlap nsnp", nsnp, 1);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = 77;
-    double pdev = SMRDATA::heidi_test_new(&b1, &wk, 0.5, 9.0, 2, nsnp, 0.05, 1, false, 0.0);
+    double pdev = smr::heidi_test_new(&b1, &wk, 0.5, 9.0, 2, nsnp, 0.05, 1, false, 0.0);
     ok &= check_double("heidi_test_new bInfo opt_hetero leaves one", pdev, -1.0);
     ok &= check_int("heidi_test_new bInfo opt_hetero leaves one nsnp", nsnp, -9);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = -123;
-    double pdev = SMRDATA::heidi_test_ref_new(&b2, &wk, 0.5, 9.0, 5, nsnp, 3, 0.05, 2, false, 0.0);
+    double pdev = smr::heidi_test_ref_new(&b2, &wk, 0.5, 9.0, 5, nsnp, 3, 0.05, 2, false, 0.0);
     ok &= check_double("heidi_test_ref_new bInfo early m_hetero", pdev, -9.0);
     ok &= check_int("heidi_test_ref_new bInfo early nsnp", nsnp, -123);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = -123;
-    double pdev = SMRDATA::heidi_test_ref_new(&b2, &wk, 0.15, 9.0, 3, nsnp, 3, 0.05, 2, false, 0.0);
+    double pdev = smr::heidi_test_ref_new(&b2, &wk, 0.15, 9.0, 3, nsnp, 3, 0.05, 2, false, 0.0);
     ok &= check_double("heidi_test_ref_new bInfo post LD filter", pdev, -9.0);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = -123;
-    double pdev = SMRDATA::heidi_test_ref_new(&b2, &wk, 0.5, 9.0, 4, nsnp, 3, 0.05, 2, false, 0.0);
+    double pdev = smr::heidi_test_ref_new(&b2, &wk, 0.5, 9.0, 4, nsnp, 3, 0.05, 2, false, 0.0);
     ok &= check_double("heidi_test_ref_new bInfo post rm m_hetero", pdev, -9.0);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = 77;
-    double pdev = SMRDATA::heidi_test_ref_new(&b2, &wk, 0.5, 9.0, 2, nsnp, 3, 0.05, 2, false, 0.0);
+    double pdev = smr::heidi_test_ref_new(&b2, &wk, 0.5, 9.0, 2, nsnp, 3, 0.05, 2, false, 0.0);
     ok &= check_double_tol("heidi_test_ref_new bInfo refid replacement", pdev, 0.7458549135374981, 1e-4);
     ok &= check_int("heidi_test_ref_new bInfo refid replacement nsnp", nsnp, 1);
   }
   {
-    SMRDATA::SMRWK wk = make_heidi_work();
+    smr::SMRWK wk = make_heidi_work();
     long nsnp = 77;
-    double pdev = SMRDATA::heidi_test_ref_new(&b2, &wk, 0.5, 9.0, 2, nsnp, 3, 0.05, 2, true, 0.25);
+    double pdev = smr::heidi_test_ref_new(&b2, &wk, 0.5, 9.0, 2, nsnp, 3, 0.05, 2, true, 0.25);
     ok &= check_double_tol("heidi_test_ref_new bInfo sample overlap", pdev, 0.7212707047905678, 1e-4);
     ok &= check_int("heidi_test_ref_new bInfo sample overlap nsnp", nsnp, 1);
   }
@@ -1079,7 +1079,7 @@ bool test_heidi_binfo_helpers() {
 bool test_allele_check_binfo_gwas_eqtl() {
   bool ok = true;
   {
-    SMRDATA::bInfo bdata;
+    smr::bInfo bdata;
     bdata._snp_num = 7;
     bdata._snp_name = {"rs0", "rs1", "rs2", "rs3", "rs4", "rs5", "rs6"};
     for (int i = 0; i < 7; ++i) bdata._snp_name_map.emplace(bdata._snp_name[i], i);
@@ -1089,7 +1089,7 @@ bool test_allele_check_binfo_gwas_eqtl() {
     bdata._ref_A = bdata._allele1;
     bdata._other_A = bdata._allele2;
 
-    SMRDATA::gwasData gdata;
+    smr::gwasData gdata;
     gdata.snpNum = 7;
     gdata.snpName = {"rs0", "rs1", "rs2", "rs3", "rs4", "rs5", "rs6"};
     for (int i = 0; i < 7; ++i) gdata._snp_name_map.emplace(gdata.snpName[i], i);
@@ -1101,7 +1101,7 @@ bool test_allele_check_binfo_gwas_eqtl() {
     gdata.pvalue.assign(7, 0.5);
     gdata._include = {0, 1, 2, 3, 4, 5, 6};
 
-    SMRDATA::eqtlInfo esdata;
+    smr::eqtlInfo esdata;
     esdata._snpNum = 6;
     esdata._probNum = 1;
     esdata._esi_rs = {"rs0", "rs1", "rs2", "rs3", "rs4", "rs5"};
@@ -1111,7 +1111,7 @@ bool test_allele_check_binfo_gwas_eqtl() {
     esdata._esi_include = {0, 1, 2, 3, 4, 5};
     for (int i = 0; i < 6; ++i) esdata._snp_name_map.emplace(esdata._esi_rs[i], i);
 
-    SMRDATA::allele_check(&bdata, &gdata, &esdata);
+    smr::allele_check(&bdata, &gdata, &esdata);
     ok &= check_vector("allele_check bInfo full bdata include", bdata._include, std::vector<int>{0, 1, 2, 3});
     ok &= check_vector("allele_check bInfo full gdata include", gdata._include, std::vector<int>{0, 1, 2, 3});
     ok &= check_vector("allele_check bInfo full eqtl include", esdata._esi_include, std::vector<int>{0, 1, 2, 3});
@@ -1133,7 +1133,7 @@ bool test_allele_check_binfo_gwas_eqtl() {
                        std::vector<std::string>{"G", "G", "G", "G", "G", "A", "G"});
   }
   {
-    SMRDATA::bInfo bdata;
+    smr::bInfo bdata;
     bdata._snp_num = 3;
     bdata._snp_name = {"rs0", "rs1", "rs2"};
     for (int i = 0; i < 3; ++i) bdata._snp_name_map.emplace(bdata._snp_name[i], i);
@@ -1143,7 +1143,7 @@ bool test_allele_check_binfo_gwas_eqtl() {
     bdata._ref_A = bdata._allele1;
     bdata._other_A = bdata._allele2;
 
-    SMRDATA::gwasData gdata;
+    smr::gwasData gdata;
     gdata.snpNum = 3;
     gdata.snpName = {"rs0", "rs1", "rs2"};
     gdata.allele_1 = {"G", "A", "A"};
@@ -1154,7 +1154,7 @@ bool test_allele_check_binfo_gwas_eqtl() {
     gdata.pvalue.assign(3, 0.5);
     gdata._include = {0, 1, 2};
 
-    SMRDATA::eqtlInfo esdata;
+    smr::eqtlInfo esdata;
     esdata._snpNum = 3;
     esdata._esi_rs = {"rs2", "rs1", "rs0"};
     esdata._esi_allele1.assign(3, "A");
@@ -1162,7 +1162,7 @@ bool test_allele_check_binfo_gwas_eqtl() {
     esdata._esi_include = {0, 1, 2};
     esdata._snp_name_map.emplace("rs0", 2);
 
-    SMRDATA::allele_check(&bdata, &gdata, &esdata);
+    smr::allele_check(&bdata, &gdata, &esdata);
     ok &= check_vector("allele_check bInfo subset bdata include", bdata._include, std::vector<int>{2, 0});
     ok &= check_vector("allele_check bInfo subset gdata include", gdata._include, std::vector<int>{2, 0});
     ok &= check_vector("allele_check bInfo subset eqtl include", esdata._esi_include, std::vector<int>{0, 2});
@@ -1182,7 +1182,7 @@ bool test_allele_check_ldinfo_gwas_eqtl() {
   bool ok = true;
   const std::string names[15] = {"rs0", "rs1", "rs2", "rs3", "rs4", "rs5", "rs6", "rs7",
                                  "rs8", "rs9", "rs10", "rs11", "rs12", "rs13", "rs14"};
-  SMRDATA::eqtlInfo esdata;
+  smr::eqtlInfo esdata;
   esdata._snpNum = 15;
   esdata._esi_rs.assign(names, names + 15);
   esdata._esi_allele1.assign(15, "A");
@@ -1192,7 +1192,7 @@ bool test_allele_check_ldinfo_gwas_eqtl() {
   esdata._esi_include = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14};
   esdata._snp_name_map.emplace("stale", 0);
 
-  SMRDATA::ldInfo ldinfo;
+  smr::ldInfo ldinfo;
   ldinfo._snpNum = 15;
   ldinfo._esi_rs.assign(names, names + 15);
   ldinfo._esi_allele1.assign(15, "A");
@@ -1210,7 +1210,7 @@ bool test_allele_check_ldinfo_gwas_eqtl() {
   }
   ldinfo._esi_include = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14};
 
-  SMRDATA::gwasData gdata;
+  smr::gwasData gdata;
   gdata.snpNum = 15;
   gdata.snpName.assign(names, names + 15);
   gdata.allele_1.assign(15, "A");
@@ -1234,7 +1234,7 @@ bool test_allele_check_ldinfo_gwas_eqtl() {
 
   double freqthresh = 0.125;
   double percenthresh = 0.2;
-  SMRDATA::allele_check(&ldinfo, &gdata, &esdata, 0.0625, freqthresh, percenthresh);
+  smr::allele_check(&ldinfo, &gdata, &esdata, 0.0625, freqthresh, percenthresh);
 
   const std::vector<int> expected_include = {0, 1, 2, 3, 4, 5, 9};
   const std::vector<std::string> expected_keys = {"rs0", "rs1", "rs2", "rs3", "rs4", "rs5", "rs9"};
@@ -1278,7 +1278,7 @@ bool test_allele_check_ldinfo_gwas_eqtl() {
 bool test_allele_check_gwas_eqtl() {
   bool ok = true;
   {
-    SMRDATA::gwasData gdata;
+    smr::gwasData gdata;
     gdata.snpNum = 5;
     gdata.snpName = {"rs4", "rs2", "rs0", "rs3", "rs1"};
     gdata.allele_1 = {"A", "A", "G", "A", "G"};
@@ -1287,14 +1287,14 @@ bool test_allele_check_gwas_eqtl() {
     gdata.byz = {1.0, 2.0, 5.0, 3.0, -3.0};
     gdata._include = {0};
 
-    SMRDATA::eqtlInfo esdata;
+    smr::eqtlInfo esdata;
     esdata._snpNum = 5;
     esdata._esi_rs = {"rs0", "rs1", "rs2", "rs3", "rs4"};
     esdata._esi_allele1.assign(5, "A");
     esdata._esi_allele2.assign(5, "G");
     esdata._esi_include = {3, 1, 4, 0};
 
-    SMRDATA::allele_check(&gdata, &esdata);
+    smr::allele_check(&gdata, &esdata);
     ok &= check_vector("allele_check gwas/eqtl subset gwas include", gdata._include, std::vector<int>{3, 4, 2});
     ok &= check_vector("allele_check gwas/eqtl subset eqtl include", esdata._esi_include,
                        std::vector<int>{3, 1, 0});
@@ -1307,7 +1307,7 @@ bool test_allele_check_gwas_eqtl() {
     ok &= check_double_vector("allele_check gwas/eqtl subset byz", gdata.byz, {1.0, 2.0, -5.0, 3.0, 3.0});
   }
   {
-    SMRDATA::gwasData gdata;
+    smr::gwasData gdata;
     gdata.snpNum = 2;
     gdata.snpName = {"rsB", "rsA"};
     gdata.allele_1 = {"G", "A"};
@@ -1316,14 +1316,14 @@ bool test_allele_check_gwas_eqtl() {
     gdata.byz = {7.0, 4.0};
     gdata._include = {};
 
-    SMRDATA::eqtlInfo esdata;
+    smr::eqtlInfo esdata;
     esdata._snpNum = 2;
     esdata._esi_rs = {"rsA", "rsB"};
     esdata._esi_allele1.assign(2, "A");
     esdata._esi_allele2.assign(2, "G");
     esdata._esi_include = {0, 1};
 
-    SMRDATA::allele_check(&gdata, &esdata);
+    smr::allele_check(&gdata, &esdata);
     ok &= check_vector("allele_check gwas/eqtl full gwas include", gdata._include, std::vector<int>{1, 0});
     ok &= check_vector("allele_check gwas/eqtl full eqtl include", esdata._esi_include, std::vector<int>{0, 1});
     ok &= check_vector("allele_check gwas/eqtl full allele1", gdata.allele_1,
@@ -1338,7 +1338,7 @@ bool test_allele_check_gwas_eqtl() {
 
 bool test_allele_check_eqtl_dense() {
   bool ok = true;
-  SMRDATA::eqtlInfo esdata;
+  smr::eqtlInfo esdata;
   esdata._snpNum = 5;
   esdata._esi_rs = {"rs0", "rs1", "rs2", "rs3", "rs4"};
   esdata._esi_allele1.assign(5, "A");
@@ -1346,7 +1346,7 @@ bool test_allele_check_eqtl_dense() {
   esdata._esi_freq = {0.125, 0.25, 0.375, 0.5, 0.625};
   esdata._esi_include = {4, 1, 3};
 
-  SMRDATA::eqtlInfo etrait;
+  smr::eqtlInfo etrait;
   etrait._snpNum = 5;
   etrait._esi_rs = {"rs3", "rs4", "rs2", "rs1", "rsX"};
   etrait._esi_allele1 = {"C", "A", "A", "G", "A"};
@@ -1357,7 +1357,7 @@ bool test_allele_check_eqtl_dense() {
   etrait._bxz = {{0.5, 1.0, 1.5, 2.0, 2.5}, {3.0, 3.5, 4.0, 4.5, 5.0}};
   etrait._sexz = {{0.25, 0.25, 0.25, 0.25, 0.25}, {0.5, 0.5, 0.5, -9.0, 0.5}};
 
-  SMRDATA::allele_check(&etrait, &esdata);
+  smr::allele_check(&etrait, &esdata);
   ok &= check_vector("allele_check etrait dense etrait include", etrait._esi_include, std::vector<int>{1, 3});
   ok &= check_vector("allele_check etrait dense esdata include", esdata._esi_include, std::vector<int>{4, 1});
   ok &= check_vector("allele_check etrait dense allele1", etrait._esi_allele1,
@@ -1379,14 +1379,14 @@ bool test_allele_check_eqtl_dense() {
 
 bool test_allele_check_eqtl_sparse() {
   bool ok = true;
-  SMRDATA::eqtlInfo esdata;
+  smr::eqtlInfo esdata;
   esdata._snpNum = 4;
   esdata._esi_rs = {"rsD", "rsA", "rsB", "rsC"};
   esdata._esi_allele1.assign(4, "A");
   esdata._esi_allele2.assign(4, "G");
   esdata._esi_include = {0, 1, 2, 3};
 
-  SMRDATA::eqtlInfo etrait;
+  smr::eqtlInfo etrait;
   etrait._snpNum = 4;
   etrait._esi_rs = {"rsC", "rsA", "rsD", "rsB"};
   etrait._esi_allele1 = {"C", "A", "G", "G"};
@@ -1396,7 +1396,7 @@ bool test_allele_check_eqtl_sparse() {
   etrait._rowid = {2, 3, 2, 0, 3, 2, 1, 3};
   etrait._val = {10.0f, 20.0f, 30.0f, 40.0f, 50.0f, 60.0f, 70.0f, 80.0f};
 
-  SMRDATA::allele_check(&etrait, &esdata);
+  smr::allele_check(&etrait, &esdata);
   ok &= check_vector("allele_check etrait sparse etrait include", etrait._esi_include,
                      std::vector<int>{2, 1, 3});
   ok &= check_vector("allele_check etrait sparse esdata include", esdata._esi_include,
@@ -1414,7 +1414,7 @@ bool test_allele_check_eqtl_sparse() {
 
 bool test_allele_check_binfo_etrait_dense() {
   bool ok = true;
-  SMRDATA::bInfo bdata;
+  smr::bInfo bdata;
   bdata._snp_num = 4;
   bdata._snp_name = {"rs0", "rs1", "rs2", "rs3"};
   for (int i = 0; i < 4; ++i) bdata._snp_name_map.emplace(bdata._snp_name[i], i);
@@ -1424,7 +1424,7 @@ bool test_allele_check_binfo_etrait_dense() {
   bdata._ref_A = bdata._allele1;
   bdata._other_A = bdata._allele2;
 
-  SMRDATA::eqtlInfo etrait;
+  smr::eqtlInfo etrait;
   etrait._snpNum = 4;
   etrait._esi_rs = {"rs2", "rs0", "rs1", "rs3"};
   etrait._esi_allele1 = {"G", "A", "G", "A"};
@@ -1435,7 +1435,7 @@ bool test_allele_check_binfo_etrait_dense() {
   etrait._bxz = {{1.0, 2.0, 3.0, 4.0}, {5.0, 6.0, 7.0, 8.0}};
   etrait._sexz = {{0.25, 0.25, 0.25, 0.25}, {0.5, 0.5, -9.0, 0.5}};
 
-  SMRDATA::eqtlInfo esdata;
+  smr::eqtlInfo esdata;
   esdata._snpNum = 5;
   esdata._esi_rs = {"rs1", "rs2", "rs0", "rs3", "rs4"};
   esdata._esi_allele1.assign(5, "A");
@@ -1443,7 +1443,7 @@ bool test_allele_check_binfo_etrait_dense() {
   esdata._esi_freq = {0.125, 0.25, 0.375, 0.5, 0.625};
   esdata._esi_include = {0, 1, 2, 3};
 
-  SMRDATA::allele_check(&bdata, &etrait, &esdata);
+  smr::allele_check(&bdata, &etrait, &esdata);
   ok &= check_vector("allele_check bInfo etrait dense bdata include", bdata._include,
                      std::vector<int>{0, 1, 2});
   ok &= check_vector("allele_check bInfo etrait dense etrait include", etrait._esi_include,
@@ -1473,7 +1473,7 @@ bool test_allele_check_binfo_etrait_dense() {
 
 bool test_allele_check_binfo_etrait_sparse() {
   bool ok = true;
-  SMRDATA::bInfo bdata;
+  smr::bInfo bdata;
   bdata._snp_num = 3;
   bdata._snp_name = {"rs0", "rs1", "rs2"};
   for (int i = 0; i < 3; ++i) bdata._snp_name_map.emplace(bdata._snp_name[i], i);
@@ -1483,7 +1483,7 @@ bool test_allele_check_binfo_etrait_sparse() {
   bdata._ref_A = bdata._allele1;
   bdata._other_A = bdata._allele2;
 
-  SMRDATA::eqtlInfo etrait;
+  smr::eqtlInfo etrait;
   etrait._snpNum = 3;
   etrait._esi_rs = {"rs0", "rs1", "rs2"};
   etrait._esi_allele1 = {"A", "G", "G"};
@@ -1493,14 +1493,14 @@ bool test_allele_check_binfo_etrait_sparse() {
   etrait._rowid = {0, 1, 2, 1, 2, 0, 2, 1};
   etrait._val = {1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f, 8.0f};
 
-  SMRDATA::eqtlInfo esdata;
+  smr::eqtlInfo esdata;
   esdata._snpNum = 3;
   esdata._esi_rs = {"rs0", "rs1", "rs2"};
   esdata._esi_allele1.assign(3, "A");
   esdata._esi_allele2.assign(3, "G");
   esdata._esi_include = {0, 1, 2};
 
-  SMRDATA::allele_check(&bdata, &etrait, &esdata);
+  smr::allele_check(&bdata, &etrait, &esdata);
   ok &= check_vector("allele_check bInfo etrait sparse bdata include", bdata._include,
                      std::vector<int>{0, 1, 2});
   ok &= check_vector("allele_check bInfo etrait sparse etrait include", etrait._esi_include,
@@ -1528,7 +1528,7 @@ bool test_allele_check_binfo_etrait_sparse() {
 
 bool test_slct_trans_per_prb() {
   bool ok = true;
-  SMRDATA::probeinfolst prbifo{};
+  smr::probeinfolst prbifo{};
   prbifo.probeId = const_cast<char*>("probe0");
   prbifo.genename = const_cast<char*>("gene0");
   prbifo.probechr = 1;
@@ -1537,7 +1537,7 @@ bool test_slct_trans_per_prb() {
   const long trans_itvl = 1000;
   const double transThres = 0.05;
   {
-    std::vector<SMRDATA::info4trans> snps = {
+    std::vector<smr::info4trans> snps = {
         make_trans_snp("r0", "A", "G", 1, 400, 1.0f, 0.1f),
         make_trans_snp("r1", "A", "G", 1, 600, 1.0f, 0.1f),
         make_trans_snp("r2", "A", "G", 2, 5000, 1.0f, -9.0f),
@@ -1552,7 +1552,7 @@ bool test_slct_trans_per_prb() {
     std::vector<long> snpNumPerRegion;
     std::vector<long> leftbound;
     std::vector<long> rightbound;
-    SMRDATA::slct_trans_per_prb(slct_idx, regionChr, snpNumPerRegion, leftbound, rightbound, &prbifo, snps, cis_itvl,
+    smr::slct_trans_per_prb(slct_idx, regionChr, snpNumPerRegion, leftbound, rightbound, &prbifo, snps, cis_itvl,
                                 trans_itvl, transThres);
     ok &= check_vector("slct_trans threshold missing cis idx", slct_idx, std::vector<int>{0, 4, 3, 6, 7});
     ok &= check_vector("slct_trans threshold missing cis chr", regionChr, std::vector<int>{1, 2});
@@ -1561,7 +1561,7 @@ bool test_slct_trans_per_prb() {
     ok &= check_vector("slct_trans threshold missing cis right", rightbound, std::vector<long>{600, 8000});
   }
   {
-    std::vector<SMRDATA::info4trans> snps = {
+    std::vector<smr::info4trans> snps = {
         make_trans_snp("r0", "A", "G", 1, 1400, 1.0f, 0.1f),
         make_trans_snp("r1", "A", "G", 1, 1700, 1.0f, 0.1f),
     };
@@ -1570,7 +1570,7 @@ bool test_slct_trans_per_prb() {
     std::vector<long> snpNumPerRegion;
     std::vector<long> leftbound;
     std::vector<long> rightbound;
-    SMRDATA::slct_trans_per_prb(slct_idx, regionChr, snpNumPerRegion, leftbound, rightbound, &prbifo, snps, cis_itvl,
+    smr::slct_trans_per_prb(slct_idx, regionChr, snpNumPerRegion, leftbound, rightbound, &prbifo, snps, cis_itvl,
                                 trans_itvl, transThres);
     ok &= check_vector("slct_trans backward cis idx", slct_idx, std::vector<int>{1});
     ok &= check_vector("slct_trans backward cis chr", regionChr, std::vector<int>{1});
@@ -1579,7 +1579,7 @@ bool test_slct_trans_per_prb() {
     ok &= check_vector("slct_trans backward cis right", rightbound, std::vector<long>{2700});
   }
   {
-    std::vector<SMRDATA::info4trans> snps = {
+    std::vector<smr::info4trans> snps = {
         make_trans_snp("r0", "A", "G", 2, 1000, 1.0f, 0.1f),
         make_trans_snp("r1", "A", "G", 2, 1900, 0.0f, 1.0f),
         make_trans_snp("r2", "A", "G", 2, 2000, 1.0f, -9.0f),
@@ -1590,7 +1590,7 @@ bool test_slct_trans_per_prb() {
     std::vector<long> snpNumPerRegion;
     std::vector<long> leftbound;
     std::vector<long> rightbound;
-    SMRDATA::slct_trans_per_prb(slct_idx, regionChr, snpNumPerRegion, leftbound, rightbound, &prbifo, snps, cis_itvl,
+    smr::slct_trans_per_prb(slct_idx, regionChr, snpNumPerRegion, leftbound, rightbound, &prbifo, snps, cis_itvl,
                                 trans_itvl, transThres);
     ok &= check_vector("slct_trans merge idx", slct_idx, std::vector<int>{0, 1, 3});
     ok &= check_vector("slct_trans merge chr", regionChr, std::vector<int>{2});
@@ -1604,103 +1604,103 @@ bool test_slct_trans_per_prb() {
 bool test_max_zsmr_id() {
   bool ok = true;
   {
-    SMRDATA::SMRWK wk;
+    smr::SMRWK wk;
     wk.bxz = {0.0, 0.0};
     wk.sexz = {1.0, 1.0};
     wk.byz = {1.0, 1.0};
     wk.seyz = {1.0, 1.0};
     wk.rs = {"rs0", "rs1"};
-    ok &= check_int("max_zsmr_id no candidates", SMRDATA::max_zsmr_id(&wk, 0.05), -9);
+    ok &= check_int("max_zsmr_id no candidates", smr::max_zsmr_id(&wk, 0.05), -9);
   }
   {
-    SMRDATA::SMRWK wk;
+    smr::SMRWK wk;
     wk.bxz = {10.0, 5.0};
     wk.sexz = {1.0, 1.0};
     wk.byz = {5.0, 1.0};
     wk.seyz = {1.0, 1.0};
     wk.rs = {"rs0", "rs1"};
-    ok &= check_int("max_zsmr_id same top", SMRDATA::max_zsmr_id(&wk, 0.05), 0);
+    ok &= check_int("max_zsmr_id same top", smr::max_zsmr_id(&wk, 0.05), 0);
   }
   {
-    SMRDATA::SMRWK wk;
+    smr::SMRWK wk;
     wk.bxz = {10.0, 5.0};
     wk.sexz = {1.0, 1.0};
     wk.byz = {1.0, 10.0};
     wk.seyz = {1.0, 1.0};
     wk.rs = {"rs0", "rs1"};
-    ok &= check_int("max_zsmr_id top smr differs", SMRDATA::max_zsmr_id(&wk, 0.05), 1);
+    ok &= check_int("max_zsmr_id top smr differs", smr::max_zsmr_id(&wk, 0.05), 1);
   }
   return ok;
 }
 
 bool test_comp_equal_branches() {
   bool ok = true;
-  SMRDATA::probeinfolst p1{};
+  smr::probeinfolst p1{};
   p1.probechr = 1;
   p1.bp = 100;
-  SMRDATA::probeinfolst p2 = p1;
-  SMRDATA::probeinfolst p3 = p1;
+  smr::probeinfolst p2 = p1;
+  smr::probeinfolst p3 = p1;
   p3.bp = 200;
-  SMRDATA::probeinfolst p4 = p1;
+  smr::probeinfolst p4 = p1;
   p4.probechr = 2;
-  ok &= check_int("comp equal", SMRDATA::comp(&p1, &p2), 0);
-  ok &= check_int("comp bp less", SMRDATA::comp(&p1, &p3), -1);
-  ok &= check_int("comp bp greater", SMRDATA::comp(&p3, &p1), 1);
-  ok &= check_int("comp chr less", SMRDATA::comp(&p1, &p4), -1);
-  ok &= check_int("comp chr greater", SMRDATA::comp(&p4, &p1), 1);
+  ok &= check_int("comp equal", smr::comp(&p1, &p2), 0);
+  ok &= check_int("comp bp less", smr::comp(&p1, &p3), -1);
+  ok &= check_int("comp bp greater", smr::comp(&p3, &p1), 1);
+  ok &= check_int("comp chr less", smr::comp(&p1, &p4), -1);
+  ok &= check_int("comp chr greater", smr::comp(&p4, &p1), 1);
 
-  SMRDATA::probeinfolst2 q1{};
+  smr::probeinfolst2 q1{};
   q1.probechr = 1;
   q1.bp = 100;
-  SMRDATA::probeinfolst2 q2 = q1;
-  SMRDATA::probeinfolst2 q3 = q1;
+  smr::probeinfolst2 q2 = q1;
+  smr::probeinfolst2 q3 = q1;
   q3.bp = 200;
-  SMRDATA::probeinfolst2 q4 = q1;
+  smr::probeinfolst2 q4 = q1;
   q4.probechr = 2;
-  ok &= check_int("comp2 equal", SMRDATA::comp2(&q1, &q2), 0);
-  ok &= check_int("comp2 bp less", SMRDATA::comp2(&q1, &q3), -1);
-  ok &= check_int("comp2 bp greater", SMRDATA::comp2(&q3, &q1), 1);
-  ok &= check_int("comp2 chr less", SMRDATA::comp2(&q1, &q4), -1);
-  ok &= check_int("comp2 chr greater", SMRDATA::comp2(&q4, &q1), 1);
+  ok &= check_int("comp2 equal", smr::comp2(&q1, &q2), 0);
+  ok &= check_int("comp2 bp less", smr::comp2(&q1, &q3), -1);
+  ok &= check_int("comp2 bp greater", smr::comp2(&q3, &q1), 1);
+  ok &= check_int("comp2 chr less", smr::comp2(&q1, &q4), -1);
+  ok &= check_int("comp2 chr greater", smr::comp2(&q4, &q1), 1);
 
-  SMRDATA::snpinfolst s1{};
+  smr::snpinfolst s1{};
   s1.snpchr = 1;
   s1.bp = 100;
   s1.estn = 0.5f;
-  SMRDATA::snpinfolst s2 = s1;
-  SMRDATA::snpinfolst s3 = s1;
+  smr::snpinfolst s2 = s1;
+  smr::snpinfolst s3 = s1;
   s3.bp = 200;
   s3.estn = 0.25f;
-  SMRDATA::snpinfolst s4 = s1;
+  smr::snpinfolst s4 = s1;
   s4.snpchr = 2;
-  ok &= check_int("comp_esi equal", SMRDATA::comp_esi(&s1, &s2), 0);
-  ok &= check_int("comp_esi bp less", SMRDATA::comp_esi(&s1, &s3), -1);
-  ok &= check_int("comp_esi bp greater", SMRDATA::comp_esi(&s3, &s1), 1);
-  ok &= check_int("comp_esi chr less", SMRDATA::comp_esi(&s1, &s4), -1);
-  ok &= check_int("comp_esi chr greater", SMRDATA::comp_esi(&s4, &s1), 1);
-  ok &= check_int("comp_estn equal", SMRDATA::comp_estn(&s1, &s2), 0);
-  ok &= check_int("comp_estn less", SMRDATA::comp_estn(&s3, &s1), -1);
-  ok &= check_int("comp_estn greater", SMRDATA::comp_estn(&s1, &s3), 1);
+  ok &= check_int("comp_esi equal", smr::comp_esi(&s1, &s2), 0);
+  ok &= check_int("comp_esi bp less", smr::comp_esi(&s1, &s3), -1);
+  ok &= check_int("comp_esi bp greater", smr::comp_esi(&s3, &s1), 1);
+  ok &= check_int("comp_esi chr less", smr::comp_esi(&s1, &s4), -1);
+  ok &= check_int("comp_esi chr greater", smr::comp_esi(&s4, &s1), 1);
+  ok &= check_int("comp_estn equal", smr::comp_estn(&s1, &s2), 0);
+  ok &= check_int("comp_estn less", smr::comp_estn(&s3, &s1), -1);
+  ok &= check_int("comp_estn greater", smr::comp_estn(&s1, &s3), 1);
 
-  SMRDATA::info4trans t1{};
+  smr::info4trans t1{};
   t1.snpchr = 1;
   t1.bp = 100;
-  SMRDATA::info4trans t2 = t1;
-  SMRDATA::info4trans t3 = t1;
+  smr::info4trans t2 = t1;
+  smr::info4trans t3 = t1;
   t3.bp = 200;
-  SMRDATA::info4trans t4 = t1;
+  smr::info4trans t4 = t1;
   t4.snpchr = 2;
-  ok &= check_int("comp_i4tran equal", SMRDATA::comp_i4tran(&t1, &t2), 0);
-  ok &= check_int("comp_i4tran bp less", SMRDATA::comp_i4tran(&t1, &t3), -1);
-  ok &= check_int("comp_i4tran bp greater", SMRDATA::comp_i4tran(&t3, &t1), 1);
-  ok &= check_int("comp_i4tran chr less", SMRDATA::comp_i4tran(&t1, &t4), -1);
-  ok &= check_int("comp_i4tran chr greater", SMRDATA::comp_i4tran(&t4, &t1), 1);
+  ok &= check_int("comp_i4tran equal", smr::comp_i4tran(&t1, &t2), 0);
+  ok &= check_int("comp_i4tran bp less", smr::comp_i4tran(&t1, &t3), -1);
+  ok &= check_int("comp_i4tran bp greater", smr::comp_i4tran(&t3, &t1), 1);
+  ok &= check_int("comp_i4tran chr less", smr::comp_i4tran(&t1, &t4), -1);
+  ok &= check_int("comp_i4tran chr greater", smr::comp_i4tran(&t4, &t1), 1);
   return ok;
 }
 
 bool test_nonpacked_mu_and_zscore_vec() {
   bool ok = true;
-  SMRDATA::bInfo b{};
+  smr::bInfo b{};
   b._autosome_num = 22;
   b._snp_num = 2;
   b._chr = {1, 1};
@@ -1713,13 +1713,13 @@ bool test_nonpacked_mu_and_zscore_vec() {
   b._snp_1 = {{false, false, true}, {true, false, true}};
   b._snp_2 = {{false, true, true}, {false, true, true}};
 
-  SMRDATA::calcu_mu(&b);
+  smr::calcu_mu(&b);
   ok &= check_int("calcu_mu bitplane mu size", b._mu.size(), 2);
   ok &= check_double_tol("calcu_mu bitplane unflipped mu", b._mu[0], 1.0, 1e-12);
   ok &= check_double_tol("calcu_mu bitplane flipped missing mu", b._mu[1], 0.5, 1e-12);
 
   Eigen::VectorXf x;
-  SMRDATA::make_geno_zscore_vec(&b, 0, x, true);
+  smr::make_geno_zscore_vec(&b, 0, x, true);
   ok &= check_int("make_geno_zscore_vec bitplane unflipped size", x.size(), 3);
   const double expected_x[] = {-1.0, 0.0, 1.0};
   for (Eigen::Index i = 0; i < x.size(); ++i) {
@@ -1728,7 +1728,7 @@ bool test_nonpacked_mu_and_zscore_vec() {
   }
 
   Eigen::VectorXf x2(3);
-  SMRDATA::make_geno_zscore_vec(&b, 1, x2, false);
+  smr::make_geno_zscore_vec(&b, 1, x2, false);
   ok &= check_int("make_geno_zscore_vec bitplane flipped size", x2.size(), 3);
   const double expected_x2[] = {0.0, 1.0, -1.0};
   for (Eigen::Index i = 0; i < x2.size(); ++i) {
@@ -1744,7 +1744,7 @@ bool test_ld_calc_o2m_centered() {
   X.col(0) << 1, 2, 2;
   X.col(1) << 2, 2, -1;
   Eigen::VectorXd ld_v;
-  SMRDATA::ld_calc_o2m(ld_v, 1, X, true);
+  smr::ld_calc_o2m(ld_v, 1, X, true);
   ok &= check_int("ld_calc_o2m centered size", ld_v.size(), 2);
   ok &= check_double_tol("ld_calc_o2m centered col0", ld_v(0), 4.0 / 9.0, 1e-12);
   ok &= check_double_tol("ld_calc_o2m centered col1", ld_v(1), 1.0, 1e-12);

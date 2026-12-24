@@ -168,7 +168,7 @@ static inline void FLAGS_VALID_CK(int option_num, char* option_str[]) {
     exit(EXIT_FAILURE);
   }
   for (int i = 0; i < option_num; i++) {
-    if (SMRDATA::has_prefix(option_str[i], "--"))
+    if (smr::has_prefix(option_str[i], "--"))
       if (not_in_flags(flags, option_str[i])) {
         fprintf(stderr, "%s: Invalid option\n", option_str[i]);
         exit(EXIT_FAILURE);
@@ -177,7 +177,7 @@ static inline void FLAGS_VALID_CK(int option_num, char* option_str[]) {
 }
 
 static inline void FLAG_VALID_CK(std::string str, char* flag) {
-  if (flag == nullptr || SMRDATA::has_prefix(flag, "--")) {
+  if (flag == nullptr || smr::has_prefix(flag, "--")) {
     fprintf(stderr, "Please verify the flag %s!: \n", str.c_str());
     exit(EXIT_FAILURE);
   }

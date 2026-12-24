@@ -25,12 +25,12 @@
 #include "linalg/ExecutionContext.hpp"
 #include "linalg/Gemm.h"
 
-using namespace CommFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace string_utils;
 
 #include "data/genotype/bed_file.hpp"
 
-namespace SMRDATA {
+namespace smr {
 // Count, for every SNP i, the number of following SNPs within --ld-wind (ldnum_i), and
 // return m = the smallest power of two strictly greater than max(ldnum_i). m is the width
 // of the rolling genotype window used by ld_report (SNP i's genotype column is i & (m-1)).
@@ -744,4 +744,4 @@ void lookup(char* outFileName, char* bldFileName, char* snplstName, char* snplst
   fclose(outfile);
   printf("%ld pairs of ld value are saved in the file %s.\n", wcount, outFileName);
 }
-}  // namespace SMRDATA
+}  // namespace smr

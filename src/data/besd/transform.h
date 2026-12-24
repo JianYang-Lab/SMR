@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace SMRDATA {
+namespace smr {
 struct F2Prb {
   std::vector<int> pid;
   std::string besdpath;
@@ -23,4 +23,4 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
                       bool snpwindFlag, bool cis_flag, char* snplstName, char* problstName, char* snplst2exclde,
                       char* problst2exclde, bool qcflag, int qcmtd, int z_thresh, bool extract_cis_only,
                       char* prbseqregion, double ptech, double pinsnp, double pexsnp, int addn);
-}  // namespace SMRDATA
+}  // namespace smr

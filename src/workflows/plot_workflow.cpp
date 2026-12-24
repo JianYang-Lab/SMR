@@ -31,15 +31,15 @@
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
 
-using namespace CommFunc;
-using namespace StatFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace distributions;
+using namespace string_utils;
 using namespace Eigen;
 
 extern int thread_num;
 extern int MAX_NUM_LD;
 
-namespace SMRDATA {
+namespace smr {
 
 void psudoclone(eqtlInfo* eqtlinfo, eqtlInfo* eqtlinfo2) {
   eqtlinfo2->_epi_bp = eqtlinfo->_epi_bp;
@@ -1881,4 +1881,4 @@ void count_trans(char* outFileName, char* eqtlFileName, double transThres, long 
   std::cout << "Results of " << writc << " trans-regions have been saved in the file [" + smrfile + "]." << std::endl;
 }
 
-}  // namespace SMRDATA
+}  // namespace smr

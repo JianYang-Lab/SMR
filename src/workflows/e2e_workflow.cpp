@@ -19,11 +19,11 @@
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
 
-using namespace CommFunc;
-using namespace StatFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace distributions;
+using namespace string_utils;
 
-namespace SMRDATA {
+namespace smr {
 
 void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlFileName2, double maf, char* indilstName,
              char* snplstName, char* problstName, char* oproblstName, char* eproblstName, bool bFlag, double p_hetero,
@@ -329,4 +329,4 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
         itemcount, etraitcount, smrfile.c_str());
 }
 
-}  // namespace SMRDATA
+}  // namespace smr

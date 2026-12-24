@@ -20,10 +20,10 @@
 #include "infra/string_utils.hpp"
 #include "data/summary/text_parse.hpp"
 
-using namespace CommFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace string_utils;
 
-namespace SMRDATA {
+namespace smr {
 
 void read_esifile(eqtlInfo* eqtlinfo, const std::string& esifile, bool prtscr) {
   FILE* esi_fp = std::fopen(esifile.c_str(), "r");
@@ -334,4 +334,4 @@ void read_epifile(eqtlInfo* eqtlinfo, const std::string& epifile, bool prtscr) {
   if (prtscr) std::cout << eqtlinfo->_probNum << " Probes to be included from [" + epifile + "]." << std::endl;
   std::fclose(epi_fp);
 }
-}  // namespace SMRDATA
+}  // namespace smr

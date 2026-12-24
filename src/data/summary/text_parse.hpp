@@ -10,9 +10,9 @@
 
 #include "infra/string_utils.hpp"
 
-namespace SMRDATA {
+namespace smr {
 
-using StrFunc::to_upper;
+using string_utils::to_upper;
 
 // Non-inline NA predicate shared with BESD reader, QC filter, and freq updates.
 bool is_na(const std::string& val);
@@ -72,4 +72,4 @@ inline std::size_t estimate_lines_from_file(FILE* fp, std::size_t avg_bytes_per_
   if (end <= cur) return 0;
   return static_cast<std::size_t>(end - cur) / avg_bytes_per_line + 16;
 }
-}  // namespace SMRDATA
+}  // namespace smr

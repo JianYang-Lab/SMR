@@ -7,13 +7,13 @@
 #include <string>
 #include <vector>
 
-namespace SMRDATA {
+namespace smr {
 int get_ld_layout(bInfo* bdata, int ldWind, std::vector<std::uint64_t>& cols);
 }
 
 namespace {
-SMRDATA::bInfo make_panel(const std::vector<int>& positions, const std::vector<int>& chromosomes = {}) {
-  SMRDATA::bInfo panel;
+smr::bInfo make_panel(const std::vector<int>& positions, const std::vector<int>& chromosomes = {}) {
+  smr::bInfo panel;
   panel._bp = positions;
   panel._chr = chromosomes.empty() ? std::vector<int>(positions.size(), 1) : chromosomes;
   panel._include.resize(positions.size());
@@ -21,10 +21,10 @@ SMRDATA::bInfo make_panel(const std::vector<int>& positions, const std::vector<i
   return panel;
 }
 
-bool check_case(const std::string& name, SMRDATA::bInfo panel, int window_kb, int expected_window,
+bool check_case(const std::string& name, smr::bInfo panel, int window_kb, int expected_window,
                 const std::vector<std::uint64_t>& expected_cols) {
   std::vector<std::uint64_t> cols;
-  const int actual_window = SMRDATA::get_ld_layout(&panel, window_kb, cols);
+  const int actual_window = smr::get_ld_layout(&panel, window_kb, cols);
   if (actual_window == expected_window && cols == expected_cols) return true;
   std::cerr << name << ": window=" << actual_window << ", expected=" << expected_window << "; cols=";
   for (const auto value : cols) std::cerr << value << ',';

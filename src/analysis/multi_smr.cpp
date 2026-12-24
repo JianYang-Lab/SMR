@@ -33,11 +33,11 @@
 #include "infra/mmap_read.hpp"
 #include "infra/perf_timer.hpp"
 
-using namespace CommFunc;
-using namespace StatFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace distributions;
+using namespace string_utils;
 
-namespace SMRDATA {
+namespace smr {
 
 int maxabsid(std::vector<double>& zsxz, std::vector<int>& ids) {
   int id = ids[0];
@@ -1350,4 +1350,4 @@ void smr_multipleSNP_for_each_chr(
                        snpwindFlag, cis_flag, setlstName, geneAnnoFileName, expanWind, ld_min, threshpsmrest,
                        sampleoverlap, pmecs, minCor, ld_top_multi, afthresh, percenthresh, enableGwasComments);
 }
-}  // namespace SMRDATA
+}  // namespace smr

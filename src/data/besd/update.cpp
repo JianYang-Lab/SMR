@@ -20,10 +20,10 @@
 #include "SMR_data.hpp"
 #include "infra/string_utils.hpp"
 
-using namespace CommFunc;
-using namespace StrFunc;
+using namespace comm_func;
+using namespace string_utils;
 
-namespace SMRDATA {
+namespace smr {
 void write_epi(std::string outFileName, eqtlInfo* esdata) {
   printf("\nGenerating the .epi file...\n");
   std::string epifile = std::string(outFileName) + std::string(".epi");
@@ -434,4 +434,4 @@ void update_freq(char* eqtlFileName, char* frqfile) {
 //                       SMR with shared GWAS and xQTL                       //
 ///////////////////////////////////////////////////////////////////////////////
 
-}  // namespace SMRDATA
+}  // namespace smr

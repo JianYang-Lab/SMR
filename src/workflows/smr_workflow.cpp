@@ -22,24 +22,18 @@ using namespace comm_func;
 
 namespace smr {
 
-void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName, double maf,
-         char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero, double ld_top,
-         int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde, char* problst2exclde, double p_smr,
-         char* refSNP, bool heidioffFlag, double heidiskipthresh, int cis_itvl, char* genelistName, int chr, int prbchr,
-         const char* prbname, char* fromprbname, char* toprbname, int prbWind, int fromprbkb, int toprbkb,
-         bool prbwindFlag, char* genename, int snpchr, char* snprs, char* fromsnprs, char* tosnprs, int snpWind,
-         int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, double threshpsmrest, bool new_het_mth, bool opt,
-         char* prbseqregion, double ld_min, bool sampleoverlap, double pmecs, int minCor, char* targetsnpproblstName,
-         char* snpproblstName, double afthresh, double percenthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
-  if (ld_min > ld_top) {
-    printf("ERROR: --ld-min %f is larger than --ld-top %f.\n", ld_min, ld_top);
+void run_smr(const SmrRequest& request) {
+  const RuntimeContext& runtime = request.runtime_;
+  const AnalysisOptions& analysis_options = request.analysis_options_;
+  if (request.ld_min_ > request.ld_prune_) {
+    printf("ERROR: --ld-min %f is larger than --ld-top %f.\n", request.ld_min_, request.ld_prune_);
     exit(EXIT_FAILURE);
   }
-  if (refSNP && targetsnpproblstName) {
+  if (request.ref_snp_ && request.targetsnpproblst_name_) {
     printf("ERROR: --target-snp and --extract-target-snp-probe both found in your command. please disable one.\n");
     exit(EXIT_FAILURE);
   }
-  if (snpproblstName && targetsnpproblstName) {
+  if (request.snpproblst_name_ && request.targetsnpproblst_name_) {
     printf(
         "ERROR: --extract-target-snp-probe and --extract-snp-probe both found in your command. please disable one.\n");
     exit(EXIT_FAILURE);
@@ -54,60 +48,65 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
   bool targetLstflg = false;
   std::unordered_map<std::string, std::string> prb_snp;
 
-  if (!heidioffFlag && bFileName == nullptr && bldFileName == nullptr)
+  if (!request.heidioff_flag_ && request.b_file_name_ == nullptr && request.bld_file_name_ == nullptr)
     throw std::runtime_error(
         "ERROR: please input Plink file or LD file for the SMR analysis using the flag --bfile or --bld.");
-  if (gwasFileName == nullptr)
+  if (request.gwas_file_name_ == nullptr)
     throw std::runtime_error(
         "ERROR: please input GWAS summary data for the SMR analysis using the flag --gwas-summary.");
-  if (eqtlFileName == nullptr)
+  if (request.eqtl_file_name_ == nullptr)
     throw std::runtime_error(
         "ERROR: please input eQTL summary data for the SMR analysis using the flag --eqtl-summary.");
 
-  read_gwas_data(&gdata, gwasFileName);
-  read_esi_file(&esdata, std::string(eqtlFileName) + ".esi");
-  esi_man(&esdata, snplstName, chr, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag, false,
-          cis_itvl, prbname);
-  if (snplst2exclde != nullptr) exclude_eqtl_snp(&esdata, snplst2exclde);
-  if (!heidioffFlag) {
-    if (bFileName) {
-      read_fam_file(&bdata, std::string(bFileName) + ".fam");
-      if (indilstName != nullptr) keep_indi(&bdata, indilstName);
-      if (indilst2remove != nullptr) remove_indi(&bdata, indilst2remove);
-      read_bim_file(&bdata, std::string(bFileName) + ".bim");
-      if (snplstName != nullptr) extract_snp(&bdata, snplstName);
-      if (snplst2exclde != nullptr) exclude_snp(&bdata, snplst2exclde);
+  read_gwas_data(&gdata, request.gwas_file_name_);
+  read_esi_file(&esdata, std::string(request.eqtl_file_name_) + ".esi");
+  esi_man(&esdata, request.snplst_name_, request.chr_, request.snpchr_, request.snprs_, request.fromsnprs_,
+          request.tosnprs_, request.snp_wind_, request.fromsnpkb_, request.tosnpkb_, request.snpwind_flag_, false,
+          request.cis_itvl_, request.prbname_);
+  if (request.snplst2exclde_ != nullptr) exclude_eqtl_snp(&esdata, request.snplst2exclde_);
+  if (!request.heidioff_flag_) {
+    if (request.b_file_name_) {
+      read_fam_file(&bdata, std::string(request.b_file_name_) + ".fam");
+      if (request.indilst_name_ != nullptr) keep_indi(&bdata, request.indilst_name_);
+      if (request.indilst2remove_ != nullptr) remove_indi(&bdata, request.indilst2remove_);
+      read_bim_file(&bdata, std::string(request.b_file_name_) + ".bim");
+      if (request.snplst_name_ != nullptr) extract_snp(&bdata, request.snplst_name_);
+      if (request.snplst2exclde_ != nullptr) exclude_snp(&bdata, request.snplst2exclde_);
       allele_check(&bdata, &gdata, &esdata);
-      read_bed_file(&bdata, std::string(bFileName) + ".bed");
+      read_bed_file(&bdata, std::string(request.b_file_name_) + ".bed");
       if (bdata.mu_.empty()) calcu_mu(&bdata);
-      if (maf > 0) {
-        filter_snp_maf(&bdata, maf);
+      if (request.maf_ > 0) {
+        filter_snp_maf(&bdata, request.maf_);
         update_geIndx(&bdata, &gdata, &esdata);
       }
       if (analysis_options.force_freq_check_) {
-        double prop = freq_check(&bdata, &gdata, &esdata, afthresh, percenthresh, outFileName);
-        if (prop > percenthresh) {
+        double freq_threshold = request.diff_freq_;
+        double proportion_threshold = request.diff_freq_ratio_;
+        double prop = freq_check(&bdata, &gdata, &esdata, freq_threshold, proportion_threshold, request.out_file_name_);
+        if (prop > proportion_threshold) {
           printf(
               "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
               "difference check. You can change the proportion threshold by the flag --diff-freq-prop.\n",
-              100 * percenthresh);
+              100 * proportion_threshold);
           exit(EXIT_FAILURE);
         }
       }
 
     } else {
       char inputname[FNAMESIZE];
-      memcpy(inputname, bldFileName, strlen(bldFileName) + 1);
-      char* suffix = inputname + strlen(bldFileName);
+      memcpy(inputname, request.bld_file_name_, strlen(request.bld_file_name_) + 1);
+      char* suffix = inputname + strlen(request.bld_file_name_);
       memcpy(suffix, ".esi", 5);
       read_ld_esi_file(&ldinfo, inputname);
-      ld_esi_man(&ldinfo, snplstName, snplst2exclde, chr, snprs, fromsnprs, tosnprs, snpWind, false, fromsnpkb, tosnpkb,
-                 nullptr);
+      ld_esi_man(&ldinfo, request.snplst_name_, request.snplst2exclde_, request.chr_, request.snprs_, request.fromsnprs_,
+                 request.tosnprs_, request.snp_wind_, false, request.fromsnpkb_, request.tosnpkb_, nullptr);
       if (ldinfo.esi_include_.size() == 0) {
         printf("Error: no SNP included.\n");
         exit(EXIT_FAILURE);
       }
-      allele_check(&ldinfo, &gdata, &esdata, maf, afthresh, percenthresh);
+      double freq_threshold = request.diff_freq_;
+      double proportion_threshold = request.diff_freq_ratio_;
+      allele_check(&ldinfo, &gdata, &esdata, request.maf_, freq_threshold, proportion_threshold);
       memcpy(suffix, ".bld", 5);
       std::vector<int> headers;
       headers.resize(RESERVEDUNITS);
@@ -141,12 +140,14 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
   } else {
     allele_check(&gdata, &esdata);
     if (analysis_options.force_freq_check_) {
-      double prop = freq_check(&gdata, &esdata, afthresh, percenthresh, outFileName);
-      if (prop > percenthresh) {
+      double freq_threshold = request.diff_freq_;
+      double proportion_threshold = request.diff_freq_ratio_;
+      double prop = freq_check(&gdata, &esdata, freq_threshold, proportion_threshold, request.out_file_name_);
+      if (prop > proportion_threshold) {
         printf(
             "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
             "difference check. You can change the proportion threshold by the flag --diff-freq-prop.\n",
-            100 * percenthresh);
+            100 * proportion_threshold);
         exit(EXIT_FAILURE);
       }
     }
@@ -154,34 +155,39 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
   update_gwas(&gdata);
 
   std::cout << "Reading eQTL summary data..." << std::endl;
-  read_epi_file(&esdata, std::string(eqtlFileName) + ".epi");
-  if (prbseqregion != nullptr) {
-    read_epistartend(&esdata, prbseqregion);
+  read_epi_file(&esdata, std::string(request.eqtl_file_name_) + ".epi");
+  if (request.prbseqregion_ != nullptr) {
+    read_epistartend(&esdata, request.prbseqregion_);
   }
-  epi_man(&esdata, problstName, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb,
-          prbwindFlag, genename);
-  if (targetsnpproblstName) {
+  epi_man(&esdata, request.problst_name_, request.genelist_name_, request.chr_, request.prbchr_, request.prbname_,
+          request.fromprbname_, request.toprbname_, request.prb_wind_, request.fromprbkb_, request.toprbkb_,
+          request.prbwind_flag_, request.genename_);
+  if (request.targetsnpproblst_name_) {
     targetLstflg = true;
-    extract_targets(&esdata, targetsnpproblstName, prb_snp);
+    extract_targets(&esdata, request.targetsnpproblst_name_, prb_snp);
   }
-  if (snpproblstName) extract_targets(&esdata, snpproblstName, prb_snp);
+  if (request.snpproblst_name_) extract_targets(&esdata, request.snpproblst_name_, prb_snp);
 
-  if (problst2exclde != nullptr) exclude_prob(&esdata, problst2exclde);
-  read_besd_file(&esdata, std::string(eqtlFileName) + ".besd");
+  if (request.problst2exclde_ != nullptr) exclude_prob(&esdata, request.problst2exclde_);
+  read_besd_file(&esdata, std::string(request.eqtl_file_name_) + ".besd");
   if (esdata.rowid_.empty() && esdata.bxz_.empty()) {
     printf("ERROR: no data are included in the analysis.\n");
     exit(ERROR_EQTL_NO_DATA);
   }
 
   std::vector<SmrResult> smrrlts;
-  if (bFileName)
-    smr_heidi_func(smrrlts, outFileName, &bdata, &gdata, &esdata, cis_itvl, heidioffFlag, heidiskipthresh, refSNP,
-                   p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mth, opt, ld_min, opt_hetero,
-                   sampleoverlap, pmecs, minCor, prb_snp, targetLstflg, runtime, analysis_options);
+  if (request.b_file_name_)
+    smr_heidi_func(smrrlts, request.out_file_name_, &bdata, &gdata, &esdata, request.cis_itvl_, request.heidioff_flag_,
+                   request.heidiskipthresh_, request.ref_snp_, request.p_hetero_, request.ld_prune_, request.m_hetero_,
+                   request.p_smr_, request.threshpsmrest_, request.new_het_mth_, request.opt_slct_flag_, request.ld_min_,
+                   request.opt_hetero_, request.sampleoverlap_, request.pmecs_, request.minsnpcor_, prb_snp, targetLstflg,
+                   runtime, analysis_options);
   else {
-    smr_heidi_func(smrrlts, outFileName, &ldinfo, bld, &gdata, &esdata, cis_itvl, heidioffFlag, heidiskipthresh, refSNP,
-                   p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mth, opt, ld_min, opt_hetero,
-                   sampleoverlap, pmecs, minCor, prb_snp, targetLstflg, runtime, analysis_options);
+    smr_heidi_func(smrrlts, request.out_file_name_, &ldinfo, bld, &gdata, &esdata, request.cis_itvl_,
+                   request.heidioff_flag_, request.heidiskipthresh_, request.ref_snp_, request.p_hetero_,
+                   request.ld_prune_, request.m_hetero_, request.p_smr_, request.threshpsmrest_, request.new_het_mth_,
+                   request.opt_slct_flag_, request.ld_min_, request.opt_hetero_, request.sampleoverlap_, request.pmecs_,
+                   request.minsnpcor_, prb_snp, targetLstflg, runtime, analysis_options);
     if (bld) {
       fclose(bld);
     }

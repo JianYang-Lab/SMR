@@ -752,6 +752,72 @@ CliOptions parse_options(int option_num, char* option_str[]) {
   return options;
 }
 
+static SmrRequest make_smr_request(const CliOptions& options, char* out_file_name, const RuntimeContext& runtime,
+                                   const AnalysisOptions& analysis_options) {
+  SmrRequest request;
+  request.out_file_name_ = out_file_name;
+  request.b_file_name_ = options.b_file_name_;
+  request.bld_file_name_ = options.bld_file_name_;
+  request.gwas_file_name_ = options.gwas_file_name_;
+  request.eqtl_file_name_ = options.eqtl_file_name_;
+
+  request.indilst_name_ = options.indilst_name_;
+  request.indilst2remove_ = options.indilst2remove_;
+  request.snplst_name_ = options.snplst_name_;
+  request.snplst2exclde_ = options.snplst2exclde_;
+  request.problst_name_ = options.problst_name_;
+  request.problst2exclde_ = options.problst2exclde_;
+  request.genelist_name_ = options.genelist_name_;
+  request.prbseqregion_ = options.prbseqregion_;
+  request.targetsnpproblst_name_ = options.targetsnpproblst_name_;
+  request.snpproblst_name_ = options.snpproblst_name_;
+
+  request.b_flag_ = options.b_flag_;
+  request.maf_ = options.maf_;
+  request.p_hetero_ = options.p_hetero_;
+  request.ld_prune_ = options.ld_prune_;
+  request.ld_min_ = options.ld_min_;
+  request.m_hetero_ = options.m_hetero_;
+  request.opt_hetero_ = options.opt_hetero_;
+  request.p_smr_ = options.p_smr_;
+  request.ref_snp_ = options.ref_snp_;
+  request.heidioff_flag_ = options.heidioff_flag_;
+  request.heidiskipthresh_ = options.heidiskipthresh_;
+  request.cis_flag_ = options.cis_flag_;
+  request.cis_itvl_ = options.cis_itvl_;
+  request.threshpsmrest_ = options.threshpsmrest_;
+  request.new_het_mth_ = options.new_het_mth_;
+  request.opt_slct_flag_ = options.opt_slct_flag_;
+  request.sampleoverlap_ = options.sampleoverlap_;
+  request.pmecs_ = options.pmecs_;
+  request.minsnpcor_ = options.minsnpcor_;
+
+  request.chr_ = options.chr_;
+  request.prbchr_ = options.prbchr_;
+  request.snpchr_ = options.snpchr_;
+  request.prbname_ = options.prbname_;
+  request.fromprbname_ = options.fromprbname_;
+  request.toprbname_ = options.toprbname_;
+  request.prb_wind_ = options.prb_wind_;
+  request.fromprbkb_ = options.fromprbkb_;
+  request.toprbkb_ = options.toprbkb_;
+  request.prbwind_flag_ = options.prbwind_flag_;
+  request.genename_ = options.genename_;
+  request.snprs_ = options.snprs_;
+  request.fromsnprs_ = options.fromsnprs_;
+  request.tosnprs_ = options.tosnprs_;
+  request.snp_wind_ = options.snp_wind_;
+  request.fromsnpkb_ = options.fromsnpkb_;
+  request.tosnpkb_ = options.tosnpkb_;
+  request.snpwind_flag_ = options.snpwind_flag_;
+
+  request.diff_freq_ = options.diff_freq_;
+  request.diff_freq_ratio_ = options.diff_freq_ratio_;
+  request.runtime_ = runtime;
+  request.analysis_options_ = analysis_options;
+  return request;
+}
+
 void dispatch_options(const CliOptions& options) {
 #ifndef __APPLE__
   #if defined _WIN64 || defined _WIN32
@@ -770,6 +836,9 @@ void dispatch_options(const CliOptions& options) {
   char* out_file_name = options.out_file_name_ != nullptr ? options.out_file_name_ : default_out_name;
   const RuntimeContext runtime{options.thread_num_, false};
   const AnalysisOptions analysis_options{options.force_freq_check_, options.max_num_ld_};
+  SmrRequest smr_request;
+  if (options.smr_flag_ && !options.smr_trans_flag_)
+    smr_request = make_smr_request(options, out_file_name, runtime, analysis_options);
 
   /*
       show sample size/
@@ -934,12 +1003,7 @@ void dispatch_options(const CliOptions& options) {
   }
 
   else if (options.smr_flag_ && !options.smr_trans_flag_)
-    run_smr(out_file_name, options.b_file_name_, options.bld_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_,
-        options.b_flag_, options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_, options.problst2exclde_, options.p_smr_, options.ref_snp_,
-        options.heidioff_flag_, options.heidiskipthresh_, options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_,
-        options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_,
-        options.snpwind_flag_, options.cis_flag_, options.threshpsmrest_, options.new_het_mth_, options.opt_slct_flag_, options.prbseqregion_, options.ld_min_, options.sampleoverlap_, options.pmecs_,
-        options.minsnpcor_, options.targetsnpproblst_name_, options.snpproblst_name_, options.diff_freq_, options.diff_freq_ratio_, runtime, analysis_options);
+    run_smr(smr_request);
 
   else if (options.est_effe_spl_size_flg_)
     est_effect_splsize(options.eqtlsmaslst_name_, options.eqtl_file_name_, options.snplst_name_, options.problst_name_, options.snplst2exclde_, options.problst2exclde_, options.p_smr_);

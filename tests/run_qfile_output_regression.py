@@ -611,12 +611,13 @@ def cells_by_ids(prefix):
     return besd, esi, epi, cells
 
 
-def verify_besd_against(prefix, expected_type, expected_snps, expected_probes, expected_cells, expect_raw=None):
+def verify_besd_against(prefix, expected_type, expected_snps, expected_probes, expected_cells, expect_raw=None,
+                        expected_sample_size=-9):
     besd, esi, epi, cells = cells_by_ids(prefix)
     if besd["type"] != expected_type:
         raise AssertionError(f"{prefix}: type {besd['type']} != {expected_type}")
-    if besd["sample_size"] != -9:
-        raise AssertionError(f"{prefix}: sample size {besd['sample_size']} != -9")
+    if besd["sample_size"] != expected_sample_size:
+        raise AssertionError(f"{prefix}: sample size {besd['sample_size']} != {expected_sample_size}")
     if len(esi) != len(expected_snps):
         raise AssertionError(f"{prefix}: ESI count {len(esi)} != {len(expected_snps)}")
     for index, (row, expected) in enumerate(zip(esi, expected_snps)):
@@ -914,7 +915,7 @@ def main():
         ("qfile_sparse_positive", "--make-besd", SPARSE_FILE_TYPE_3),
         ("qfile_dense_positive", "--make-besd-dense", DENSE_FILE_TYPE_3),
     ):
-        def make_verify(prefix, file_type, require_warning=False):
+        def make_verify(prefix, file_type, require_warning=False, expected_sample_size=-9):
             def verify(cwd, output):
                 verify_besd_against(
                     Path(cwd) / prefix,
@@ -922,6 +923,7 @@ def main():
                     BASE_SNPS,
                     BASE_PROBES,
                     BASE_CELLS,
+                    expected_sample_size=expected_sample_size,
                 )
                 if require_warning and "switched ref allele with alt allele" not in normalized(output):
                     raise AssertionError(f"{prefix}: missing switched-allele warning")
@@ -929,6 +931,8 @@ def main():
                     summary = (Path(cwd) / f"{prefix}.summary").read_text(encoding="utf-8")
                     if "{P1,1,1500}" not in summary or "{P2,1,1600}" not in summary:
                         raise AssertionError(f"{prefix}: summary missing probe entries")
+                if name == "qfile_sparse_positive" and "Saving sample size" in output:
+                    raise AssertionError("default qfile unexpectedly emitted an add-n sample-size log")
             return verify
         suite.add_positive(
             name,
@@ -939,6 +943,23 @@ def main():
             ["result.besd", "result.esi", "result.epi"]
             + (["result.summary"] if expected_type == SPARSE_FILE_TYPE_3 else []),
         )
+
+    def verify_qfile_addn(cwd, output):
+        make_verify("result", SPARSE_FILE_TYPE_3, require_warning=True, expected_sample_size=321)(cwd, output)
+        expected_log = "Saving sample size 321 to the file result.besd."
+        if expected_log not in output:
+            raise AssertionError(f"qfile add-n missing exact log {expected_log!r}")
+        if decode_besd(Path(cwd) / "result")["sample_size"] != 321:
+            raise AssertionError("qfile add-n header does not contain 321")
+
+    suite.add_positive(
+        "qfile_addn_sample_size_log",
+        "qfile_positive",
+        None,
+        ["--qfile", fixtures["base_qfile"], "--make-besd", "--add-n", "321", "--out", "result"],
+        verify_qfile_addn,
+        ["result.besd", "result.esi", "result.epi", "result.summary"],
+    )
 
     def verify_lowsparse(cwd, output):
         expected_snps = [

@@ -2017,7 +2017,23 @@ def run_update_scenarios(suite, fx):
         "add_n_positive",
         ["--beqtl-summary", q_dense, "--make-besd", "--add-n", "12345", "--out", "out"],
         check_add_n,
-        stdout_has=("--add-n 12345",),
+        stdout_has=("--add-n 12345", "Adding the sample size  12345 to the file out.besd."),
+    )
+
+    def check_ssck_sample_log(cwd, binary):
+        header = read_besd(cwd / "out")["header"]
+        if header[1] != 500:
+            raise AssertionError(f"ssck sample size was not preserved: {header[1]}")
+
+    # The pinned reference drops ssck from the header on this path, so this
+    # scenario characterizes the restored log rather than comparing artifacts.
+    suite.positive(
+        "ssck_sample_size_log",
+        ["--beqtl-summary", q_dense, "--make-besd", "--out", "out"],
+        check_ssck_sample_log,
+        stdout_has=("Saving the sample size 500 to the file out.besd.",),
+        stdout_lacks=("Adding the sample size",),
+        compare_reference=False,
     )
     suite.negative(
         "add_n_neg_negative_value",

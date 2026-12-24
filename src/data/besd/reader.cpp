@@ -803,6 +803,9 @@ void make_full_besd(char* outFileName, char* eqtlFileName, char* snplstName, cha
   smr1 = fopen(esdfile.c_str(), "wb");
   if (!smr1) throw std::runtime_error("Error: can not open the BESD file " + esdfile + " to save!");
   if (eqtlinfo.val_num_ == 0) {
+    if (addn != -9) {
+      printf("Adding the sample size  %d to the file %s.\n", addn, esdfile.c_str());
+    }
     write_besd_header(smr1, DENSE_FILE_TYPE_3, addn, static_cast<int>(eqtlinfo.esi_include_.size()),
                       static_cast<int>(eqtlinfo.include_.size()));
 
@@ -819,6 +822,9 @@ void make_full_besd(char* outFileName, char* eqtlFileName, char* snplstName, cha
     fwrite(buffer, sizeof(float), bsize, smr1);
     free(buffer);
   } else {
+    if (addn != -9) {
+      printf("Adding the sample size  %d to the file %s.\n", addn, esdfile.c_str());
+    }
     write_besd_header(smr1, SPARSE_FILE_TYPE_3, addn, static_cast<int>(eqtlinfo.esi_include_.size()),
                       static_cast<int>(eqtlinfo.include_.size()));
 

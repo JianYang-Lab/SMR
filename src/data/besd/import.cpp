@@ -1566,6 +1566,7 @@ void save_txts_dbesd(char* outFileName, long esiNum, long epiNum, std::vector<in
     exit(EXIT_FAILURE);
   }
   std::uint32_t filetype = DENSE_FILE_TYPE_3;
+  if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
   write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
   std::uint64_t bsize = static_cast<std::uint64_t>(esiNum) << 1;
@@ -1676,6 +1677,7 @@ void save_full_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
   }
 
   std::uint32_t filetype = SPARSE_FILE_TYPE_3;
+  if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
   write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
   std::vector<std::uint64_t> cols((epiNum << 1) + 1);
@@ -2003,6 +2005,7 @@ void save_slct_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
     exit(EXIT_FAILURE);
   }
   std::uint32_t filetype = SPARSE_FILE_TYPE_3;
+  if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
   write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
   std::vector<std::uint64_t> cols((epiNum << 1) + 1);
@@ -2588,6 +2591,7 @@ void make_besd_fmat(char* fmatfileName, char* outFileName, bool mateqtlflag, boo
       exit(EXIT_FAILURE);
     }
     std::uint32_t filetype = DENSE_FILE_TYPE_3;
+    if (addn != -9) printf("Saving the sample size %d to the file %s.\n", addn, esdfile.c_str());
     write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
     std::uint64_t bsize = static_cast<std::uint64_t>(esiNum) << 1;
@@ -2625,6 +2629,7 @@ void make_besd_fmat(char* fmatfileName, char* outFileName, bool mateqtlflag, boo
     // std::uint64_t: valNum
     // std::uint64_t[(epiNum << 1) + 1]
     std::uint32_t filetype = SPARSE_FILE_TYPE_3;
+    if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
     write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
     std::vector<std::uint64_t> cols((epiNum << 1) + 1);
@@ -3037,6 +3042,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
       }
 
       std::uint32_t filetype = DENSE_FILE_TYPE_3;  // DENSE_FILE_TYPE_3 is 5 as definded in comm_func.h
+      if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
       write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
       std::uint64_t bsize = static_cast<std::uint64_t>(esiNum) << 1;
@@ -3097,6 +3103,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
 
       // print first 16 int.
       std::uint32_t filetype = SPARSE_FILE_TYPE_3;  // SPARSE_FILE_TYPE_3 is 3 as defined in comm_func.h
+      if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
       write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
       // cols is used to record Beta SE value and SNP index offset for
@@ -3159,6 +3166,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
 
     // Wirte first 16 int.
     std::uint32_t filetype = SPARSE_FILE_TYPE_3;  // the micro value is 3 as defined in comm_func.h
+    if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
     write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
     std::vector<std::uint64_t> cols((epiNum << 1) + 1);

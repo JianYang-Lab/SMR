@@ -299,6 +299,11 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
       }
     }
     if (j == 0) {
+      if (addn != -9) {
+        printf("Adding the sample size  %d to the file %s.\n", addn, esdfile.c_str());
+      } else if (ssck != -9) {
+        printf("Saving the sample size %d to the file %s.\n", ssck, esdfile.c_str());
+      }
       write_besd_header(smr1, ft2save, addn != -9 ? addn : ssck, static_cast<int>(esiNum), epiNum);
     }
     fwrite(buffer, sizeof(float), bsize, smr1);
@@ -557,6 +562,11 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
       fclose(fptr);
     }
     if (j == 0) {
+      if (addn != -9) {
+        printf("Adding the sample size  %d to the file %s.\n", addn, esdfile.c_str());
+      } else if (ssck != -9) {
+        printf("Saving the sample size %d to the file %s.\n", ssck, esdfile.c_str());
+      }
       write_besd_header(smr1, ft2save, addn != -9 ? addn : ssck, static_cast<int>(esiNum), static_cast<int>(epiNum));
     }
     fwrite(buffer, sizeof(float), vnum, smr1);
@@ -1044,6 +1054,11 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
     cols[(j + 1) << 1] = (real_num << 1) + cols[j << 1];
     valNum += real_num * 2;
   }
+  if (addn != -9) {
+    printf("Adding the sample size  %d to the file %s.\n", addn, esdfile.c_str());
+  } else if (ssck != -9) {
+    printf("Saving the sample size %d to the file %s.\n", ssck, esdfile.c_str());
+  }
   write_besd_header(smr1, ft2save, addn != -9 ? addn : ssck, static_cast<int>(esiNum), static_cast<int>(epiNum));
 
   fwrite(&valNum, sizeof(std::uint64_t), 1, smr1);
@@ -1335,6 +1350,11 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
     valNum += real_num * 2;
   }
 
+  if (addn != -9) {
+    printf("Adding the sample size  %d to the file %s.\n", addn, esdfile.c_str());
+  } else if (ssck != -9) {
+    printf("Saving the sample size %d to the file %s.\n", ssck, esdfile.c_str());
+  }
   write_besd_header(smr1, ft2save, addn != -9 ? addn : ssck, static_cast<int>(esiNum), static_cast<int>(epiNum));
 
   fwrite(&valNum, sizeof(std::uint64_t), 1, smr1);
@@ -1570,6 +1590,11 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
     free_snplist(snpinfo);
   }
 
+  if (addn != -9) {
+    printf("Adding the sample size  %d to the file %s.\n", addn, esdfile.c_str());
+  } else if (ssck != -9) {
+    printf("Saving the sample size %d to the file %s.\n", ssck, esdfile.c_str());
+  }
   write_besd_header(smr1, ft2save, addn != -9 ? addn : ssck, static_cast<int>(esi_rs.size()),
                     static_cast<int>(epiNum));
 
@@ -1963,6 +1988,11 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
     valNum += real_num * 2;
   }
 
+  if (addn != -9) {
+    printf("Adding the sample size  %d to the file %s.\n", addn, esdfile.c_str());
+  } else if (ssck != -9) {
+    printf("Saving the sample size %d to the file %s.\n", ssck, esdfile.c_str());
+  }
   write_besd_header(smr1, ft2save, addn != -9 ? addn : ssck, static_cast<int>(eqtlinfo.snp_num_),
                     static_cast<int>(epiNum));
 
@@ -2714,6 +2744,11 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
     free2(&prbifo.genename_);
   }
 
+  if (addn != -9) {
+    printf("Adding the sample size  %d to the file %s.\n", addn, esdfile.c_str());
+  } else if (ssck != -9) {
+    printf("Saving the sample size %d to the file %s.\n", ssck, esdfile.c_str());
+  }
   write_besd_header(smr1, ft2save, addn != -9 ? addn : ssck, static_cast<int>(etmp.esi_include_.size()),
                     static_cast<int>(etmp.include_.size()));
 

@@ -8,6 +8,7 @@
 #include "import.h"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cmath>
 #include <cstddef>
@@ -17,6 +18,7 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <string_view>
 #include <unordered_map>
 
 #include <zlib.h>
@@ -54,6 +56,69 @@ int parse_int(const std::string& text) {
   std::from_chars_result result = std::from_chars(first, last, value);
   if (result.ec == std::errc() && result.ptr == last) return value;
   return std::atoi(first);
+}
+
+double parse_double(std::string_view text) {
+  const char* first = text.data();
+  const char* last = first + text.size();
+  double value = 0.0;
+  std::from_chars_result result = std::from_chars(first, last, value);
+  if (result.ec == std::errc() && result.ptr == last && value == value) return value;
+  const std::string owned(text);
+  return std::atof(owned.c_str());
+}
+
+int parse_int(std::string_view text) {
+  const char* first = text.data();
+  const char* last = first + text.size();
+  int value = 0;
+  std::from_chars_result result = std::from_chars(first, last, value);
+  if (result.ec == std::errc() && result.ptr == last) return value;
+  const std::string owned(text);
+  return std::atoi(owned.c_str());
+}
+
+bool is_na_token(std::string_view value) {
+  return value.size() == 2 && (value[0] == 'N' || value[0] == 'n') && (value[1] == 'A' || value[1] == 'a');
+}
+
+bool is_legacy_na_token(std::string_view value) {
+  return value == "NA" || value == "na";
+}
+
+std::string upper_token(std::string_view value) {
+  std::string result(value);
+  string_utils::to_upper(result);
+  return result;
+}
+
+int split_qfile_tokens(const char* line, std::array<std::string_view, 14>& tokens) {
+  static const auto is_content = [] {
+    std::array<bool, 256> table{};
+    for (unsigned char ch : std::string_view(
+             "`1234567890-=~!@#$%^&*()_+qwertyuiop[]\\asdfghjkl;'zxcvbnm,./QWERTYUIOP{}|ASDFGHJKL:\"ZXCVBNM<>? \t\n"))
+      table[ch] = true;
+    for (unsigned char ch : std::string_view(", \t\n")) table[ch] = false;
+    return table;
+  }();
+
+  int count = 0;
+  const char* token_start = nullptr;
+  for (const char* cursor = line;; ++cursor) {
+    const unsigned char ch = static_cast<unsigned char>(*cursor);
+    if (ch != '\0' && is_content[ch]) {
+      if (token_start == nullptr) token_start = cursor;
+    } else {
+      if (token_start != nullptr) {
+        if (count < static_cast<int>(tokens.size()))
+          tokens[count] = std::string_view(token_start, static_cast<std::size_t>(cursor - token_start));
+        ++count;
+        token_start = nullptr;
+      }
+      if (ch == '\0') break;
+    }
+  }
+  return count;
 }
 
 }  // namespace
@@ -2681,52 +2746,52 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
   std::unordered_map<std::string, int>::iterator iter;
 
   long rsprbmapsize(0);
+  std::array<std::string_view, 14> fields;
   while (fgets(buf, MAX_LINE_SIZE, qfile)) {
-    // begin, check qfile format and some field.
-    vs_buf.clear();
-    int col_num = split_string(buf, vs_buf, ", \t\n");
+    // Tokenize in place without constructing fourteen strings per record.
+    const int col_num = split_qfile_tokens(buf, fields);
     if (col_num != 14) {
       printf("ERROR: the number of columns is incorrect in row %ld.\n", lineNum + 2);
       exit(EXIT_FAILURE);
     }
-    if ((vs_buf[0] == "NA" || vs_buf[0] == "na")) {
+    if (is_legacy_na_token(fields[0])) {
       printf("ERROR: SNP name is \"NA\".\n");
       exit(EXIT_FAILURE);
     }
-    if (!save_dense_flag && (vs_buf[1] == "NA" || vs_buf[1] == "na")) {
+    if (!save_dense_flag && is_legacy_na_token(fields[1])) {
       printf("ERROR: chromosome infomation of SNP is \"NA\".\n");
       exit(EXIT_FAILURE);
     }
-    if (!save_dense_flag && (vs_buf[6] == "NA" || vs_buf[6] == "na")) {
+    if (!save_dense_flag && is_legacy_na_token(fields[6])) {
       printf("ERROR: Probe name is missing.\n");
       exit(EXIT_FAILURE);
     }
-    if (!save_dense_flag && (vs_buf[7] == "NA" || vs_buf[7] == "na")) {
+    if (!save_dense_flag && is_legacy_na_token(fields[7])) {
       printf("ERROR: chromosome infomation of probe is \"NA\". \n");
       exit(EXIT_FAILURE);
     }
-    if (!save_dense_flag && (vs_buf[2] == "NA" || vs_buf[2] == "na")) {
+    if (!save_dense_flag && is_legacy_na_token(fields[2])) {
       printf("ERROR: SNP position is \"NA\". \n");
       exit(EXIT_FAILURE);
     }
-    if (!save_dense_flag && (vs_buf[8] == "NA" || vs_buf[8] == "na")) {
+    if (!save_dense_flag && is_legacy_na_token(fields[8])) {
       printf("ERROR: probe position is \"NA\". \n");
       exit(EXIT_FAILURE);
     }
-    if ((vs_buf[3] == "NA" || vs_buf[4] == "NA" || vs_buf[3] == "na" || vs_buf[4] == "na") && !warningdone) {
+    if ((is_legacy_na_token(fields[3]) || is_legacy_na_token(fields[4])) && !warningdone) {
       printf(
           "WARING: Allele information of one or more SNPs is \"NA\". \
                     This may cause incorrect positive/negative sign of effect size \
                     when conducting allele check.\n");
       warningdone = true;
     }
-    if ((vs_buf[5] == "NA" || vs_buf[5] == "na")) {
+    if (is_legacy_na_token(fields[5])) {
       if (!warningdone1) {
         printf("WARING: allele frequency of one or more SNPs are missing.\n");
         warningdone1 = true;
       }
     } else {
-      float fq = parse_double(vs_buf[5]);
+      float fq = parse_double(fields[5]);
       if (fq <= 1e-8 || fq >= 1) {
         printf("ERROR: Allele frequency should be between 0 and 1 in row %ld.\n", lineNum + 2);
         exit(EXIT_FAILURE);
@@ -2734,46 +2799,48 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
     }
 
     int tmpchr = 0;
-    to_upper(vs_buf[1]);
-    if (!vs_buf[1].compare("X")) tmpchr = 23;
-    else if (!vs_buf[1].compare("Y")) tmpchr = 24;
-    else tmpchr = parse_int(vs_buf[1]);
-    to_upper(vs_buf[3]);
-    to_upper(vs_buf[4]);
-    to_upper(vs_buf[5]);
-    to_upper(vs_buf[11]);
-    to_upper(vs_buf[12]);
-    to_upper(vs_buf[13]);
-    if (!vs_buf[11].compare("NA")) {
+    const std::string chromosome = upper_token(fields[1]);
+    if (chromosome == "X") tmpchr = 23;
+    else if (chromosome == "Y") tmpchr = 24;
+    else tmpchr = parse_int(fields[1]);
+    std::string allele1 = upper_token(fields[3]);
+    std::string allele2 = upper_token(fields[4]);
+    const bool freq_missing = is_na_token(fields[5]);
+    const bool se_missing = is_na_token(fields[12]);
+    const bool p_missing = is_na_token(fields[13]);
+    if (is_na_token(fields[11])) {
       printf(
           "WARNING: this row is omitted because the effect size of the SNP \
                     is missing (\"NA\").\n");
       printf("%s\n", buf);
       continue;
     }
-    if (!vs_buf[12].compare("NA") && vs_buf[13] == "NA") {
+    if (se_missing && p_missing) {
       printf("WARNING: both of SE and P are missing (\"NA\"), this row is omitted.\n");
       printf("%s\n", buf);
       continue;
     }
-    if (vs_buf[13] != "NA" && parse_double(vs_buf[13]) < 0) {
+    if (!p_missing && parse_double(fields[13]) < 0) {
       printf("ERROR: p-value should be positive in row %ld.\n", lineNum + 2);
       printf("%s\n", buf);
       exit(EXIT_FAILURE);
     }
 
+    const std::string snp_id(fields[0]);
+    const std::string probe_id(fields[6]);
     // check duplication of snp prob conctenate.
-    std::string rsprb = vs_buf[0] + ":" + vs_buf[6];
+    std::string rsprb = snp_id + ":" + probe_id;
     rs_prb_map.insert(std::pair<std::string, int>(rsprb.c_str(), lineNum));
     if (rsprbmapsize < rs_prb_map.size()) {
       rsprbmapsize = rs_prb_map.size();
     } else {
-      printf("ERROR: duplicated records found for the SNP %s and the probe %s.\n", vs_buf[0].c_str(),
-             vs_buf[6].c_str());
+      printf("ERROR: duplicated records found for the SNP %s and the probe %s.\n", snp_id.c_str(), probe_id.c_str());
       exit(EXIT_FAILURE);
     }
 
-    iter = esi_map.find(vs_buf[0]);
+    bool alleles_switched = false;
+    std::string flipped_beta;
+    iter = esi_map.find(snp_id);
     // if snp not show up first time, check if its information is
     //  consistent with previous.
     if (iter != esi_map.end()) {
@@ -2786,62 +2853,64 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
         printf(
             "ERROR: the same SNP ID %s on different \
                         chromosomes, please check.\n",
-            vs_buf[0].c_str());
+            snp_id.c_str());
         exit(EXIT_FAILURE);
       }
-      if (parse_int(vs_buf[2]) != esi_bp) {
+      if (parse_int(fields[2]) != esi_bp) {
         printf(
             "ERROR: multiple positions found for the \
                         same SNP %s on Chromosome %s, please check.\n",
-            vs_buf[0].c_str(), vs_buf[1].c_str());
+            snp_id.c_str(), chromosome.c_str());
         exit(EXIT_FAILURE);
       }
-      if (esi_a1 == vs_buf[3] && esi_a2 == vs_buf[4]) {
+      if (esi_a1 == allele1 && esi_a2 == allele2) {
         ;
-      } else if (esi_a1 == vs_buf[4] && esi_a2 == vs_buf[3]) {
+      } else if (esi_a1 == allele2 && esi_a2 == allele1) {
         printf(
             "WARING: switched ref allele with alt allele \
                         of SNP %s found. Then the sign of beta value \
                         is changed.\n",
-            vs_buf[0].c_str());
-        vs_buf[11] = atos(-1.0 * parse_double(vs_buf[11]));
-        std::string a0 = vs_buf[3];
-        vs_buf[3] = vs_buf[4];
-        vs_buf[4] = a0;
+            snp_id.c_str());
+        flipped_beta = atos(-1.0 * parse_double(fields[11]));
+        alleles_switched = true;
+        std::swap(allele1, allele2);
       } else {
         printf(
             "ERROR: inconsistent alleles for the SNP %s \
                         with multiple alleles <%s,%s> and <%s,%s>.\n",
-            vs_buf[0].c_str(), esi_a1.c_str(), esi_a2.c_str(), vs_buf[3].c_str(), vs_buf[4].c_str());
+            snp_id.c_str(), esi_a1.c_str(), esi_a2.c_str(), allele1.c_str(), allele2.c_str());
         exit(EXIT_FAILURE);
       }
       // if it is a new snp, store it's name and index into esi_map,
       // creat a new snpinfolst structure, and push it into snpiflist.
     } else {
-      esi_map.insert(std::pair<std::string, int>(vs_buf[0].c_str(), esiNum));
+      esi_map.insert(std::pair<std::string, int>(snp_id.c_str(), esiNum));
       snpinfolst snptmp;
       snptmp.snpchr_ = tmpchr;
-      strcpy2(&snptmp.snprs_, vs_buf[0]);
-      snptmp.bp_ = parse_int(vs_buf[2]);
-      strcpy2(&snptmp.a1_, vs_buf[3]);
-      strcpy2(&snptmp.a2_, vs_buf[4]);
+      strcpy2(&snptmp.snprs_, snp_id);
+      snptmp.bp_ = parse_int(fields[2]);
+      strcpy2(&snptmp.a1_, allele1);
+      strcpy2(&snptmp.a2_, allele2);
       snptmp.gd_ = 0;
-      snptmp.freq_ = vs_buf[5] == "NA" ? -9 : parse_double(vs_buf[5]);
+      snptmp.freq_ = freq_missing ? -9 : parse_double(fields[5]);
       snpiflst.push_back(snptmp);
       esiNum++;
     }
 
+    const auto beta_value = [&] {
+      return alleles_switched ? parse_double(flipped_beta) : parse_double(fields[11]);
+    };
     int prbchr = 0;
-    if (vs_buf[7] == "X" || vs_buf[7] == "x") prbchr = 23;
-    else if (vs_buf[7] == "Y" || vs_buf[7] == "y") prbchr = 24;
-    else prbchr = parse_int(vs_buf[7]);
+    if (fields[7] == "X" || fields[7] == "x") prbchr = 23;
+    else if (fields[7] == "Y" || fields[7] == "y") prbchr = 24;
+    else prbchr = parse_int(fields[7]);
 
     // check if prob id have been showed up before, if
     // it is not first time show up, check the consistence
     // of it's information with previous, and push snp information
     // into associating _ttl vector, which is 2d vector, very line
     // store snp information of a unique prob.
-    iter = epi_map.find(vs_buf[6]);
+    iter = epi_map.find(probe_id);
     if (iter != epi_map.end()) {
       int idx = iter->second;
       int epi_bp = prbiflst[idx].bp_;
@@ -2850,31 +2919,31 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
         printf(
             "ERROR: the same probe ID %s found on different"
             "chromosomes.\n",
-            vs_buf[6].c_str());
+            probe_id.c_str());
         exit(EXIT_FAILURE);
       }
-      if (epi_bp != parse_int(vs_buf[8])) {
+      if (epi_bp != parse_int(fields[8])) {
         printf(
             "ERROR: multiple possions found for the same"
             "probe %s.\n",
-            vs_buf[6].c_str());
+            probe_id.c_str());
         exit(EXIT_FAILURE);
       }
 
-      _ttl_rs[idx].emplace_back(vs_buf[0].c_str());
-      _ttl_beta[idx].push_back(parse_double(vs_buf[11]));
-      if (vs_buf[12] != "NA") {
-        _ttl_se[idx].push_back(parse_double(vs_buf[12]));
+      _ttl_rs[idx].emplace_back(snp_id);
+      _ttl_beta[idx].push_back(beta_value());
+      if (!se_missing) {
+        _ttl_se[idx].push_back(parse_double(fields[12]));
       } else {
         printf("WARNING: SE is missing (\"NA\") in row %ld.\n", lineNum + 2);
         printf("%s\n", buf);
         _ttl_se[idx].push_back(-9);
       }
       if (!save_dense_flag) {
-        _ttl_a1[idx].emplace_back(vs_buf[3].c_str());
-        _ttl_a2[idx].emplace_back(vs_buf[4].c_str());
+        _ttl_a1[idx].emplace_back(allele1);
+        _ttl_a2[idx].emplace_back(allele2);
         _ttl_chr[idx].push_back(tmpchr);
-        _ttl_bp[idx].push_back(parse_int(vs_buf[2]));
+        _ttl_bp[idx].push_back(parse_int(fields[2]));
       }
       // If the prob is show up first time. add prob id and it's index into
       // epi_map. Create probeinfolist structure and store it's information and
@@ -2883,28 +2952,29 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
       // it into list _ttl.
     } else {
       probeinfolst tmpprbinfo;
-      epi_map.insert(std::pair<std::string, int>(vs_buf[6], epiNum));
-      strcpy2(&tmpprbinfo.probe_id_, vs_buf[6]);
+      epi_map.insert(std::pair<std::string, int>(probe_id, epiNum));
+      strcpy2(&tmpprbinfo.probe_id_, probe_id);
       tmpprbinfo.probechr_ = prbchr;
-      tmpprbinfo.bp_ = parse_int(vs_buf[8]);
-      strcpy2(&tmpprbinfo.genename_, vs_buf[9]);
-      tmpprbinfo.orien_ = vs_buf[10][0];
+      tmpprbinfo.bp_ = parse_int(fields[8]);
+      const std::string gene_name(fields[9]);
+      strcpy2(&tmpprbinfo.genename_, gene_name);
+      tmpprbinfo.orien_ = fields[10][0];
       tmpprbinfo.gd_ = 0;
       tmpprbinfo.bfilepath_ = nullptr;
       tmpprbinfo.esdpath_ = nullptr;
       prbiflst.push_back(tmpprbinfo);
 
       std::vector<std::string> rstmp;
-      rstmp.emplace_back(vs_buf[0].c_str());
+      rstmp.emplace_back(snp_id);
       _ttl_rs.push_back(rstmp);
 
       std::vector<float> betatmp;
-      betatmp.push_back(parse_double(vs_buf[11]));
+      betatmp.push_back(beta_value());
       _ttl_beta.push_back(betatmp);
 
       std::vector<float> setmp;
-      if (vs_buf[12] != "NA") {
-        setmp.push_back(parse_double(vs_buf[12]));
+      if (!se_missing) {
+        setmp.push_back(parse_double(fields[12]));
       } else {
         printf("WARNING: SE is missing (\"NA\") in row %ld.\n", lineNum + 2);
         printf("%s\n", buf);
@@ -2914,16 +2984,16 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
       _ttl_se.push_back(setmp);
       if (!save_dense_flag) {
         std::vector<std::string> a1tmp;
-        a1tmp.emplace_back(vs_buf[3].c_str());
+        a1tmp.emplace_back(allele1);
         _ttl_a1.push_back(a1tmp);
         std::vector<std::string> a2tmp;
-        a2tmp.emplace_back(vs_buf[4].c_str());
+        a2tmp.emplace_back(allele2);
         _ttl_a2.push_back(a2tmp);
         std::vector<int> chrtmp;
         chrtmp.push_back(tmpchr);
         _ttl_chr.push_back(chrtmp);
         std::vector<int> bptmp;
-        bptmp.push_back(parse_int(vs_buf[2]));
+        bptmp.push_back(parse_int(fields[2]));
         _ttl_bp.push_back(bptmp);
       }
 

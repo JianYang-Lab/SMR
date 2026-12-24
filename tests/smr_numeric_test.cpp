@@ -1,4 +1,5 @@
-#include "SMR_data.hpp"
+#include "data/besd/reader.h"
+#include "data/summary/qc_filter.hpp"
 #include "analysis/analysis_options.hpp"
 #include "analysis/heidi/heidi_test.hpp"
 #include "analysis/heidi/ld_covariance.hpp"
@@ -38,7 +39,6 @@ FILE* techeQTLfile = nullptr;
 
 namespace smr {
 bool freq_ck_fail(double bfrq, double gfrq, double efrq, double freqthresh);
-void allele_check(EqtlData* etrait, EqtlData* esdata);
 long fill_trans_smr_wk(BedData* bdata, GwasData* gdata, EqtlData* esdata, SmrWorkspace* smrwk, std::vector<int>& topTransRowid,
                        std::vector<int>& topTransBP, std::vector<int>& topTransChr, const char* refSNP, int cis_itvl,
                        int trans_itvl, bool heidioffFlag, int tridx);

@@ -18,7 +18,8 @@
 
 #include "infra/comm_func.hpp"
 #include "data/summary/epi_esi_reader.hpp"
-#include "SMR_data.hpp"
+#include "data/besd/reader.h"
+#include "data/summary/qc_filter.hpp"
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
 

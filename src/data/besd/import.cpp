@@ -26,7 +26,8 @@
 #include <zlib.h>
 
 #include "infra/comm_func.hpp"
-#include "SMR_data.hpp"
+#include "data/besd/reader.h"
+#include "data/genotype/bed_file.hpp"
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
 

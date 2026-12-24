@@ -15,7 +15,6 @@
 #include "data/besd/meta.h"
 #include "infra/comm_func.hpp"
 #include "infra/string_utils.hpp"
-#include "SMR_data.hpp"
 
 using namespace comm_func;
 using namespace string_utils;

@@ -18,7 +18,11 @@
 #include "analysis/analysis_options.hpp"
 #include "infra/comm_func.hpp"
 #include "infra/runtime_context.hpp"
-#include "SMR_data.hpp"
+#include "data/besd/reader.h"
+#include "data/genotype/bed_file.hpp"
+#include "data/summary/epi_esi_reader.hpp"
+#include "data/summary/gwas_reader.hpp"
+#include "data/summary/qc_filter.hpp"
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
 

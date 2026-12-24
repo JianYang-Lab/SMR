@@ -10,7 +10,12 @@
 #include <unordered_map>
 #include <vector>
 
-#include "SMR_data.hpp"
+#include "data/besd/reader.h"
+#include "data/genotype/bed_file.hpp"
+#include "data/genotype/ld_matrix.hpp"
+#include "data/summary/epi_esi_reader.hpp"
+#include "data/summary/gwas_reader.hpp"
+#include "data/summary/qc_filter.hpp"
 #include "analysis/analysis_options.hpp"
 #include "analysis/smr/smr_analysis.hpp"
 #include "error_codes.hpp"

@@ -215,7 +215,7 @@ def load_ground_truth(data_dir: Path) -> GroundTruth:
         q_snp_ids.add(sid)
         if pid not in probes:
             probes[pid] = {"chr": int(pchr), "bp": int(pbp), "gene": gene, "cis_bp": cis_bp}
-        # BESD stores beta and SE as float32 (src/SMR_data.hpp _bxz/_sexz are vector<float>).
+        # BESD stores beta and SE as float32 (src/data/summary/epi_esi_reader.hpp _bxz/_sexz are vector<float>).
         eqtl[(pid, sid)] = (so.f32(float(b)), so.f32(float(se)), float(sfreq), float(pv))
 
     # ESI SNP order in BESD is (chrom, bp) ascending; all 48 fixture SNPs appear in qfile.

@@ -105,7 +105,7 @@ CTest covers synthetic BESD/BLD and SMR workflows, dense mmap, active plot/trans
 
 ## Core Data Structures and Conventions
 
-Main structs are declared in `src/SMR_data.hpp` (`gwasData`, `eqtlInfo`, `SMRWK`, `SMRRLT`) and `src/bfile.hpp` (`bInfo`, `ldInfo`).
+Main structs are declared in `src/data/summary/gwas_reader.hpp` (`GwasData`), `src/data/summary/epi_esi_reader.hpp` (`EqtlData`), `src/analysis/smr/smr_workspace.hpp` (`SmrWorkspace`), `src/analysis/smr/smr_result.h` (`SmrResult`), and `src/data/genotype/bed_file.hpp` / `src/data/genotype/ld_matrix.hpp` (`BedData` / `LdData`).
 
 - **SoA layout**: structs store parallel `std::vector` fields per attribute rather than vectors of per-SNP structs (for cache locality and Eigen/SIMD loops). Adding a field means adding a parallel vector and keeping every filter, resize, swap, and `reset()` path in sync.
 - **Indexing**: `_include` vectors map compact indices to raw indices (e.g., in `bInfo`/`gwasData`); do not confuse compact and raw SNP indices.
@@ -119,11 +119,11 @@ BESD (Binary Effect Size Data) datasets consist of `.besd` (data) + `.esi` (SNP 
 
 - File-type constants are defined in `src/CommFunc.hpp`: `SPARSE_FILE_TYPE_3` (`3`), `DENSE_FILE_TYPE_3` (`5`), and `SPARSE_FILE_TYPE_3F` (`0x40400000`). **Never change these constants or the binary layout** — existing user datasets depend on them.
 - Real I/O and analysis entry points (verify signatures in headers before calling):
-  - Reading: `read_besdfile`, `read_besdfile_mmap` (`src/SMR_data.hpp`), `read_gwas_data`, `read_bimfile`, `ld_report` / BLD readers (`src/bfile.hpp`).
+  - Reading: `read_besd_file`, `read_besd_file_mmap` (`src/data/besd/reader.h`), `read_gwas_data` (`src/data/summary/gwas_reader.hpp`), `read_bim_file`, `read_fam_file`, `read_bed_file` (`src/data/genotype/bed_file.hpp`), `ld_report` / BLD readers (`src/data/genotype/ld_matrix.hpp`).
   - Creation: `make_besd`, `make_besd_byQfile` (`src/data/besd/import.h`).
-  - Allele harmonization: `allele_check` overloads (`src/SMR_data.hpp`); A/T and C/G strand-ambiguous SNPs have subtle logic — read the implementation fully before editing.
-  - SMR / HEIDI: `smr(...)`, `smr_heidi_func(...)`, `heidi_test`, `heidi_test_new`, `heidi_test_ref_new` (`src/SMR_data.hpp`). `--heidi-off` skips HEIDI.
-  - LD helpers: `cor_calc`, `ld_calc_o2m`, `get_square_ldpruning_idxes` (`src/SMR_data.hpp`, `src/bfile.hpp`); LD pruning cap `MAX_NUM_LD` is controlled by `--max_num_ld` (underscore, default 500, allowed 500–10000 in `src/SMR.cpp`).
+  - Allele harmonization: `allele_check` overloads (`src/data/summary/qc_filter.hpp`); A/T and C/G strand-ambiguous SNPs have subtle logic — read the implementation fully before editing.
+  - SMR / HEIDI: `run_smr`, `smr_trans_region` (`src/workflows/smr_workflow.h`), `smr_heidi_func` (`src/analysis/smr/smr_analysis.hpp`), `heidi_test`, `heidi_test_new`, `heidi_test_ref_new` (`src/analysis/heidi/heidi_test.hpp`). `--heidi-off` skips HEIDI.
+  - LD helpers: `cor_calc` (`src/analysis/heidi/ld_covariance.hpp`), `ld_calc_o2m` (`src/data/genotype/ld_matrix.hpp`), `get_square_ldpruning_idxes` (`src/analysis/heidi/heidi_test.hpp`); LD pruning cap `MAX_NUM_LD` is controlled by `--max_num_ld` (underscore, default 500, allowed 500–10000 in `src/SMR.cpp`).
 - **P-value / CDF functions**: route through `StatFunc` wrappers; do not modify `third_party/dcdflib/`.
 - **OpenMP**: globals `thread_num` and `mute` (defined in `src/SMR.cpp`) influence parallel regions and output. Avoid mutating shared state inside OpenMP loops.
 

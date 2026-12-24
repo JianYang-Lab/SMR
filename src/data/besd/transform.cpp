@@ -24,7 +24,9 @@
 
 #include "data/summary/epi_esi_reader.hpp"
 #include "infra/comm_func.hpp"
-#include "SMR_data.hpp"
+#include "data/besd/import.h"
+#include "data/besd/reader.h"
+#include "data/summary/qc_filter.hpp"
 #include "infra/distributions.hpp"
 
 using namespace comm_func;

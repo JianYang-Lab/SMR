@@ -24,7 +24,7 @@
 #include "data/summary/epi_esi_reader.hpp"
 #include "data/summary/gwas_reader.hpp"
 #include "infra/comm_func.hpp"
-#include "SMR_data.hpp"
+#include "data/besd/reader.h"
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
 #include "error_codes.hpp"
@@ -34,8 +34,6 @@ using namespace distributions;
 using namespace string_utils;
 
 namespace smr {
-
-bool is_na(const std::string& val);
 
 void free_gwas_data(GwasData* gdata) {
   gdata->snp_name_.clear();

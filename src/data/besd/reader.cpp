@@ -23,7 +23,7 @@
 #include "data/besd/transform.h"
 #include "data/summary/epi_esi_reader.hpp"
 #include "infra/comm_func.hpp"
-#include "SMR_data.hpp"
+#include "data/summary/qc_filter.hpp"
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
 #include "error_codes.hpp"

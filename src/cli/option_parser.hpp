@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-#include "SMR_data.hpp"
+#include "data/besd/reader.h"
 #include "cli/cli_options.hpp"
 
 namespace smr::cli {

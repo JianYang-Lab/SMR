@@ -22,7 +22,13 @@
 #include "analysis/analysis_options.hpp"
 #include "infra/comm_func.hpp"
 #include "infra/runtime_context.hpp"
-#include "SMR_data.hpp"
+#include "data/besd/import.h"
+#include "data/besd/reader.h"
+#include "data/besd/transform.h"
+#include "data/genotype/bed_file.hpp"
+#include "data/genotype/ld_matrix.hpp"
+#include "data/summary/epi_esi_reader.hpp"
+#include "data/summary/gwas_reader.hpp"
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
 #include "error_codes.hpp"
@@ -37,8 +43,6 @@ using namespace distributions;
 using namespace string_utils;
 
 namespace smr {
-
-void progress_print(float progress);
 
 int get_num_probes(EqtlData* esdata, double p_smr, int cis_itvl) {
   int numprb = 0;

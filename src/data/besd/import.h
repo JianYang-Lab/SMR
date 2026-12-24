@@ -9,6 +9,8 @@
 #include <cstdio>
 #include <vector>
 
+extern FILE* techeQTLfile;
+
 namespace smr {
 
 struct probeinfolst {

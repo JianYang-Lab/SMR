@@ -33,6 +33,47 @@ using namespace string_utils;
 
 namespace smr {
 
+namespace {
+
+struct SparseBesdLayout {
+  std::uint64_t value_count_;
+  std::uint64_t column_count_;
+  std::uint64_t row_start_;
+  std::uint64_t value_start_;
+  std::uint64_t header_bytes_;
+  std::uint64_t expected_file_size_;
+};
+
+void validate_besd_type3_header(const int* fields, std::uint64_t snp_count, std::uint64_t probe_count,
+                                const std::string& besdfile) {
+  const int sample_size = fields[0];
+  if (sample_size != -9) printf("The sample size is %d.\n", sample_size);
+  if (static_cast<std::uint64_t>(fields[1]) != snp_count) {
+    printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n", besdfile.c_str());
+    exit(EXIT_FAILURE);
+  }
+  if (static_cast<std::uint64_t>(fields[2]) != probe_count) {
+    printf("ERROR: The probes in your .epi file are not in consistency with the one in .besd file %s.\n", besdfile.c_str());
+    exit(EXIT_FAILURE);
+  }
+}
+
+SparseBesdLayout make_sparse_besd_layout(std::uint32_t indicator, std::uint64_t probe_count,
+                                         std::uint64_t value_count) {
+  const std::uint64_t reserved_bytes = indicator == SPARSE_FILE_TYPE_3F ? sizeof(std::uint32_t)
+                                                                        : RESERVEDUNITS * sizeof(int);
+  SparseBesdLayout layout;
+  layout.value_count_ = value_count;
+  layout.column_count_ = (probe_count << 1) + 1;
+  layout.row_start_ = reserved_bytes + sizeof(std::uint64_t) + layout.column_count_ * sizeof(std::uint64_t);
+  layout.value_start_ = layout.row_start_ + layout.value_count_ * sizeof(std::uint32_t);
+  layout.header_bytes_ = reserved_bytes + sizeof(std::uint64_t);
+  layout.expected_file_size_ = layout.value_start_ + layout.value_count_ * sizeof(float);
+  return layout;
+}
+
+}  // namespace
+
 bool is_na(const std::string& val) { return val == "NA" || val == "na"; }
 
 void progress_print(float progress) {
@@ -319,21 +360,7 @@ void read_besd_file(EqtlData* eqtlinfo, const std::string& besdfile, bool prtscr
       int length = (RESERVEDUNITS - 1) * sizeof(int);
       char* indicators = new char[length];
       besd.read(indicators, length);
-      auto* tmp = reinterpret_cast<int*>(indicators);
-      int ss = *tmp++;
-      if (ss != -9) {
-        printf("The sample size is %d.\n", ss);
-      }
-      if (*tmp++ != eqtlinfo->snp_num_) {
-        printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n",
-               besdfile.c_str());
-        exit(EXIT_FAILURE);
-      }
-      if (*tmp++ != eqtlinfo->prob_num_) {
-        printf("ERROR: The probes in your .epi file are not in consistency with the one in .besd file %s.\n",
-               besdfile.c_str());
-        exit(EXIT_FAILURE);
-      }
+      validate_besd_type3_header(reinterpret_cast<const int*>(indicators), eqtlinfo->snp_num_, eqtlinfo->prob_num_, besdfile);
       delete[] indicators;
     }
 
@@ -510,7 +537,6 @@ void read_besd_file(EqtlData* eqtlinfo, const std::string& besdfile, bool prtscr
     eqtlinfo->bxz_.clear();
     eqtlinfo->sexz_.clear();
     char* buffer;
-    std::uint64_t colNum = (eqtlinfo->prob_num_ << 1) + 1;
     std::uint64_t valNum;
     std::uint64_t lSize;
 
@@ -522,31 +548,17 @@ void read_besd_file(EqtlData* eqtlinfo, const std::string& besdfile, bool prtscr
       int length = (RESERVEDUNITS - 1) * sizeof(int);
       char* indicators = new char[length];
       besd.read(indicators, length);
-      auto* tmp = reinterpret_cast<int*>(indicators);
-      int ss = *tmp++;
-      if (ss != -9) {
-        printf("The sample size is %d.\n", ss);
-      }
-      if (*tmp++ != eqtlinfo->snp_num_) {
-        printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n",
-               besdfile.c_str());
-        exit(EXIT_FAILURE);
-      }
-      if (*tmp++ != eqtlinfo->prob_num_) {
-        printf("ERROR: The probes in your .epi file are not in consistency with the one in .besd file %s.\n",
-               besdfile.c_str());
-        exit(EXIT_FAILURE);
-      }
+      validate_besd_type3_header(reinterpret_cast<const int*>(indicators), eqtlinfo->snp_num_, eqtlinfo->prob_num_, besdfile);
       delete[] indicators;
     }
 
     besd.read(SIGN, sizeof(std::uint64_t));
     valNum = *reinterpret_cast<std::uint64_t*>(SIGN);
+    const SparseBesdLayout layout = make_sparse_besd_layout(gflag, eqtlinfo->prob_num_, valNum);
+    const std::uint64_t colNum = layout.column_count_;
 
     if (gflag == SPARSE_FILE_TYPE_3F) {
-      if (lSize - (sizeof(std::uint32_t) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t) +
-                   valNum * sizeof(std::uint32_t) + valNum * sizeof(float)) !=
-          0) {
+      if (lSize != layout.expected_file_size_) {
         printf("The file size is %zu", lSize);
         printf(" %zu + %zu + %zu + %zu + %zu\n", sizeof(std::uint32_t), sizeof(std::uint64_t),
                colNum * sizeof(std::uint64_t), valNum * sizeof(std::uint32_t), valNum * sizeof(float));
@@ -554,9 +566,7 @@ void read_besd_file(EqtlData* eqtlinfo, const std::string& besdfile, bool prtscr
         exit(EXIT_FAILURE);
       }
     } else {
-      if (lSize - (RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t) +
-                   valNum * sizeof(std::uint32_t) + valNum * sizeof(float)) !=
-          0) {
+      if (lSize != layout.expected_file_size_) {
         printf("The file size is %zu", lSize);
         printf(" %zu + %zu + %zu + %zu + %zu\n", RESERVEDUNITS * sizeof(int), sizeof(std::uint64_t),
                colNum * sizeof(std::uint64_t), valNum * sizeof(std::uint32_t), valNum * sizeof(float));
@@ -590,17 +600,8 @@ void read_besd_file(EqtlData* eqtlinfo, const std::string& besdfile, bool prtscr
         snp_to_filtered[raw_snp] = static_cast<int>(i);
       }
 
-      std::uint64_t rowSTART = 0;
-      std::uint64_t valSTART = 0;
-      if (gflag == SPARSE_FILE_TYPE_3F) {
-        rowSTART = sizeof(std::uint32_t) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t);
-        valSTART = sizeof(std::uint32_t) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t) +
-                   valNum * sizeof(std::uint32_t);
-      } else {
-        rowSTART = RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t);
-        valSTART = RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t) +
-                   valNum * sizeof(std::uint32_t);
-      }
+      const std::uint64_t rowSTART = layout.row_start_;
+      const std::uint64_t valSTART = layout.value_start_;
       std::vector<std::uint32_t> row_buf;
       std::vector<float> val_buf;
       for (std::size_t i = 0; i < eqtlinfo->include_.size(); ++i) {
@@ -651,9 +652,7 @@ void read_besd_file(EqtlData* eqtlinfo, const std::string& besdfile, bool prtscr
 
       const std::uint64_t expected_payload =
           colNum * sizeof(std::uint64_t) + valNum * sizeof(std::uint32_t) + valNum * sizeof(float);
-      const std::uint64_t header_bytes =
-          (gflag == SPARSE_FILE_TYPE_3F) ? (sizeof(std::uint32_t) + sizeof(std::uint64_t))
-                                         : (RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t));
+      const std::uint64_t header_bytes = layout.header_bytes_;
       std::uint64_t total_read = 0;
       if (colNum > 0) {
         besd.read(reinterpret_cast<char*>(eqtlinfo->cols_.data()),
@@ -1076,21 +1075,7 @@ void read_besd_file_mmap(EqtlData* eqtlinfo, MappedFile mapped, bool prtscr) {
       int length = (RESERVEDUNITS - 1) * sizeof(int);
       char* indicators = mapped.offset<char*>(4);
 
-      auto* tmp = reinterpret_cast<int*>(indicators);
-      int ss = *tmp++;
-      if (ss != -9) {
-        printf("The sample size is %d.\n", ss);
-      }
-      if (*tmp++ != eqtlinfo->snp_num_) {
-        printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n",
-               besdfile.c_str());
-        exit(EXIT_FAILURE);
-      }
-      if (*tmp++ != eqtlinfo->prob_num_) {
-        printf("ERROR: The probes in your .epi file are not in consistency with the one in .besd file %s.\n",
-               besdfile.c_str());
-        exit(EXIT_FAILURE);
-      }
+      validate_besd_type3_header(reinterpret_cast<const int*>(indicators), eqtlinfo->snp_num_, eqtlinfo->prob_num_, besdfile);
     }
 
     int infoLen = sizeof(std::uint32_t);
@@ -1246,7 +1231,6 @@ void read_besd_file_mmap(EqtlData* eqtlinfo, MappedFile mapped, bool prtscr) {
     // clear datastruct for dense befor read sparse
     eqtlinfo->bxz_.clear();
     eqtlinfo->sexz_.clear();
-    std::uint64_t colNum = (eqtlinfo->prob_num_ << 1) + 1;
     std::uint64_t valNum;
     std::uint64_t lSize;
 
@@ -1258,30 +1242,16 @@ void read_besd_file_mmap(EqtlData* eqtlinfo, MappedFile mapped, bool prtscr) {
       char* indicators = mapped.offset<char*>(read_offset);
       read_offset += length;
 
-      auto* tmp = reinterpret_cast<int*>(indicators);
-      int ss = *tmp++;
-      if (ss != -9) {
-        printf("The sample size is %d.\n", ss);
-      }
-      if (*tmp++ != eqtlinfo->snp_num_) {
-        printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n",
-               besdfile.c_str());
-        exit(EXIT_FAILURE);
-      }
-      if (*tmp++ != eqtlinfo->prob_num_) {
-        printf("ERROR: The probes in your .epi file are not in consistency with the one in .besd file %s.\n",
-               besdfile.c_str());
-        exit(EXIT_FAILURE);
-      }
+      validate_besd_type3_header(reinterpret_cast<const int*>(indicators), eqtlinfo->snp_num_, eqtlinfo->prob_num_, besdfile);
     }
 
     valNum = mapped.read_from<std::uint64_t>(read_offset);
     read_offset += sizeof(std::uint64_t);
+    const SparseBesdLayout layout = make_sparse_besd_layout(gflag, eqtlinfo->prob_num_, valNum);
+    const std::uint64_t colNum = layout.column_count_;
 
     if (gflag == SPARSE_FILE_TYPE_3F) {
-      if (lSize - (sizeof(std::uint32_t) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t) +
-                   valNum * sizeof(std::uint32_t) + valNum * sizeof(float)) !=
-          0) {
+      if (lSize != layout.expected_file_size_) {
         printf("The file size is %zu", lSize);
         printf(" %zu + %zu + %zu + %zu + %zu\n", sizeof(std::uint32_t), sizeof(std::uint64_t),
                colNum * sizeof(std::uint64_t), valNum * sizeof(std::uint32_t), valNum * sizeof(float));
@@ -1289,9 +1259,7 @@ void read_besd_file_mmap(EqtlData* eqtlinfo, MappedFile mapped, bool prtscr) {
         exit(EXIT_FAILURE);
       }
     } else {
-      if (lSize - (RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t) +
-                   valNum * sizeof(std::uint32_t) + valNum * sizeof(float)) !=
-          0) {
+      if (lSize != layout.expected_file_size_) {
         printf("The file size is %zu", lSize);
         printf(" %zu + %zu + %zu + %zu + %zu\n", RESERVEDUNITS * sizeof(int), sizeof(std::uint64_t),
                colNum * sizeof(std::uint64_t), valNum * sizeof(std::uint32_t), valNum * sizeof(float));
@@ -1316,17 +1284,8 @@ void read_besd_file_mmap(EqtlData* eqtlinfo, MappedFile mapped, bool prtscr) {
         snp_to_filtered[raw_snp] = static_cast<int>(i);
       }
 
-      std::uint64_t rowSTART = 0;
-      std::uint64_t valSTART = 0;
-      if (gflag == SPARSE_FILE_TYPE_3F) {
-        rowSTART = sizeof(std::uint32_t) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t);
-        valSTART = sizeof(std::uint32_t) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t) +
-                   valNum * sizeof(std::uint32_t);
-      } else {
-        rowSTART = RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t);
-        valSTART = RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t) +
-                   valNum * sizeof(std::uint32_t);
-      }
+      const std::uint64_t rowSTART = layout.row_start_;
+      const std::uint64_t valSTART = layout.value_start_;
       for (std::size_t i = 0; i < eqtlinfo->include_.size(); ++i) {
         std::uint32_t pid = eqtlinfo->include_[i];
         std::uint64_t pos = mapped.read_from<std::uint64_t>(read_offset + (pid << 1) * sizeof(std::uint64_t));

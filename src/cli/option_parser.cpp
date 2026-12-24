@@ -959,7 +959,7 @@ void option(int option_num, char* option_str[]) {
          addn: default is -9.
    */
   else if (make_besd_flag && queryfileflg)
-    make_besd_byQfile(queryFileName, outFileName, save_dense_flag, cis_itvl, trans_itvl, transThres, restThres, addn);
+    make_besd_by_qfile(queryFileName, outFileName, save_dense_flag, cis_itvl, trans_itvl, transThres, restThres, addn);
 
   else if (metaflg)
     meta(eqtlsmaslstName, outFileName, meta_mtd, pmecs, cis_flag, cis_itvl, nmecs, problstName, problst2exclde,
@@ -967,7 +967,7 @@ void option(int option_num, char* option_str[]) {
          snplstName, snplst2exclde, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag);
 
   else if (combineFlg && !metaflg)
-    combineBesd(eqtlsmaslstName, outFileName, save_dense_flag, cis_itvl, trans_itvl, transThres, restThres, genouni,
+    combine_besd(eqtlsmaslstName, outFileName, save_dense_flag, cis_itvl, trans_itvl, transThres, restThres, genouni,
                 addn);
 
   else if (save_dense_flag)
@@ -1063,15 +1063,15 @@ void option(int option_num, char* option_str[]) {
   else if (freqName) update_freq(eqtlFileName, freqName);
 
   else if (refepiName || refesiName) {
-    if (refepiName) update_epifile(eqtlFileName, refepiName);
-    if (refesiName) update_esifile(eqtlFileName, refesiName);
+    if (refepiName) update_epi_file(eqtlFileName, refepiName);
+    if (refesiName) update_esi_file(eqtlFileName, refesiName);
   }
 
   else if (recodeflg)
     make_cojo(outFileName, eqtlFileName, snplstName, snplst2exclde, problstName, problst2exclde, genelistName, bFlag);
 
   else if (ssmrflg && eqtlFileName) {
-    smr_multipleSNP(outFileName, bFileName, bldFileName, gwasFileName, eqtlFileName, maf, indilstName, snplstName,
+    smr_multiple_snp(outFileName, bFileName, bldFileName, gwasFileName, eqtlFileName, maf, indilstName, snplstName,
                     problstName, bFlag, p_hetero, ld_prune, m_hetero, opt_hetero, indilst2remove, snplst2exclde,
                     problst2exclde, p_smr, refSNP, heidioffFlag, heidiskipthresh, cis_itvl, genelistName, chr, prbchr,
                     prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb, prbwindFlag, genename, snpchr, snprs,
@@ -1081,7 +1081,7 @@ void option(int option_num, char* option_str[]) {
   }
 
   else if (ssmrflg && eqtllistFileName) {
-    smr_multipleSNP_v2(outFileName, bFileName, bldFileName, gwasFileName, eqtllistFileName, eqtllistIndex, maf,
+    smr_multiple_snp_v2(outFileName, bFileName, bldFileName, gwasFileName, eqtllistFileName, eqtllistIndex, maf,
                        indilstName, snplstName, problstName, bFlag, p_hetero, ld_prune, m_hetero, opt_hetero,
                        indilst2remove, snplst2exclde, problst2exclde, p_smr, refSNP, heidioffFlag, heidiskipthresh,
                        cis_itvl, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb,

@@ -42,7 +42,7 @@
       "dispatch_order": 5,
       "branch_order": 1,
       "condition": "make_besd_flag && queryfileflg",
-      "actions": ["make_besd_byQfile"],
+      "actions": ["make_besd_by_qfile"],
       "outputs": ["<out>.besd", "<out>.esi", "<out>.epi"]
     },
     {
@@ -58,7 +58,7 @@
       "dispatch_order": 7,
       "branch_order": 1,
       "condition": "combineFlg && !metaflg",
-      "actions": ["combineBesd"],
+      "actions": ["combine_besd"],
       "outputs": ["<out>.besd", "<out>.esi", "<out>.epi", "<out>.summary"]
     },
     {
@@ -146,7 +146,7 @@
       "dispatch_order": 17,
       "branch_order": 1,
       "condition": "refepiName || refesiName",
-      "actions": ["update_epifile", "update_esifile"],
+      "actions": ["update_epi_file", "update_esi_file"],
       "outputs": ["in-place <besd>.epi and/or <besd>.esi rewrite with .bak backup"]
     },
     {
@@ -162,7 +162,7 @@
       "dispatch_order": 19,
       "branch_order": 1,
       "condition": "ssmrflg && eqtlFileName",
-      "actions": ["smr_multipleSNP"],
+      "actions": ["smr_multiple_snp"],
       "outputs": ["<out>.msmr", "<out>.snps4msmr.list"]
     },
     {
@@ -170,7 +170,7 @@
       "dispatch_order": 20,
       "branch_order": 1,
       "condition": "ssmrflg && eqtllistFileName",
-      "actions": ["smr_multipleSNP_v2"],
+      "actions": ["smr_multiple_snp_v2"],
       "outputs": ["<out>_chr<N>.msmr", "<out>_chr<N>.snps4msmr.list"]
     },
     {

@@ -2618,7 +2618,7 @@ void make_besd_fmat(char* fmatfileName, char* outFileName, bool mateqtlflag, boo
   }
 }
 
-void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag, int cis_itvl, int trans_itvl,
+void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag, int cis_itvl, int trans_itvl,
                        float transThres, float restThres, int addn) {
   FILE* qfile = fopen(qfileName, "r");
   if (!qfile) {

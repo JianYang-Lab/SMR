@@ -2070,7 +2070,7 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
   fclose(logfile);
 }
 
-void combineBesd(char* eqtlsmaslstName, char* outFileName, bool save_dense_flag, int cis_itvl, int trans_itvl,
+void combine_besd(char* eqtlsmaslstName, char* outFileName, bool save_dense_flag, int cis_itvl, int trans_itvl,
                  float transThres, float restThres, bool genouni, int addn) {
   std::vector<std::string> smasNames;
 

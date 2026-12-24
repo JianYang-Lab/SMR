@@ -212,7 +212,7 @@ void read_esi4u(eqtlInfo* eqtlinfo, std::string esifile) {
   std::cout << eqtlinfo->_snpNum << " SNPs to be included from [" + esifile + "]." << std::endl;
   esi.close();
 }
-void update_epifile(char* eqtlFileName, char* s_epiFileName) {
+void update_epi_file(char* eqtlFileName, char* s_epiFileName) {
   eqtlInfo eqtlinfo;
   if (eqtlFileName == nullptr) {
     printf("Error: please input the BESD file by the option --beqtl-summary.\n");
@@ -275,7 +275,7 @@ void update_epifile(char* eqtlFileName, char* s_epiFileName) {
   write_epi(std::string(eqtlFileName), &eqtlinfo);
   printf("%d of %llu probes are updated.\n", hit, static_cast<unsigned long long>(eqtlinfo._probNum));
 }
-void update_esifile(char* eqtlFileName, char* s_esiFileName) {
+void update_esi_file(char* eqtlFileName, char* s_esiFileName) {
   eqtlInfo eqtlinfo;
   if (eqtlFileName == nullptr) {
     printf("Error: please input the BESD file by the option --beqtl-summary.\n");

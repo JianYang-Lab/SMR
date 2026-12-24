@@ -14,7 +14,7 @@ struct F2Prb {
   std::string besdpath;
 };
 
-void combineBesd(char* eqtlsmaslstName, char* outFileName, bool save_dense_flag, int cis_itvl, int trans_itvl,
+void combine_besd(char* eqtlsmaslstName, char* outFileName, bool save_dense_flag, int cis_itvl, int trans_itvl,
                  float transThres, float restThres, bool genouni, int addn);
 void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int trans_itvl, float transThres,
                       float restThres, char* genelistName, int chr, int prbchr, char* prbname, char* fromprbname,

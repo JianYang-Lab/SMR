@@ -512,7 +512,7 @@ void ssmr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bda
   }
   free_gwas_data(gdata);
 }
-static void smr_multipleSNP_core(
+static void smr_multiple_snp_core(
     gwasData& gdata, const char* outFileName, char* bFileName, const char* bldFileName, const char* eqtlFileName,
     const MappedFile* besd_mapped, bool perf_trace, double maf, char* indilstName, char* snplstName, char* problstName,
     bool bFlag, double p_hetero, double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
@@ -523,7 +523,7 @@ static void smr_multipleSNP_core(
     char* geneAnnoFileName, int expanWind, double ld_min, double threshpsmrest, bool sampleoverlap, double pmecs,
     int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments);
 
-void smr_multipleSNP(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName,
+void smr_multiple_snp(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName,
                      double maf, char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero,
                      double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
                      char* problst2exclde, double p_smr, char* refSNP, bool heidioffFlag, double heidiskipthresh,
@@ -546,7 +546,7 @@ void smr_multipleSNP(char* outFileName, char* bFileName, char* bldFileName, char
   long int readGwasUsed = readGwasEnd - readGwasStart;
   std::cout << "read gwas computation time:" << readGwasUsed << std::endl;
 
-  smr_multipleSNP_core(gdata, outFileName, bFileName, bldFileName, eqtlFileName, nullptr, false, maf, indilstName,
+  smr_multiple_snp_core(gdata, outFileName, bFileName, bldFileName, eqtlFileName, nullptr, false, maf, indilstName,
                        snplstName, problstName, bFlag, p_hetero, ld_top, m_hetero, opt_hetero, indilst2remove,
                        snplst2exclde, problst2exclde, p_smr, refSNP, heidioffFlag, heidiskipthresh, cis_itvl,
                        genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb,
@@ -555,7 +555,7 @@ void smr_multipleSNP(char* outFileName, char* bFileName, char* bldFileName, char
                        sampleoverlap, pmecs, minCor, ld_top_multi, afthresh, percenthresh, enableGwasComments);
 }
 
-void smr_multipleSNP_v2(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName,
+void smr_multiple_snp_v2(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName,
                         char* qtllistFileName, int qtl_index, double maf, char* indilstName, char* snplstName,
                         char* problstName, bool bFlag, double p_hetero, double ld_top, int m_hetero, int opt_hetero,
                         char* indilst2remove, char* snplst2exclde, char* problst2exclde, double p_smr, char* refSNP,
@@ -631,7 +631,7 @@ void smr_multipleSNP_v2(char* outFileName, char* bFileName, char* bldFileName, c
     out_filename += ("_" + qtl_name + "_chr" + std::to_string(i));
 
     try {
-      smr_multipleSNP_for_each_chr(
+      smr_multiple_snp_for_each_chr(
           out_filename.c_str(), bFileName, bldFileName ? bld_filename.c_str() : nullptr, gdata, qtl_basename.c_str(),
           besd_mapped, maf, indilstName, snplstName, problstName, bFlag, p_hetero, ld_top, m_hetero, opt_hetero,
           indilst2remove, snplst2exclde, problst2exclde, p_smr, refSNP, heidioffFlag, heidiskipthresh, cis_itvl,
@@ -651,7 +651,7 @@ void smr_multipleSNP_v2(char* outFileName, char* bFileName, char* bldFileName, c
   spdlog::info("max memory used: {} bytes", get_memory_usage() - start_mem);
 }
 
-static void smr_multipleSNP_core(
+static void smr_multiple_snp_core(
     gwasData& gdata, const char* outFileName, char* bFileName, const char* bldFileName, const char* eqtlFileName,
     const MappedFile* besd_mapped, bool perf_trace, double maf, char* indilstName, char* snplstName, char* problstName,
     bool bFlag, double p_hetero, double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
@@ -1332,7 +1332,7 @@ static void smr_multipleSNP_core(
   free_gwas_data(&gdata);
 }
 
-void smr_multipleSNP_for_each_chr(
+void smr_multiple_snp_for_each_chr(
     const char* outFileName, char* bFileName, const char* bldFileName, gwasData gdata, const char* eqtlFileName,
     MappedFile besd_mapped, double maf, char* indilstName, char* snplstName, char* problstName, bool bFlag,
     double p_hetero, double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
@@ -1342,7 +1342,7 @@ void smr_multipleSNP_for_each_chr(
     char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* setlstName,
     char* geneAnnoFileName, int expanWind, double ld_min, double threshpsmrest, bool sampleoverlap, double pmecs,
     int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments) {
-  smr_multipleSNP_core(gdata, outFileName, bFileName, bldFileName, eqtlFileName, &besd_mapped, true, maf, indilstName,
+  smr_multiple_snp_core(gdata, outFileName, bFileName, bldFileName, eqtlFileName, &besd_mapped, true, maf, indilstName,
                        snplstName, problstName, bFlag, p_hetero, ld_top, m_hetero, opt_hetero, indilst2remove,
                        snplst2exclde, problst2exclde, p_smr, refSNP, heidioffFlag, heidiskipthresh, cis_itvl,
                        genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb,

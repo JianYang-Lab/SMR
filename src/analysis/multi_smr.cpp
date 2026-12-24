@@ -20,15 +20,15 @@
 #include <stdexcept>
 #include <utility>
 
-#include "CommFunc.hpp"
-#include "StatFunc.hpp"
-#include "StrFunc.hpp"
+#include "infra/comm_func.hpp"
+#include "infra/distributions.hpp"
+#include "infra/string_utils.hpp"
 #include "data/summary/annotation.h"
 #include "error_codes.hpp"
 #include "linalg/DenseSolvers.h"
 #include "linalg/ExecutionContext.hpp"
-#include "mmap_read.hpp"
-#include "perf_timer.hpp"
+#include "infra/mmap_read.hpp"
+#include "infra/perf_timer.hpp"
 
 using namespace CommFunc;
 using namespace StatFunc;

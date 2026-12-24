@@ -3,7 +3,7 @@
 #pragma once
 
 #include "SMR_data.hpp"
-#include "mmap_read.hpp"
+#include "infra/mmap_read.hpp"
 
 namespace SMRDATA {
 void smr_multipleSNP(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName,

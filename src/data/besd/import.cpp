@@ -21,10 +21,10 @@
 
 #include <zlib.h>
 
-#include "CommFunc.hpp"
+#include "infra/comm_func.hpp"
 #include "SMR_data.hpp"
-#include "StatFunc.hpp"
-#include "StrFunc.hpp"
+#include "infra/distributions.hpp"
+#include "infra/string_utils.hpp"
 
 using namespace StatFunc;
 using namespace StrFunc;

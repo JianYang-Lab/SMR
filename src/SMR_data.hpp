@@ -13,7 +13,7 @@
 #include <vector>
 
 #include "bfile.hpp"
-#include "mmap_read.hpp"
+#include "infra/mmap_read.hpp"
 
 extern int thread_num;
 extern bool mute;

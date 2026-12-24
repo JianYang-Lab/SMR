@@ -27,7 +27,7 @@
 
 #include <Eigen/Eigen>
 
-#include "mmap_read.hpp"
+#include "infra/mmap_read.hpp"
 
 using namespace Eigen;
 

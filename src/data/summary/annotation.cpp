@@ -13,8 +13,8 @@
 #include <unordered_map>
 #include <vector>
 
-#include "CommFunc.hpp"
-#include "StrFunc.hpp"
+#include "infra/comm_func.hpp"
+#include "infra/string_utils.hpp"
 
 using namespace CommFunc;
 using namespace StrFunc;

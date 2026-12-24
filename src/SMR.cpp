@@ -14,7 +14,7 @@
 
 #include <spdlog/spdlog.h>
 
-#include "CommFunc.hpp"
+#include "infra/comm_func.hpp"
 #include "analysis/multi_smr.h"
 #include "data/besd/import.h"
 #include "data/besd/meta.h"

@@ -8,7 +8,7 @@
  * details
  */
 
-#include "CommFunc.hpp"
+#include "infra/comm_func.hpp"
 
 #include <algorithm>
 #include <cmath>

@@ -1,7 +1,7 @@
-#include "CommFunc.hpp"
-#include "StatFunc.hpp"
-#include "StrFunc.hpp"
-#include "mmap_read.hpp"
+#include "infra/comm_func.hpp"
+#include "infra/distributions.hpp"
+#include "infra/string_utils.hpp"
+#include "infra/mmap_read.hpp"
 
 #include <cerrno>
 #include <chrono>
@@ -23,7 +23,7 @@
 #include <unistd.h>
 
 #define private public
-#include "perf_timer.hpp"
+#include "infra/perf_timer.hpp"
 #undef private
 
 #include "bfile.hpp"

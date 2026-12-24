@@ -62,11 +62,11 @@ add_library(smr_dcdflib STATIC ${DCDFLIB_SRCS})
 target_include_directories(smr_dcdflib PUBLIC "${CMAKE_SOURCE_DIR}/third_party/dcdflib")
 
 smr_add_module(smr_infra SOURCES
-    src/CommFunc.cpp
-    src/StatFunc.cpp
-    src/StrFunc.cpp
-    src/mmap_read.cpp
-    src/perf_timer.cpp)
+    src/infra/comm_func.cpp
+    src/infra/distributions.cpp
+    src/infra/string_utils.cpp
+    src/infra/mmap_read.cpp
+    src/infra/perf_timer.cpp)
 target_link_libraries(smr_infra PUBLIC smr_dcdflib spdlog::spdlog fmt::fmt)
 
 smr_add_module(smr_plink SOURCES

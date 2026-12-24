@@ -8,13 +8,13 @@
  * details
  */
 
-#include "StatFunc.hpp"
+#include "infra/distributions.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
 
-#include "CommFunc.hpp"
+#include "infra/comm_func.hpp"
 
 extern "C" {
 #include "cdflib.h"

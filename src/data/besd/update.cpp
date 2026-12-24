@@ -15,9 +15,9 @@
 #include <unordered_map>
 #include <vector>
 
-#include "CommFunc.hpp"
+#include "infra/comm_func.hpp"
 #include "SMR_data.hpp"
-#include "StrFunc.hpp"
+#include "infra/string_utils.hpp"
 
 using namespace CommFunc;
 using namespace StrFunc;

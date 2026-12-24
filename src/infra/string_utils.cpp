@@ -8,7 +8,7 @@
  * details
  */
 
-#include "StrFunc.hpp"
+#include "infra/string_utils.hpp"
 
 #include <algorithm>
 #include <string_view>

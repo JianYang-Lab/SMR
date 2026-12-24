@@ -17,10 +17,10 @@
 #include <fmt/base.h>
 #include <spdlog/spdlog.h>
 
-#include "CommFunc.hpp"
+#include "infra/comm_func.hpp"
 #include "SMR_data.hpp"
-#include "StatFunc.hpp"
-#include "StrFunc.hpp"
+#include "infra/distributions.hpp"
+#include "infra/string_utils.hpp"
 #include "error_codes.hpp"
 
 using namespace CommFunc;

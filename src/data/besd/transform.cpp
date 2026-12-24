@@ -20,9 +20,9 @@
 #include <string>
 #include <vector>
 
-#include "CommFunc.hpp"
+#include "infra/comm_func.hpp"
 #include "SMR_data.hpp"
-#include "StatFunc.hpp"
+#include "infra/distributions.hpp"
 
 using namespace CommFunc;
 using namespace StatFunc;

@@ -20,8 +20,8 @@
 #include <fmt/base.h>
 #include <Eigen/Eigen>
 
-#include "CommFunc.hpp"
-#include "StrFunc.hpp"
+#include "infra/comm_func.hpp"
+#include "infra/string_utils.hpp"
 #include "linalg/ExecutionContext.hpp"
 #include "linalg/Gemm.h"
 

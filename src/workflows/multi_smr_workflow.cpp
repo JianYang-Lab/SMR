@@ -48,65 +48,61 @@ using namespace string_utils;
 
 namespace smr {
 
-void smr_multiple_snp_core(
-    GwasData& gdata, const char* outFileName, char* bFileName, const char* bldFileName, const char* eqtlFileName,
-    const MappedFile* besd_mapped, bool perf_trace, double maf, char* indilstName, char* snplstName, char* problstName,
-    bool bFlag, double p_hetero, double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
-    char* problst2exclde, double p_smr, char* refSNP, bool heidioffFlag, double heidiskipthresh, int cis_itvl,
-    char* genelistName, int chr, int prbchr, char* prbname, char* fromprbname, char* toprbname, int prbWind,
-    int fromprbkb, int toprbkb, bool prbwindFlag, char* genename, int snpchr, char* snprs, char* fromsnprs,
-    char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* setlstName,
-    char* geneAnnoFileName, int expanWind, double ld_min, double threshpsmrest, bool sampleoverlap, double pmecs,
-    int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments,
-    const char* freq_check_out_file_name, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
+void smr_multiple_snp_core(GwasData& gdata, const MultiSmrCoreRequest& request) {
+  const MultiSmrRequest& base = request.base_;
+  double afthresh = base.base_.diff_freq_;
+  double percenthresh = base.base_.diff_freq_ratio_;
+  int cis_itvl = base.base_.cis_itvl_;
+  int expanWind = base.set_wind_;
+
   double theta = 0;
-  setNbThreads(runtime.num_threads_);
+  setNbThreads(base.base_.runtime_.num_threads_);
 
   BedData bdata;
   LdData ldinfo;
   FILE* bld = nullptr;
   EqtlData esdata;
-  double threshold = chi_val(1, p_hetero);
-  if (ld_min > ld_top) {
-    printf("ERROR: --ld-min %f is larger than --ld-top %f.\n", ld_min, ld_top);
+  double threshold = chi_val(1, base.base_.p_hetero_);
+  if (base.base_.ld_min_ > base.base_.ld_prune_) {
+    printf("ERROR: --ld-min %f is larger than --ld-top %f.\n", base.base_.ld_min_, base.base_.ld_prune_);
     exit(EXIT_FAILURE);
   }
 
   long int readEsiStart = time(nullptr);
 
-  if (snpchr != 0) {
-    read_esi_file_by_chr(&esdata, std::string(eqtlFileName) + ".esi", snpchr);
+  if (base.base_.snpchr_ != 0) {
+    read_esi_file_by_chr(&esdata, std::string(request.eqtl_file_name_) + ".esi", base.base_.snpchr_);
   } else {
-    read_esi_file(&esdata, std::string(eqtlFileName) + ".esi");
+    read_esi_file(&esdata, std::string(request.eqtl_file_name_) + ".esi");
   }
 
   long int readEsiEnd = time(nullptr);
   long int readEsiUsed = readEsiEnd - readEsiStart;
   std::cout << "read esi computation time:" << readEsiUsed << std::endl;
 
-  esi_man(&esdata, snplstName, chr, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag, false,
-          cis_itvl, prbname);
-  if (snplst2exclde != nullptr) exclude_eqtl_snp(&esdata, snplst2exclde);
+  esi_man(&esdata, base.base_.snplst_name_, base.base_.chr_, base.base_.snpchr_, base.base_.snprs_, base.base_.fromsnprs_, base.base_.tosnprs_, base.base_.snp_wind_, base.base_.fromsnpkb_, base.base_.tosnpkb_, base.base_.snpwind_flag_, false,
+          cis_itvl, base.base_.prbname_);
+  if (base.base_.snplst2exclde_ != nullptr) exclude_eqtl_snp(&esdata, base.base_.snplst2exclde_);
 
   // 记录当前chr，用于后面过滤probe
 
   std::optional<PerfTimer> perf_timer;
-  if (perf_trace) perf_timer.emplace(__FUNCTION__);
+  if (request.perf_trace_) perf_timer.emplace(__FUNCTION__);
 
-  if (bFileName) {
+  if (base.base_.b_file_name_) {
     long int readBFileStart = time(nullptr);
 
-    read_fam_file(&bdata, std::string(bFileName) + ".fam");
-    if (indilstName != nullptr) keep_indi(&bdata, indilstName);
-    if (indilst2remove != nullptr) remove_indi(&bdata, indilst2remove);
+    read_fam_file(&bdata, std::string(base.base_.b_file_name_) + ".fam");
+    if (base.base_.indilst_name_ != nullptr) keep_indi(&bdata, base.base_.indilst_name_);
+    if (base.base_.indilst2remove_ != nullptr) remove_indi(&bdata, base.base_.indilst2remove_);
 
     long int readFamEnd = time(nullptr);
     long int readFamUsed = readFamEnd - readBFileStart;
     std::cout << "read fam computation time:" << readFamUsed << std::endl;
 
-    read_bim_file(&bdata, std::string(bFileName) + ".bim");
-    if (snplstName != nullptr) extract_snp(&bdata, snplstName);
-    if (snplst2exclde != nullptr) exclude_snp(&bdata, snplst2exclde);
+    read_bim_file(&bdata, std::string(base.base_.b_file_name_) + ".bim");
+    if (base.base_.snplst_name_ != nullptr) extract_snp(&bdata, base.base_.snplst_name_);
+    if (base.base_.snplst2exclde_ != nullptr) exclude_snp(&bdata, base.base_.snplst2exclde_);
 
     long int readBimEnd = time(nullptr);
     long int readBimUsed = readBimEnd - readFamEnd;
@@ -118,7 +114,7 @@ void smr_multiple_snp_core(
     long int alleleCheckUsed = alleleCheckEnd - readBimEnd;
     std::cout << "allele check computation time:" << alleleCheckUsed << std::endl;
 
-    read_bed_file(&bdata, std::string(bFileName) + ".bed");
+    read_bed_file(&bdata, std::string(base.base_.b_file_name_) + ".bed");
 
     long int readBedEnd = time(nullptr);
     long int readBedUsed = readBedEnd - alleleCheckEnd;
@@ -130,12 +126,12 @@ void smr_multiple_snp_core(
     long int calcumuUsed = calcumuEnd - readBedEnd;
     std::cout << "calcumu computation time:" << calcumuUsed << std::endl;
 
-    if (maf > 0) {
-      filter_snp_maf(&bdata, maf);
+    if (base.base_.maf_ > 0) {
+      filter_snp_maf(&bdata, base.base_.maf_);
       update_geIndx(&bdata, &gdata, &esdata);
     }
-    if (analysis_options.force_freq_check_) {
-      double prop = freq_check(&bdata, &gdata, &esdata, afthresh, percenthresh, freq_check_out_file_name);
+    if (base.base_.analysis_options_.force_freq_check_) {
+      double prop = freq_check(&bdata, &gdata, &esdata, afthresh, percenthresh, request.freq_check_out_file_name_);
       if (prop > percenthresh) {
         printf(
             "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
@@ -153,12 +149,12 @@ void smr_multiple_snp_core(
     // Read "<inputname>.esi" and "<inputname>.bld"
 
     char inputname[FNAMESIZE];
-    memcpy(inputname, bldFileName, strlen(bldFileName) + 1);
-    char* suffix = inputname + strlen(bldFileName);
+    memcpy(inputname, base.base_.bld_file_name_, strlen(base.base_.bld_file_name_) + 1);
+    char* suffix = inputname + strlen(base.base_.bld_file_name_);
     memcpy(suffix, ".esi", 5);
     read_ld_esi_file(&ldinfo, inputname);
     if (perf_timer) perf_timer->elapsed("read ld esifile");
-    ld_esi_man(&ldinfo, snplstName, snplst2exclde, chr, snprs, fromsnprs, tosnprs, snpWind, false, fromsnpkb, tosnpkb,
+    ld_esi_man(&ldinfo, base.base_.snplst_name_, base.base_.snplst2exclde_, base.base_.chr_, base.base_.snprs_, base.base_.fromsnprs_, base.base_.tosnprs_, base.base_.snp_wind_, false, base.base_.fromsnpkb_, base.base_.tosnpkb_,
                nullptr);
     bdata.chr_ = ldinfo.esi_chr_;
     bdata.bp_ = ldinfo.esi_bp_;
@@ -169,7 +165,7 @@ void smr_multiple_snp_core(
       printf("Error: no SNP included.\n");
       exit(EXIT_FAILURE);
     }
-    allele_check(&ldinfo, &gdata, &esdata, maf, afthresh, percenthresh);
+    allele_check(&ldinfo, &gdata, &esdata, base.base_.maf_, afthresh, percenthresh);
     if (perf_timer) perf_timer->elapsed("allele check");
 
     memcpy(suffix, ".bld", 5);
@@ -200,24 +196,24 @@ void smr_multiple_snp_core(
   long int readeQTLStart = time(nullptr);
 
   std::cout << "Reading eQTL summary data..." << std::endl;
-  read_epi_file(&esdata, std::string(eqtlFileName) + ".epi");
+  read_epi_file(&esdata, std::string(request.eqtl_file_name_) + ".epi");
 
   if (perf_timer) perf_timer->elapsed("read epi file");
 
-  epi_man(&esdata, problstName, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb,
-          prbwindFlag, genename);
+  epi_man(&esdata, base.base_.problst_name_, base.base_.genelist_name_, base.base_.chr_, base.base_.prbchr_, base.base_.prbname_, base.base_.fromprbname_, base.base_.toprbname_, base.base_.prb_wind_, base.base_.fromprbkb_, base.base_.toprbkb_,
+          base.base_.prbwind_flag_, base.base_.genename_);
 
-  if (problst2exclde != nullptr) exclude_prob(&esdata, problst2exclde);
-  if (besd_mapped != nullptr) {
-    read_besd_file_mmap(&esdata, *besd_mapped);
+  if (base.base_.problst2exclde_ != nullptr) exclude_prob(&esdata, base.base_.problst2exclde_);
+  if (request.besd_mapped_ != nullptr) {
+    read_besd_file_mmap(&esdata, *request.besd_mapped_);
   } else {
-    read_besd_file(&esdata, std::string(eqtlFileName) + ".besd");
+    read_besd_file(&esdata, std::string(request.eqtl_file_name_) + ".besd");
   }
 
   if (perf_timer) perf_timer->elapsed("read besd file");
 
   if (esdata.rowid_.empty() && esdata.bxz_.empty()) {
-    printf("No data included from %s in the analysis.\n", eqtlFileName);
+    printf("No data included from %s in the analysis.\n", request.eqtl_file_name_);
     exit(ERROR_EQTL_NO_DATA);
   }
 
@@ -229,8 +225,8 @@ void smr_multiple_snp_core(
   std::vector<std::string> set_name;
   std::vector<std::vector<std::string>> snpset;
   std::vector<int> gene_chr, gene_bp1, gene_bp2;
-  if (setlstName != nullptr) sbat_read_snpset(&bdata, setlstName, set_name, gene_chr, gene_bp1, gene_bp2, snpset);
-  else if (geneAnnoFileName != nullptr) read_geneAnno(geneAnnoFileName, set_name, gene_chr, gene_bp1, gene_bp2);
+  if (base.setlst_name_ != nullptr) sbat_read_snpset(&bdata, base.setlst_name_, set_name, gene_chr, gene_bp1, gene_bp2, snpset);
+  else if (base.gene_anno_name_ != nullptr) read_geneAnno(base.gene_anno_name_, set_name, gene_chr, gene_bp1, gene_bp2);
 
   unsigned int probNum = esdata.prob_num_;
 
@@ -247,7 +243,7 @@ void smr_multiple_snp_core(
     }
   }
 
-  std::string setlstfile = std::string(outFileName) + ".snps4msmr.list";
+  std::string setlstfile = std::string(request.out_file_name_) + ".snps4msmr.list";
   FILE* setlst = nullptr;
   setlst = fopen(setlstfile.c_str(), "w");
   if (!(setlst)) {
@@ -255,7 +251,7 @@ void smr_multiple_snp_core(
     exit(1);
   }
 
-  std::string genelstfile = std::string(outFileName) + ".prbregion4msmr.list";
+  std::string genelstfile = std::string(request.out_file_name_) + ".prbregion4msmr.list";
   FILE* glst = nullptr;
   glst = fopen(genelstfile.c_str(), "w");
   if (!(glst)) {
@@ -263,7 +259,7 @@ void smr_multiple_snp_core(
     exit(1);
   }
 
-  std::string smrfile = std::string(outFileName) + ".msmr";
+  std::string smrfile = std::string(request.out_file_name_) + ".msmr";
   FILE* smr = nullptr;
   smr = fopen(smrfile.c_str(), "w");
   if (!(smr)) {
@@ -317,13 +313,13 @@ void smr_multiple_snp_core(
       int lowerbp = gene_bp1[ii];
       int upperbp = gene_bp2[ii];
       long maxid;
-      if (bFileName) {
-        maxid = fill_smr_wk(&bdata, &gdata, &esdata, &smrwk, refSNP, lowerbp, upperbp, heidioffFlag);
+      if (base.base_.b_file_name_) {
+        maxid = fill_smr_wk(&bdata, &gdata, &esdata, &smrwk, base.base_.ref_snp_, lowerbp, upperbp, base.base_.heidioff_flag_);
       } else {
-        maxid = fill_smr_wk_bounds(&ldinfo, &gdata, &esdata, &smrwk, refSNP, lowerbp, upperbp, heidioffFlag);
+        maxid = fill_smr_wk_bounds(&ldinfo, &gdata, &esdata, &smrwk, base.base_.ref_snp_, lowerbp, upperbp, base.base_.heidioff_flag_);
       }
 
-      if (refSNP != nullptr && maxid == -9) continue;  // heidi SNP is not in selected SNPs
+      if (base.base_.ref_snp_ != nullptr && maxid == -9) continue;  // heidi SNP is not in selected SNPs
       if (smrwk.bxz_.size() == 0) continue;
 
       std::vector<std::uint32_t> slctId;
@@ -352,7 +348,7 @@ void smr_multiple_snp_core(
         // set list
         std::vector<int> matchidx;
         match_only(snpset[ii], smrwk.rs_, matchidx);
-        if (refSNP != nullptr && std::find(matchidx.begin(), matchidx.end(), maxid) == matchidx.end()) continue;
+        if (base.base_.ref_snp_ != nullptr && std::find(matchidx.begin(), matchidx.end(), maxid) == matchidx.end()) continue;
 
         for (int j : matchidx) {
           slctId.push_back(smrwk.cur_id_[j]);
@@ -369,7 +365,7 @@ void smr_multiple_snp_core(
           slct_a2.push_back(smrwk.allele2_[j]);
           slct_freq.push_back(smrwk.freq_[j]);
         }
-        if (refSNP != nullptr) {
+        if (base.base_.ref_snp_ != nullptr) {
           auto ref_position = std::find(matchidx.begin(), matchidx.end(), maxid);
           if (ref_position == matchidx.end()) continue;
           maxid = std::distance(matchidx.begin(), ref_position);
@@ -380,7 +376,7 @@ void smr_multiple_snp_core(
       Map<VectorXd> ei_sexz(&slct_sexz[0], slct_sexz.size());
       VectorXd zsxz;
       zsxz = ei_bxz.array() / ei_sexz.array();
-      if (refSNP == nullptr) maxid = max_abs_id(zsxz);
+      if (base.base_.ref_snp_ == nullptr) maxid = max_abs_id(zsxz);
       std::string topsnpname = slct_snpName[maxid];
       slct_maxid = maxid;
       for (int j = 0; j < slct_bxz.size(); j++) slct_zsxz.push_back(zsxz(j));
@@ -404,12 +400,12 @@ void smr_multiple_snp_core(
       double set_pval_eqtl = -9;
       std::vector<std::string> snp4msmr;
       int snp_count;
-      if (bFileName) {
-        snp_count = smr_setbased_test(&bdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, p_smr, ld_top_multi,
-                                      set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr, runtime.num_threads_);
+      if (base.base_.b_file_name_) {
+        snp_count = smr_setbased_test(&bdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, base.base_.p_smr_, base.ld_prune_multi_,
+                                      set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr, base.base_.runtime_.num_threads_);
       } else {
-        snp_count = smr_setbased_test(&ldinfo, bld, &esdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, p_smr,
-                                      ld_top_multi, set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr, runtime.num_threads_);
+        snp_count = smr_setbased_test(&ldinfo, bld, &esdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, base.base_.p_smr_,
+                                      base.ld_prune_multi_, set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr, base.base_.runtime_.num_threads_);
       }
       if (snp_count == -9) continue;
 
@@ -451,14 +447,14 @@ void smr_multiple_snp_core(
       smrwk.snpchrom_.swap(slct_snpchr);
       smrwk.freq_.swap(slct_freq);
 
-      if (!heidioffFlag && pxy_max < heidiskipthresh) {
+      if (!base.base_.heidioff_flag_ && pxy_max < base.base_.heidiskipthresh_) {
         printf("Conducting HEIDI test...\n");
-        if (bFileName) {
-          pdev = heidi_test_new(&bdata, &smrwk, ld_top, threshold, m_hetero, nsnp, ld_min, opt_hetero, sampleoverlap,
-                                theta, runtime.num_threads_, analysis_options.max_num_ld_);
+        if (base.base_.b_file_name_) {
+          pdev = heidi_test_new(&bdata, &smrwk, base.base_.ld_prune_, threshold, base.base_.m_hetero_, nsnp, base.base_.ld_min_, base.base_.opt_hetero_, base.base_.sampleoverlap_,
+                                theta, base.base_.runtime_.num_threads_, base.base_.analysis_options_.max_num_ld_);
         } else {
-          pdev = heidi_test_new(&ldinfo, bld, &smrwk, ld_top, threshold, m_hetero, nsnp, ld_min, opt_hetero,
-                                sampleoverlap, theta, runtime.num_threads_, analysis_options.max_num_ld_);
+          pdev = heidi_test_new(&ldinfo, bld, &smrwk, base.base_.ld_prune_, threshold, base.base_.m_hetero_, nsnp, base.base_.ld_min_, base.base_.opt_hetero_,
+                                base.base_.sampleoverlap_, theta, base.base_.runtime_.num_threads_, base.base_.analysis_options_.max_num_ld_);
         }
       } else {
         printf("skip HEIDI test for probe %s\n", probename.c_str());
@@ -467,7 +463,7 @@ void smr_multiple_snp_core(
       MultiSmrReportRow report_row = {
           {probename, probechr, probegene, probebp, topsnpname, esdata.esi_chr_[out_raw_id], esdata.esi_bp_[out_raw_id],
            esdata.esi_allele1_[out_raw_id], esdata.esi_allele2_[out_raw_id],
-           (bFileName ? bdata.mu_[bdata.include_[out_raw_id]] / 2 : smrwk.freq_[slct_maxid]), byz_max, seyz_max,
+           (base.base_.b_file_name_ ? bdata.mu_[bdata.include_[out_raw_id]] / 2 : smrwk.freq_[slct_maxid]), byz_max, seyz_max,
            pyz_max, bxz_max, sexz_max, pxz_max, bxy_max, sexy_max, pxy_max, pdev, nsnp},
           set_pval_smr};
       outstr = format_multi_smr_report_row(report_row);
@@ -499,16 +495,16 @@ void smr_multiple_snp_core(
       // step1: get cis-eQTLs
 
       long maxid;
-      if (bFileName) {
-        maxid = fill_smr_wk(&bdata, &gdata, &esdata, &smrwk, refSNP, cis_itvl, heidioffFlag);
+      if (base.base_.b_file_name_) {
+        maxid = fill_smr_wk(&bdata, &gdata, &esdata, &smrwk, base.base_.ref_snp_, cis_itvl, base.base_.heidioff_flag_);
       } else {
-        maxid = fill_smr_wk(&ldinfo, &gdata, &esdata, &smrwk, refSNP, cis_itvl, heidioffFlag);
+        maxid = fill_smr_wk(&ldinfo, &gdata, &esdata, &smrwk, base.base_.ref_snp_, cis_itvl, base.base_.heidioff_flag_);
       }
 
       // 打印curId
 
-      if (refSNP != nullptr && maxid == -9) {
-        printf("WARNING: can't find target SNP %s for probe %s.\n", refSNP, probename.c_str());
+      if (base.base_.ref_snp_ != nullptr && maxid == -9) {
+        printf("WARNING: can't find target SNP %s for probe %s.\n", base.base_.ref_snp_, probename.c_str());
         continue;
       }  // ref heidi SNP is not in selected SNPs
       if (smrwk.bxz_.size() == 0) {
@@ -521,7 +517,7 @@ void smr_multiple_snp_core(
       Map<VectorXd> ei_sexz(&smrwk.sexz_[0], smrwk.sexz_.size());
       VectorXd zsxz;
       zsxz = ei_bxz.array() / ei_sexz.array();
-      if (refSNP == nullptr)
+      if (base.base_.ref_snp_ == nullptr)
         maxid = max_abs_id(zsxz);  // now maxid point to the sig eQTL SNP or ref SNP in the new datastruct(not the raw).
       double pxz_val = pchisq(zsxz[maxid] * zsxz[maxid], 1);
       // double computing, consistency should be checked
@@ -532,7 +528,7 @@ void smr_multiple_snp_core(
         }
       }
       std::string topsnpname = smrwk.rs_[maxid];
-      if (refSNP == nullptr && pxz_val > p_smr) {
+      if (base.base_.ref_snp_ == nullptr && pxz_val > base.base_.p_smr_) {
         continue;
       } else {
       }
@@ -606,12 +602,12 @@ void smr_multiple_snp_core(
 
       int snp_count;
 
-      if (bFileName) {
-        snp_count = smr_setbased_test(&bdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, p_smr, ld_top_multi,
-                                      set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr, runtime.num_threads_);
+      if (base.base_.b_file_name_) {
+        snp_count = smr_setbased_test(&bdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, base.base_.p_smr_, base.ld_prune_multi_,
+                                      set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr, base.base_.runtime_.num_threads_);
       } else {
-        snp_count = smr_setbased_test(&ldinfo, bld, &esdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, p_smr,
-                                      ld_top_multi, set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr, runtime.num_threads_);
+        snp_count = smr_setbased_test(&ldinfo, bld, &esdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, base.base_.p_smr_,
+                                      base.ld_prune_multi_, set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr, base.base_.runtime_.num_threads_);
       }
 
       if (snp_count == -9) continue;
@@ -662,13 +658,13 @@ void smr_multiple_snp_core(
       smrwk.snpchrom_.swap(slct_snpchr);
       smrwk.freq_.swap(slct_freq);
 
-      if (!heidioffFlag && pxy_max < heidiskipthresh) {
-        if (bFileName) {
-          pdev = heidi_test_new(&bdata, &smrwk, ld_top, threshold, m_hetero, nsnp, ld_min, opt_hetero, sampleoverlap,
-                                theta, runtime.num_threads_, analysis_options.max_num_ld_);
+      if (!base.base_.heidioff_flag_ && pxy_max < base.base_.heidiskipthresh_) {
+        if (base.base_.b_file_name_) {
+          pdev = heidi_test_new(&bdata, &smrwk, base.base_.ld_prune_, threshold, base.base_.m_hetero_, nsnp, base.base_.ld_min_, base.base_.opt_hetero_, base.base_.sampleoverlap_,
+                                theta, base.base_.runtime_.num_threads_, base.base_.analysis_options_.max_num_ld_);
         } else {
-          pdev = heidi_test_new(&ldinfo, bld, &smrwk, ld_top, threshold, m_hetero, nsnp, ld_min, opt_hetero,
-                                sampleoverlap, theta, runtime.num_threads_, analysis_options.max_num_ld_);
+          pdev = heidi_test_new(&ldinfo, bld, &smrwk, base.base_.ld_prune_, threshold, base.base_.m_hetero_, nsnp, base.base_.ld_min_, base.base_.opt_hetero_,
+                                base.base_.sampleoverlap_, theta, base.base_.runtime_.num_threads_, base.base_.analysis_options_.max_num_ld_);
         }
 
       } else {
@@ -678,7 +674,7 @@ void smr_multiple_snp_core(
       MultiSmrReportRow report_row = {
           {probename, probechr, probegene, probebp, topsnpname, esdata.esi_chr_[out_raw_id], esdata.esi_bp_[out_raw_id],
            esdata.esi_allele1_[out_raw_id], esdata.esi_allele2_[out_raw_id],
-           (bFileName ? bdata.mu_[bdata.include_[out_raw_id]] / 2 : smrwk.freq_[slct_maxid]), byz_max, seyz_max,
+           (base.base_.b_file_name_ ? bdata.mu_[bdata.include_[out_raw_id]] / 2 : smrwk.freq_[slct_maxid]), byz_max, seyz_max,
            pyz_max, bxz_max, sexz_max, pxz_max, bxy_max, sexy_max, pxy_max, pdev, nsnp},
           set_pval_smr};
       outstr = format_multi_smr_report_row(report_row);
@@ -706,27 +702,6 @@ void smr_multiple_snp_core(
   free_gwas_data(&gdata);
 }
 
-void smr_multiple_snp_for_each_chr(
-    const char* outFileName, char* bFileName, const char* bldFileName, GwasData gdata, const char* eqtlFileName,
-    MappedFile besd_mapped, double maf, char* indilstName, char* snplstName, char* problstName, bool bFlag,
-    double p_hetero, double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
-    char* problst2exclde, double p_smr, char* refSNP, bool heidioffFlag, double heidiskipthresh, int cis_itvl,
-    char* genelistName, int chr, int prbchr, char* prbname, char* fromprbname, char* toprbname, int prbWind,
-    int fromprbkb, int toprbkb, bool prbwindFlag, char* genename, int snpchr, char* snprs, char* fromsnprs,
-    char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* setlstName,
-    char* geneAnnoFileName, int expanWind, double ld_min, double threshpsmrest, bool sampleoverlap, double pmecs,
-    int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments,
-    const char* freq_check_out_file_name, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
-  smr_multiple_snp_core(gdata, outFileName, bFileName, bldFileName, eqtlFileName, &besd_mapped, true, maf, indilstName,
-                       snplstName, problstName, bFlag, p_hetero, ld_top, m_hetero, opt_hetero, indilst2remove,
-                       snplst2exclde, problst2exclde, p_smr, refSNP, heidioffFlag, heidiskipthresh, cis_itvl,
-                       genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb,
-                       prbwindFlag, genename, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb,
-                       snpwindFlag, cis_flag, setlstName, geneAnnoFileName, expanWind, ld_min, threshpsmrest,
-                       sampleoverlap, pmecs, minCor, ld_top_multi, afthresh, percenthresh, enableGwasComments,
-                       freq_check_out_file_name, runtime, analysis_options);
-}
-
 void smr_multiple_snp(const MultiSmrRequest& request) {
   const SmrRequest& base = request.base_;
   if (base.gwas_file_name_ == nullptr)
@@ -742,18 +717,14 @@ void smr_multiple_snp(const MultiSmrRequest& request) {
   long int readGwasUsed = readGwasEnd - readGwasStart;
   std::cout << "read gwas computation time:" << readGwasUsed << std::endl;
 
-  smr_multiple_snp_core(gdata, base.out_file_name_, base.b_file_name_, base.bld_file_name_, base.eqtl_file_name_,
-                       nullptr, false, base.maf_, base.indilst_name_, base.snplst_name_, base.problst_name_,
-                       base.b_flag_, base.p_hetero_, base.ld_prune_, base.m_hetero_, base.opt_hetero_,
-                       base.indilst2remove_, base.snplst2exclde_, base.problst2exclde_, base.p_smr_, base.ref_snp_,
-                       base.heidioff_flag_, base.heidiskipthresh_, base.cis_itvl_, base.genelist_name_, base.chr_,
-                       base.prbchr_, base.prbname_, base.fromprbname_, base.toprbname_, base.prb_wind_,
-                       base.fromprbkb_, base.toprbkb_, base.prbwind_flag_, base.genename_, base.snpchr_, base.snprs_,
-                       base.fromsnprs_, base.tosnprs_, base.snp_wind_, base.fromsnpkb_, base.tosnpkb_,
-                       base.snpwind_flag_, base.cis_flag_, request.setlst_name_, request.gene_anno_name_,
-                       request.set_wind_, base.ld_min_, base.threshpsmrest_, base.sampleoverlap_, base.pmecs_,
-                       base.minsnpcor_, request.ld_prune_multi_, base.diff_freq_, base.diff_freq_ratio_,
-                       request.enable_gwas_comments_, base.out_file_name_, base.runtime_, base.analysis_options_);
+  MultiSmrCoreRequest core_request;
+  core_request.base_ = request;
+  core_request.out_file_name_ = base.out_file_name_;
+  core_request.eqtl_file_name_ = base.eqtl_file_name_;
+  core_request.freq_check_out_file_name_ = base.out_file_name_;
+  core_request.besd_mapped_ = nullptr;
+  core_request.perf_trace_ = false;
+  smr_multiple_snp_core(gdata, core_request);
 }
 
 void smr_multiple_snp_v2(const MultiSmrRequest& request) {
@@ -823,18 +794,16 @@ void smr_multiple_snp_v2(const MultiSmrRequest& request) {
     out_filename += ("_" + qtl_name + "_chr" + std::to_string(i));
 
     try {
-      smr_multiple_snp_for_each_chr(
-          out_filename.c_str(), base.b_file_name_, base.bld_file_name_ ? bld_filename.c_str() : nullptr, gdata,
-          qtl_basename.c_str(), besd_mapped, base.maf_, base.indilst_name_, base.snplst_name_, base.problst_name_,
-          base.b_flag_, base.p_hetero_, base.ld_prune_, base.m_hetero_, base.opt_hetero_, base.indilst2remove_,
-          base.snplst2exclde_, base.problst2exclde_, base.p_smr_, base.ref_snp_, base.heidioff_flag_,
-          base.heidiskipthresh_, base.cis_itvl_, base.genelist_name_, base.chr_, base.prbchr_, base.prbname_,
-          base.fromprbname_, base.toprbname_, base.prb_wind_, base.fromprbkb_, base.toprbkb_, base.prbwind_flag_,
-          base.genename_, base.snpchr_, base.snprs_, base.fromsnprs_, base.tosnprs_, base.snp_wind_, base.fromsnpkb_,
-          base.tosnpkb_, base.snpwind_flag_, base.cis_flag_, request.setlst_name_, request.gene_anno_name_,
-          request.set_wind_, base.ld_min_, base.threshpsmrest_, base.sampleoverlap_, base.pmecs_, base.minsnpcor_,
-          request.ld_prune_multi_, base.diff_freq_, base.diff_freq_ratio_, request.enable_gwas_comments_,
-          base.out_file_name_, base.runtime_, base.analysis_options_);
+      GwasData chromosome_gdata = gdata;
+      MultiSmrCoreRequest core_request;
+      core_request.base_ = request;
+      core_request.base_.base_.bld_file_name_ = base.bld_file_name_ ? bld_filename.data() : nullptr;
+      core_request.out_file_name_ = out_filename.c_str();
+      core_request.eqtl_file_name_ = qtl_basename.c_str();
+      core_request.freq_check_out_file_name_ = base.out_file_name_;
+      core_request.besd_mapped_ = &besd_mapped;
+      core_request.perf_trace_ = true;
+      smr_multiple_snp_core(chromosome_gdata, core_request);
     } catch (const std::exception& e) {
       std::cerr << "Error, exception: " << e.what() << std::endl;
     }

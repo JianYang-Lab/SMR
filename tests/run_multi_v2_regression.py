@@ -643,6 +643,10 @@ class MultiV2Suite:
         zero_dir.mkdir()
         shutil.copy2(str(bld_r_raw) + ".esi", str(zero_dir / "bld1.esi"))
         (zero_dir / "bld1.bld").write_bytes(b"\x00\x00")
+        partial_dir = bld_err_dir / "partial_header"
+        partial_dir.mkdir()
+        shutil.copy2(str(bld_r_raw) + ".esi", str(partial_dir / "bld1.esi"))
+        (partial_dir / "bld1.bld").write_bytes(b"\x00" * 20)
         broken_dir = bld_err_dir / "broken_size"
         broken_dir.mkdir()
         shutil.copy2(str(bld_r_raw) + ".esi", str(broken_dir / "bld1.esi"))
@@ -721,6 +725,7 @@ class MultiV2Suite:
             "list_badfreq": list_badfreq,
             "bld_missing": missing_dir / "bld",
             "bld_zero_header": zero_dir / "bld",
+            "bld_partial_header": partial_dir / "bld",
             "bld_broken_size": broken_dir / "bld",
             "mini_bfile": mini_bfile,
             "mini_gwas": mini_gwas,
@@ -2030,6 +2035,8 @@ class MultiV2Suite:
                 args += ["--bld", str(fx["bld_missing"])]
             elif backend == "bld_zero":
                 args += ["--bld", str(fx["bld_zero_header"])]
+            elif backend == "bld_partial":
+                args += ["--bld", str(fx["bld_partial_header"])]
             elif backend == "bld_broken":
                 args += ["--bld", str(fx["bld_broken_size"])]
             args += ["--thread-num", "1", "--out", "result", *[str(item) for item in extra]]
@@ -2116,6 +2123,11 @@ class MultiV2Suite:
                 "v2_bld_truncated_header",
                 lambda: v2_neg_args(backend="bld_zero"),
                 "read failed!",
+            ),
+            (
+                "v2_bld_partial_header",
+                lambda: v2_neg_args(backend="bld_partial"),
+                "unexpected end of file or read error while reading uint64 data.",
             ),
             (
                 "v2_bld_broken_size",

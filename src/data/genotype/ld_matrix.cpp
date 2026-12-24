@@ -586,6 +586,31 @@ void ld_esi_man(LdData* ldinfo, char* snplstName, char* snplst2exclde, int chr, 
   if (snprs2exclde != nullptr) exclude_ld_esi_snps(ldinfo, snprs2exclde);
 }
 
+BldHeader read_bld_header(FILE* file) {
+  BldHeader header;
+  header.fields_.resize(RESERVEDUNITS);
+  header.fields_read_ = fread(header.fields_.data(), sizeof(int), RESERVEDUNITS, file);
+  return header;
+}
+
+BldLayout read_bld_layout(FILE* file, std::uint64_t snp_count) {
+  BldLayout layout;
+  layout.value_count_ = readuint64(file);
+  layout.column_count_ = snp_count + 1;
+  layout.data_offset_ = RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) +
+                        layout.column_count_ * sizeof(std::uint64_t);
+  const std::uint64_t cur_pos = ftell(file);
+  fseek(file, 0L, SEEK_END);
+  const std::uint64_t size_file = ftell(file);
+  fseek(file, cur_pos, SEEK_SET);
+  const std::uint64_t expected_file_size = layout.data_offset_ + layout.value_count_ * sizeof(float);
+  layout.file_size_matches_ = size_file == expected_file_size;
+  if (!layout.file_size_matches_) return layout;
+  layout.cols_.resize(layout.column_count_);
+  fread(layout.cols_.data(), sizeof(std::uint64_t), layout.column_count_, file);
+  return layout;
+}
+
 void fetch_ld_by_id(LdData* ldinfo, FILE* ldfprt, std::vector<std::uint32_t>& curId, int sid, std::vector<float>& ld) {
   ld.resize(curId.size());
   int testid = ldinfo->esi_include_[curId[sid]];

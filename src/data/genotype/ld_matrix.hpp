@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <map>
@@ -22,6 +23,24 @@ using namespace Eigen;
 
 namespace smr {
 struct BedData;
+
+struct BldHeader {
+  std::vector<int> fields_;
+  std::size_t fields_read_ = 0;
+};
+
+struct BldLayout {
+  std::uint64_t value_count_ = 0;
+  std::uint64_t column_count_ = 0;
+  std::uint64_t data_offset_ = 0;
+  std::vector<std::uint64_t> cols_;
+  bool file_size_matches_ = false;
+};
+
+// The caller owns diagnostics and decides whether a partial header is fatal.
+BldHeader read_bld_header(FILE* file);
+// Starts at the current FILE position; readuint64 errors propagate unchanged.
+BldLayout read_bld_layout(FILE* file, std::uint64_t snp_count);
 
 // LD panel data (.bld + .esi) in Struct-of-Arrays layout.
 struct LdData {

@@ -641,35 +641,25 @@ void smr_multiple_snp_core(
     if (perf_timer) perf_timer->elapsed("allele check");
 
     memcpy(suffix, ".bld", 5);
-    std::vector<int> headers;
-    headers.resize(RESERVEDUNITS);
     bld = fopen(inputname, "rb");
     if (bld == nullptr) {
       printf("Error: can't open file %s.\n", inputname);
       exit(EXIT_FAILURE);
     }
-    if (fread(&headers[0], sizeof(int), RESERVEDUNITS, bld) < 1) {
+    const BldHeader header = read_bld_header(bld);
+    if (header.fields_read_ < 1) {
       printf("ERROR: File %s read failed!\n", inputname);
       exit(EXIT_FAILURE);
     }
-    int indicator = headers[0];
+    int indicator = header.fields_[0];
     if (indicator == 0) printf("\nReading ld r from binary file %s...\n", inputname);
     else printf("\nReading ld r-squared from binary file %s...\n", inputname);
-    std::uint64_t valnum = readuint64(bld), colNum = ldinfo.snp_num_ + 1;
-    std::uint64_t cur_pos = ftell(bld);
-
-    fseek(bld, 0L, SEEK_END);
-    std::uint64_t size_file = ftell(bld);
-
-    fseek(bld, cur_pos, SEEK_SET);
-    std::uint64_t expected_file_size =
-        RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t) + valnum * sizeof(float);
-    if (size_file != expected_file_size) {
+    BldLayout layout = read_bld_layout(bld, ldinfo.snp_num_);
+    if (!layout.file_size_matches_) {
       printf("ERROR: File %s is broken!\n", inputname);
       exit(EXIT_FAILURE);
     }
-    ldinfo.cols_.resize(colNum);
-    fread(&ldinfo.cols_[0], sizeof(std::uint64_t), colNum, bld);
+    ldinfo.cols_.swap(layout.cols_);
     ldinfo.bld_mapped_ = mmap_file(inputname);
   }
 

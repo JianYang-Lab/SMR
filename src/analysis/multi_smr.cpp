@@ -156,16 +156,17 @@ void rm_cor_sbat(MatrixXd& R, double R_cutoff, int m, std::vector<int>& rm_ID1, 
   std::stable_sort(rm_ID1.begin(), rm_ID1.end());
 }
 
-void sbat_calcu_lambda(MatrixXd& X, VectorXd& eigenval, VectorXd& eigenvalxy, int& snp_count, double sbat_ld_cutoff,
-                       std::vector<int>& sub_indx, std::vector<double>& zxz4smr, std::vector<double>& zyz4smr, int num_threads) {
+namespace {
+
+void compute_sbat_eigenvalues(MatrixXd C, VectorXd& eigenval, int& snp_count, double sbat_ld_cutoff,
+                              std::vector<int>& sub_indx, std::vector<double>& zxz4smr,
+                              std::vector<double>& zyz4smr, int num_threads) {
   int m = snp_count;
 
   std::vector<int> rm_ID1;
   double R_cutoff = sbat_ld_cutoff;
   int qi = 0;  // alternate index
 
-  MatrixXd C;
-  cor_calc(C, X, num_threads);
   if (sbat_ld_cutoff < 1) rm_cor_sbat(C, R_cutoff, m, rm_ID1, zxz4smr);
   // Create new index
   for (int i = 0; i < m; i++) {
@@ -188,48 +189,28 @@ void sbat_calcu_lambda(MatrixXd& X, VectorXd& eigenval, VectorXd& eigenvalxy, in
 
   const gcta_linalg::ExecutionContext context{num_threads};
   eigenval = gcta_linalg::symmetric_eigen(context, C).eigenvalues_;
+}
+
+}  // namespace
+
+void sbat_calcu_lambda(MatrixXd& X, VectorXd& eigenval, VectorXd& eigenvalxy, int& snp_count, double sbat_ld_cutoff,
+                       std::vector<int>& sub_indx, std::vector<double>& zxz4smr, std::vector<double>& zyz4smr, int num_threads) {
+  MatrixXd C;
+  cor_calc(C, X, num_threads);
+  compute_sbat_eigenvalues(std::move(C), eigenval, snp_count, sbat_ld_cutoff, sub_indx, zxz4smr, zyz4smr, num_threads);
   eigenvalxy.resize(0);
 }
 
 void sbat_calcu_lambda(LdData* ldinfo, FILE* ldfptr, std::vector<std::uint32_t>& curId, VectorXd& eigenval,
                        VectorXd& eigenvalxy, int& snp_count, double sbat_ld_cutoff, std::vector<int>& sub_indx,
                        std::vector<double>& zxz4smr, std::vector<double>& zyz4smr, int num_threads) {
-  int m = snp_count;
-
-  std::vector<int> rm_ID1;
-  double R_cutoff = sbat_ld_cutoff;
-  int qi = 0;  // alternate index
-
   // get indicator
   fseek(ldfptr, 0L, SEEK_SET);
   int indicator = readint(ldfptr);
 
   MatrixXd C;
   cor_calc(C, ldinfo, ldfptr, curId, indicator);
-
-  if (sbat_ld_cutoff < 1) rm_cor_sbat(C, R_cutoff, m, rm_ID1, zxz4smr);
-  // Create new index
-  for (int i = 0; i < m; i++) {
-    if (rm_ID1.empty()) sub_indx.push_back(i);
-    else {
-      if (qi < rm_ID1.size() && rm_ID1[qi] == i) qi++;  // Skip removed snp
-      else sub_indx.push_back(i);
-    }
-  }
-
-  snp_count = static_cast<int>(sub_indx.size());
-  if (sub_indx.size() < C.size()) {  // Build new matrix
-    MatrixXd D(sub_indx.size(), sub_indx.size());
-    for (int i = 0; i < sub_indx.size(); i++) {
-      for (int j = 0; j < sub_indx.size(); j++) {
-        D(i, j) = C(sub_indx[i], sub_indx[j]);
-      }
-    }
-    C = D;
-  }
-
-  const gcta_linalg::ExecutionContext context{num_threads};
-  eigenval = gcta_linalg::symmetric_eigen(context, C).eigenvalues_;
+  compute_sbat_eigenvalues(std::move(C), eigenval, snp_count, sbat_ld_cutoff, sub_indx, zxz4smr, zyz4smr, num_threads);
   eigenvalxy.resize(0);
 }
 

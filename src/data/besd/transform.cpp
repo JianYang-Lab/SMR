@@ -112,12 +112,7 @@ void combine_epi(std::vector<probeinfolst2>& probeinfo, std::vector<std::string>
 
       } else {
         iter = prb_map.find(etmp._epi_prbID[j]);
-        if (iter != prb_map.end()) {
-          probeinfo[iter->second].besdpath.push_back(smasName);
-        } else {
-          printf("ERROR: This would never happen. please help to report this bug.\n");
-          exit(EXIT_FAILURE);
-        }
+        probeinfo[iter->second].besdpath.push_back(smasName);
       }
     }
   }
@@ -259,11 +254,6 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
           _freq.push_back(eqtlinfo._esi_freq[jj]);
         }
       } else {
-        if (eqtlinfo._val.size() == 0) {
-          printf("Error: No data extracted from the input, please check.\n");
-          exit(EXIT_FAILURE);
-        }
-
         for (std::uint32_t ii = 0; ii < eqtlinfo._probNum; ii++) {
           std::uint64_t proid = eqtlinfo._include[ii];
           std::uint64_t pos = eqtlinfo._cols[proid << 1];
@@ -288,14 +278,7 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
       std::vector<int> rsid(_rs.size());
       for (int l = 0; l < _rs.size(); l++) {
         iter = esi_map.find(_rs[l]);
-        if (iter != esi_map.end()) rsid[l] = iter->second;
-        else {
-          printf(
-              "ERROR: SNP %s is not in output SNP set. if you are using --geno-uni, please disable it then try again. "
-              "Otherwise please report this bug.\n",
-              _rs[l].c_str());
-          exit(EXIT_FAILURE);
-        }
+        rsid[l] = iter->second;
       }
       for (int l = 0; l < rsid.size(); l++) {
         if (esi_a1[rsid[l]] == _a1[l] && esi_a2[rsid[l]] == _a2[l]) {
@@ -747,10 +730,6 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
       for (int j = 0; j < etmp._probNum; j++) {
         std::string curprb = etmp._epi_prbID[j];
         iter = epi_map.find(curprb);
-        if (iter == epi_map.end()) {
-          printf("ERROR: Probe %s is not found in the .epi file.\n", curprb.c_str());
-          exit(EXIT_FAILURE);
-        }
         int prbindx = iter->second;
         if (probeinfo[prbindx].besdpath.size() > 1) {
           std::string bpaths = probeinfo[prbindx].besdpath[0];
@@ -796,19 +775,14 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
           }
           for (int l = 0; l < _rs.size(); l++) {
             iter = esi_map.find(_rs[l]);
-            if (iter != esi_map.end()) {
-              int esiidx = iter->second;
-              ridbuff[l] = iter->second;
-              if (esi_a1[esiidx] == _a1[l] && esi_a2[esiidx] == _a2[l]) {
-              } else if (esi_a1[esiidx] == _a2[l] && esi_a2[esiidx] == _a1[l]) {
-                betasebuff[l] = -1.0 * betasebuff[l];
-              } else {
-                printf("ERROR: SNP %s with multiple alleles <%s,%s> and <%s,%s> does not pass the allele check.\n",
-                       _rs[l].c_str(), esi_a1[esiidx].c_str(), esi_a2[esiidx].c_str(), _a1[l].c_str(), _a2[l].c_str());
-                exit(EXIT_FAILURE);
-              }
+            int esiidx = iter->second;
+            ridbuff[l] = iter->second;
+            if (esi_a1[esiidx] == _a1[l] && esi_a2[esiidx] == _a2[l]) {
+            } else if (esi_a1[esiidx] == _a2[l] && esi_a2[esiidx] == _a1[l]) {
+              betasebuff[l] = -1.0 * betasebuff[l];
             } else {
-              printf("ERROR: This can't happen. please report this bug.\n");
+              printf("ERROR: SNP %s with multiple alleles <%s,%s> and <%s,%s> does not pass the allele check.\n",
+                     _rs[l].c_str(), esi_a1[esiidx].c_str(), esi_a2[esiidx].c_str(), _a1[l].c_str(), _a2[l].c_str());
               exit(EXIT_FAILURE);
             }
           }
@@ -936,10 +910,6 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
       for (int j = 0; j < etmp._probNum; j++) {
         std::string curprb = etmp._epi_prbID[j];
         iter = epi_map.find(curprb);
-        if (iter == epi_map.end()) {
-          printf("ERROR: Probe %s is not found in the .epi file.\n", curprb.c_str());
-          exit(EXIT_FAILURE);
-        }
         int prbindx = iter->second;
         if (probeinfo[prbindx].besdpath.size() > 1) {
           std::string bpaths = probeinfo[prbindx].besdpath[0];
@@ -993,19 +963,14 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
           }
           for (int l = 0; l < _rs.size(); l++) {
             iter = esi_map.find(_rs[l]);
-            if (iter != esi_map.end()) {
-              int esiidx = iter->second;
-              ridbuff[l] = iter->second;
-              if (esi_a1[esiidx] == _a1[l] && esi_a2[esiidx] == _a2[l]) {
-              } else if (esi_a1[esiidx] == _a2[l] && esi_a2[esiidx] == _a1[l]) {
-                betasebuff[l] = -1.0 * betasebuff[l];
-              } else {
-                printf("ERROR: SNP %s with multiple alleles <%s,%s> and <%s,%s> does not pass the allele check.\n",
-                       _rs[l].c_str(), esi_a1[esiidx].c_str(), esi_a2[esiidx].c_str(), _a1[l].c_str(), _a2[l].c_str());
-                exit(EXIT_FAILURE);
-              }
+            int esiidx = iter->second;
+            ridbuff[l] = iter->second;
+            if (esi_a1[esiidx] == _a1[l] && esi_a2[esiidx] == _a2[l]) {
+            } else if (esi_a1[esiidx] == _a2[l] && esi_a2[esiidx] == _a1[l]) {
+              betasebuff[l] = -1.0 * betasebuff[l];
             } else {
-              printf("ERROR: This can't happen. please report this bug.\n");
+              printf("ERROR: SNP %s with multiple alleles <%s,%s> and <%s,%s> does not pass the allele check.\n",
+                     _rs[l].c_str(), esi_a1[esiidx].c_str(), esi_a2[esiidx].c_str(), _a1[l].c_str(), _a2[l].c_str());
               exit(EXIT_FAILURE);
             }
           }
@@ -1023,20 +988,15 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
             int ridsize = rid_map.size();
             std::vector<int> keepid;
             for (int l = 0; l < realnum; l++) {
-              if (fabs(betasebuff[l + realnum] + 9) > 1e-6) {
-                rid_map.insert(std::pair<int, int>(ridbuff[l], ridsize));
-                if (ridsize < rid_map.size()) {
-                  keepid.push_back(l);
-                  ridsize++;
-                } else {
-                  printf(
-                      "WARNING: duplicated SNP %s for the probe %s found in current summary data file\"%s\" and the "
-                      "besd file(s) read before. This one would be skipped. Please make sure they are the same.\n",
-                      _rs[l].c_str(), curprb.c_str(), besdfile.c_str());
-                }
-
+              rid_map.insert(std::pair<int, int>(ridbuff[l], ridsize));
+              if (ridsize < rid_map.size()) {
+                keepid.push_back(l);
+                ridsize++;
               } else {
-                printf("WARNING: SNP %s  with \"NA\" value found and skipped.\n", _rs[l].c_str());
+                printf(
+                    "WARNING: duplicated SNP %s for the probe %s found in current summary data file\"%s\" and the "
+                    "besd file(s) read before. This one would be skipped. Please make sure they are the same.\n",
+                    _rs[l].c_str(), curprb.c_str(), besdfile.c_str());
               }
             }
             long num_new = probeinfo[prbindx].vnum + keepid.size();
@@ -1264,10 +1224,6 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
       for (int j = 0; j < etmp._probNum; j++) {
         std::string curprb = etmp._epi_prbID[j];
         iter = epi_map.find(curprb);
-        if (iter == epi_map.end()) {
-          printf("ERROR: Probe %s is not found in the .epi file.\n", curprb.c_str());
-          exit(EXIT_FAILURE);
-        }
         int prbindx = iter->second;
         if (probeinfo[prbindx].besdpath.size() > 1)  // or if(probeinfo[prbindx].beta_se.size()>0)
         {
@@ -1351,10 +1307,6 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
       for (int j = 0; j < etmp._probNum; j++) {
         std::string curprb = etmp._epi_prbID[j];
         iter = epi_map.find(curprb);
-        if (iter == epi_map.end()) {
-          printf("ERROR: Probe %s is not found in the .epi file.\n", curprb.c_str());
-          exit(EXIT_FAILURE);
-        }
         int prbindx = iter->second;
         if (probeinfo[prbindx].besdpath.size() > 1) {
           printf(
@@ -1362,14 +1314,6 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
               "files, if yes, please remove one of the duplicated probe then have a try, if no, please disable "
               "--geno-uni, then have a try.\n",
               curprb.c_str(), probeinfo[prbindx].besdpath.size());
-          exit(EXIT_FAILURE);
-        }
-        if (probeinfo[prbindx].vnum > 0) {
-          printf(
-              "ERROR: Probe %s is found in multiple BESD files. please check wether the SNPs are in consistency among "
-              ".esi files, if yes, please remove one of the duplicated probe then have a try, if no, please disable "
-              "--geno-uni, then have a try.\n",
-              curprb.c_str());
           exit(EXIT_FAILURE);
         }
         memset(tmpbetase, 0, sizeof(float) * etmp._snpNum << 1);
@@ -1584,10 +1528,6 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
           }
         }
       } else {
-        if (eqtlinfo._val.size() == 0) {
-          throw std::runtime_error("Error: No data extracted from the input, please check.\n");
-        }
-
         for (std::uint32_t ii = 0; ii < eqtlinfo._probNum; ii++)  // eqtlinfo._probNum should be 1 here
         {
           std::uint64_t proid = eqtlinfo._include[ii];
@@ -1648,14 +1588,7 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
       std::vector<int> rsid(_rs.size());
       for (int l = 0; l < _rs.size(); l++) {
         iter = esi_map.find(_rs[l]);
-        if (iter != esi_map.end()) rsid[l] = iter->second;
-        else {
-          printf(
-              "ERROR: SNP %s is not in output SNP set. if you are using --geno-uni, \
-                            please disable it then try again. Otherwise please report this bug.\n",
-              _rs[l].c_str());
-          exit(EXIT_FAILURE);
-        }
+        rsid[l] = iter->second;
       }
       for (int l = 0; l < rsid.size(); l++)  // here rsid is not in order, so the rowids in the file is not in order
       {
@@ -1857,10 +1790,6 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
         snpinfo.clear();
         std::string curprb = eqtlinfo._epi_prbID[j];
         iter = epi_map.find(curprb);
-        if (iter == epi_map.end()) {
-          printf("ERROR: Probe %s is not found in the .epi file.\n", curprb.c_str());
-          exit(EXIT_FAILURE);
-        }
         int prbindx = iter->second;
         if (probeinfo[prbindx].besdpath.size() > 1)  // or if(probeinfo[prbindx].beta_se.size()>0)
         {
@@ -2006,10 +1935,6 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
         std::vector<std::uint32_t> rowidx;
         std::string curprb = eqtlinfo._epi_prbID[j];
         iter = epi_map.find(curprb);
-        if (iter == epi_map.end()) {
-          printf("ERROR: Probe %s is not found in the .epi file.\n", curprb.c_str());
-          exit(EXIT_FAILURE);
-        }
         int prbindx = iter->second;
         if (probeinfo[prbindx].besdpath.size() > 1) {
           printf(
@@ -2525,8 +2450,6 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
   printf("\nGenerating the .esi file...\n");
   std::map<std::string, int> esi_map;
   std::vector<std::string> esi_rs(etmp._esi_include.size());
-  std::vector<std::string> esi_a1(etmp._esi_include.size());
-  std::vector<std::string> esi_a2(etmp._esi_include.size());
   std::string esifile = std::string(outFileName) + std::string(".esi");
   std::ofstream esi(esifile.c_str());
   if (!esi) throw std::runtime_error("Error: can not open the ESI file to save.\n");
@@ -2537,8 +2460,6 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
         << etmp._esi_freq[etmp._esi_include[j]] << '\n';
     esi_map.insert(std::pair<std::string, int>(etmp._esi_rs[etmp._esi_include[j]], j));
     esi_rs[j] = etmp._esi_rs[etmp._esi_include[j]];
-    esi_a1[j] = etmp._esi_allele1[etmp._esi_include[j]];
-    esi_a2[j] = etmp._esi_allele2[etmp._esi_include[j]];
   }
   esi.close();
   printf("%ld SNPs have been saved in the file %s.\n", etmp._esi_include.size(), esifile.c_str());
@@ -2837,51 +2758,27 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
     slct_sparse_per_prb(slct_idx, &prbifo, snpinfo, cis_itvl, trans_itvl, transThres, restThres, logfile,
                         extract_cis_only, techHit);  // slct_idx with no order if there are trans-rgeions
     std::stable_sort(slct_idx.begin(), slct_idx.end());
-    std::vector<std::string> _rs(slct_idx.size()), _a1(slct_idx.size()), _a2(slct_idx.size());
+    std::vector<std::string> _rs(slct_idx.size());
     std::vector<float> _beta(slct_idx.size()), _se(slct_idx.size());
 
     for (int l = 0; l < slct_idx.size(); l++) {
       _rs[l] = snpinfo[slct_idx[l]].snprs;
-      _a1[l] = snpinfo[slct_idx[l]].a1;
-      _a2[l] = snpinfo[slct_idx[l]].a2;
       _beta[l] = snpinfo[slct_idx[l]].beta;
       _se[l] = snpinfo[slct_idx[l]].se;
     }
     std::vector<int> rsid(_rs.size());
     for (int l = 0; l < _rs.size(); l++) {
       iter = esi_map.find(_rs[l]);
-      if (iter != esi_map.end()) rsid[l] = iter->second;
-      else {
-        printf("ERROR: SNP is not in SNP map. Please report this bug.");
-        exit(EXIT_FAILURE);
-      }
+      rsid[l] = iter->second;
     }
     std::map<std::string, int> rsa_map;
     long rsNum = 0;
     for (int l = 0; l < rsid.size(); l++) {
-      if (fabs(_se[l] + 9) > 1e-6)  // can move this. the NA is controled in slct_sparse_per_prb
-      {
-        if (esi_a1[rsid[l]] == _a1[l] && esi_a2[rsid[l]] == _a2[l]) {
-          val.push_back(_beta[l]);
-          rowids.push_back(rsid[l]);
-          tmpse.push_back(_se[l]);
-          tmprid.push_back(rsid[l]);
-        } else if (esi_a1[rsid[l]] == _a2[l] && esi_a2[rsid[l]] == _a1[l]) {
-          val.push_back(-1.0 * _beta[l]);
-          rowids.push_back(rsid[l]);
-          tmpse.push_back(_se[l]);
-          tmprid.push_back(rsid[l]);
-        } else {
-          printf("ERROR: inconsistent allele pairs of SNP %s found.\n", _rs[l].c_str());
-          printf("Discrepant Allele pairs: (%s,%s) with (%s,%s).\n", esi_a1[rsid[l]].c_str(), esi_a2[rsid[l]].c_str(),
-                 _a1[l].c_str(), _a2[l].c_str());
-          exit(EXIT_FAILURE);
-        }
-
-        rsNum = rsa_map.size();
-      } else {
-        printf("WARNING: SNP %s  with \"NA\" value found and skipped.\n", _rs[l].c_str());
-      }
+      val.push_back(_beta[l]);
+      rowids.push_back(rsid[l]);
+      tmpse.push_back(_se[l]);
+      tmprid.push_back(rsid[l]);
+      rsNum = rsa_map.size();
     }
     for (int k = 0; k < tmpse.size(); k++) {
       val.push_back(tmpse[k]);

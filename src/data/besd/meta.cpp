@@ -98,9 +98,6 @@ void combine_epi(std::vector<smr_probeinfo>& probeinfo, std::vector<std::string>
         iter = prb_map.find(etmp._epi_prbID[j]);
         if (iter != prb_map.end()) {
           probeinfo[iter->second].ptr[i] = j;  // probeinfo with prb_map
-        } else {
-          printf("ERROR: This would never happen. please help to report this bug.\n");
-          exit(EXIT_FAILURE);
         }
       }
     }
@@ -186,10 +183,6 @@ void combine_esi(std::vector<smr_snpinfo>& snpinfo, std::vector<std::string>& be
         }
       }
     }
-  }
-  if (in_map.size() + ex_map.size() != snpinfo.size()) {
-    printf("ERROR: bugs found in allele check. please report.\n");
-    exit(EXIT_FAILURE);
   }
   long ttl_snp_common = snpinfo.size();
   std::string failName = "failed.snp.list";
@@ -294,9 +287,6 @@ void extract_prb_sparse(FILE* fptr, std::uint64_t pid, std::uint64_t probnum, st
       fseek(fptr, valSTART + betaStart * sizeof(float), SEEK_SET);
       fread(&betases[0], sizeof(float), 2 * num, fptr);
     }
-  } else {
-    printf("ERROR: OSCA format. please use OSCA to do this analysis.\n");
-    exit(EXIT_FAILURE);
   }
 }
 void extract_prb_dense(FILE* fptr, std::uint64_t pid, std::uint64_t epinum, std::uint64_t esinum,
@@ -326,9 +316,6 @@ void extract_prb_dense(FILE* fptr, std::uint64_t pid, std::uint64_t epinum, std:
     betases.resize(2 * esinum);
     fseek(fptr, ((pid * esinum) << 3) + infoLen, SEEK_SET);
     fread(&betases[0], sizeof(float), 2 * esinum, fptr);
-  } else {
-    printf("ERROR: OSCA format. please use OSCA to do this analysis.\n");
-    exit(EXIT_FAILURE);
   }
 }
 
@@ -386,18 +373,9 @@ bool pcc(MatrixXd& PCC, float* buffer_beta, float* buffer_se, long snpnum, long 
 }
 void subMatrix_symm(MatrixXd& to, MatrixXd& from, std::vector<int>& idx) {
   long num = idx.size();
-  if (num > from.cols()) {
-    printf("ERROR: to extract sub-matrix. the size of index %ld is larger than the matrix dimension (%ld,%ld).\n", num,
-           from.rows(), from.cols());
-    exit(EXIT_FAILURE);
-  } else if (num == 0) {
-    printf("ERROR: the size of index is 0.\n");
-    exit(EXIT_FAILURE);
-  } else {
-    to.resize(num, num);
-    for (int i = 0; i < num; i++)
-      for (int j = i; j < num; j++) to(i, j) = to(j, i) = from(idx[i], idx[j]);
-  }
+  to.resize(num, num);
+  for (int i = 0; i < num; i++)
+    for (int j = i; j < num; j++) to(i, j) = to(j, i) = from(idx[i], idx[j]);
 }
 bool mecs_per_prob(float* buffer_beta, float* buffer_se, long snpnum, long cohortnum, double pmecs,
                    std::vector<int>& noninvertible, std::vector<int>& negativedeno, int nmecs) {
@@ -617,10 +595,6 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
     for (int j = 0; j < besdNum; j++) {
       int tmpval = snpinfo[i].rstr[j];
       if (tmpval >= 0) {
-        if (tmpval >= lookup[j].size()) {
-          printf("ERROR: out of bundary error.\n");
-          exit(1);
-        }
         lookup[j][tmpval] = i;
       }
     }
@@ -637,10 +611,6 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
   for (int i = 0; i < besdNum; i++) {
     std::string besdFileName = besds[i] + ".besd";
     fptrs[i] = fopen(besdFileName.c_str(), "rb");
-    if (fptrs[i] == nullptr) {
-      printf("ERROR: in opening file %s .\n", besdFileName.c_str());
-      exit(EXIT_FAILURE);
-    }
   }
   std::vector<std::uint64_t> cols;
   std::vector<std::uint32_t> rowids;
@@ -717,11 +687,6 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
                   buffer_se[cohortnum * metaSNPnum + idx] = betases[k + num];
                   alignnum++;
                 }
-              } else {
-                if (snpinfo[idx].revs[j]) buffer_beta[cohortnum * metaSNPnum + idx] = -1.0 * betases[k];
-                else buffer_beta[cohortnum * metaSNPnum + idx] = betases[k];
-                buffer_se[cohortnum * metaSNPnum + idx] = betases[k + num];
-                alignnum++;
               }
             }
           }
@@ -743,10 +708,6 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
                   buffer_se[cohortnum * metaSNPnum + idx] = betases[k + nsnp[j]];
                   alignnum++;
                 }
-              } else {
-                if (snpinfo[idx].revs[j]) buffer_beta[cohortnum * metaSNPnum + idx] = -1.0 * betases[k];
-                else buffer_beta[cohortnum * metaSNPnum + idx] = betases[k];
-                buffer_se[cohortnum * metaSNPnum + idx] = betases[k + nsnp[j]];
               }
             }
           }

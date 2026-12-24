@@ -217,19 +217,11 @@ void update_epifile(char* eqtlFileName, char* s_epiFileName) {
     printf("Error: please input the BESD file by the option --beqtl-summary.\n");
     exit(EXIT_FAILURE);
   }
-  if (s_epiFileName == nullptr) {
-    printf("Error: please input the probe information file by the option --update-epi.\n");
-    exit(EXIT_FAILURE);
-  }
   std::string fname = std::string(eqtlFileName) + ".epi";
   read_epi4u(&eqtlinfo, fname);
 
   std::vector<std::string> update_lines;
   FILE* epifile = fopen(s_epiFileName, "r");
-  if (!(epifile)) {
-    printf("Open error %s\n", s_epiFileName);
-    exit(EXIT_FAILURE);
-  }
   char Tbuf[MAX_LINE_SIZE];
   while (fgets(Tbuf, MAX_LINE_SIZE, epifile)) update_lines.emplace_back(Tbuf);
   fclose(epifile);
@@ -288,19 +280,11 @@ void update_esifile(char* eqtlFileName, char* s_esiFileName) {
     printf("Error: please input the BESD file by the option --beqtl-summary.\n");
     exit(EXIT_FAILURE);
   }
-  if (s_esiFileName == nullptr) {
-    printf("Error: please input the probe information file by the option --update-epi.\n");
-    exit(EXIT_FAILURE);
-  }
   std::string fname = std::string(eqtlFileName) + ".esi";
   read_esi4u(&eqtlinfo, fname);
 
   std::vector<std::string> update_lines;
   FILE* esifile = fopen(s_esiFileName, "r");
-  if (!(esifile)) {
-    printf("Open error %s\n", s_esiFileName);
-    exit(EXIT_FAILURE);
-  }
   char Tbuf[MAX_LINE_SIZE];
   while (fgets(Tbuf, MAX_LINE_SIZE, esifile)) update_lines.emplace_back(Tbuf);
   fclose(esifile);

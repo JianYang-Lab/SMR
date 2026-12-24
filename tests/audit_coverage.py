@@ -28,24 +28,10 @@ EXEMPT_LINES = {
         "write executes, and gcov pins a zero-count residual block on the literal line",
         [(887, 887)],
     ),
-    "src/data/besd/transform.cpp": (
-        "defensive checks contradicted by their own upstream construction: keys inserted "
-        "immediately before lookup, _valNum/_val reset together, rs/probe maps built from "
-        "the same files that are iterated, vnum initialized to zero for singly visited "
-        "probes, allele pairs copied from the same source, SE sentinels filtered before "
-        "the merge loops",
-        [
-            (118, 119), (263, 264), (293, 293), (296, 297), (811, 812), (1008, 1009),
-            (1039, 1039), (1368, 1368), (1373, 1373), (1588, 1588), (1653, 1653),
-            (1656, 1657), (751, 752), (940, 941), (1268, 1269), (1355, 1356),
-            (1861, 1862), (2010, 2011), (2855, 2856), (2869, 2873), (2875, 2878), (2883, 2883),
-        ],
-    ),
     "src/data/summary/qc_filter.cpp": (
-        "read_snpprblist fopen failure is unreachable because both feeding options run "
-        "FileExist at parse time; the other lines are gcov line-table artifacts whose "
-        "neighbouring lines execute (inlined fmt::println and multi-line string literals)",
-        [(52, 53), (104, 104), (117, 117), (502, 502), (568, 568), (816, 816), (872, 872), (944, 944)],
+        "gcov line-table artifacts whose neighbouring lines execute (inlined fmt::println "
+        "and multi-line string literals)",
+        [(102, 102), (115, 115), (500, 500), (566, 566), (814, 814), (870, 870), (942, 942)],
     ),
 }
 

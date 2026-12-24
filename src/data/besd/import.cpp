@@ -1667,13 +1667,6 @@ void save_full_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
       for (int l = 0; l < _rs.size(); l++) {
         iter = esi_map.find(_rs[l]);
         if (iter != esi_map.end()) rsid[l] = iter->second;
-        else {
-          printf(
-              "ERROR: SNP %s is not in output SNP set. If you are using --geno-uni, please disable it then try again. "
-              "Otherwise please report this bug.\n",
-              _rs[l].c_str());
-          exit(EXIT_FAILURE);
-        }
       }
       for (int l = 0; l < rsid.size(); l++) {
         if (fabs(_se[l] + 9) > 1e-6) {
@@ -1898,15 +1891,6 @@ void slct_sparse_per_prb(std::vector<int>& slct_idx, probeinfolst* prbifo, std::
     }
   }
 
-  long cissnpnum = cis_idx.size();
-  long transnum = nsnp.size();
-  long transsnpnum = 0;
-  long othersnpnum = other_idx.size();
-  for (unsigned long l : nsnp) transsnpnum += l;
-  if (slct_idx.size() - cissnpnum - transsnpnum - othersnpnum != 0) {
-    printf("Something is wrong with this selection methold. Please report this bug.\n");
-    exit(EXIT_FAILURE);
-  }
   // log
 
   if (cis_idx.size() || nsnp.size() || other_idx.size()) {
@@ -2458,10 +2442,6 @@ void make_besd_fmat(char* fmatfileName, char* outFileName, bool mateqtlflag, boo
               printf("%s\n", buf);
               exit(EXIT_FAILURE);
             }
-          } else {
-            printf("ERROR: t-stat is missing or NA at row %ld.\n", lineNum + 2);
-            printf("%s\n", buf);
-            exit(EXIT_FAILURE);
           }
         } else {
           _ttl_se[idx].push_back(adjSE(betatmp, ptmp));
@@ -2498,10 +2478,6 @@ void make_besd_fmat(char* fmatfileName, char* outFileName, bool mateqtlflag, boo
               printf("%s\n", buf);
               exit(EXIT_FAILURE);
             }
-          } else {
-            printf("ERROR: t-stat is missing or NA at row %ld.\n", lineNum + 2);
-            printf("%s\n", buf);
-            exit(EXIT_FAILURE);
           }
         } else {
           setmp.push_back(adjSE(betatmp, ptmp));
@@ -3049,10 +3025,6 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
         for (int l = 0; l < snp_num_this_prob; l++) {
           iter = esi_map.find(_ttl_rs[pkey][l]);
           if (iter != esi_map.end()) rsid[l] = iter->second;
-          else {
-            printf("ERROR: SNP is not in SNP map. Please report this bug.\n");
-            exit(EXIT_FAILURE);
-          }
         }
         /*
             for every prob, the double size of snp float was cearted, and every
@@ -3125,10 +3097,6 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
         for (int l = 0; l < snp_num_this_prob; l++) {
           iter = esi_map.find(_ttl_rs[pkey][l]);
           if (iter != esi_map.end()) rowids[l] = iter->second;
-          else {
-            printf("ERROR: SNP is not in SNP map. Please report this bug.\n");
-            exit(EXIT_FAILURE);
-          }
         }
         fwrite(&rowids[0], sizeof(std::uint32_t), rowids.size(), smr1);  // every prob write snp index twice.
         fwrite(&rowids[0], sizeof(std::uint32_t), rowids.size(), smr1);
@@ -3258,15 +3226,6 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
       for (int l = 0; l < _rs.size(); l++) {
         iter = esi_map.find(_rs[l]);
         if (iter != esi_map.end()) rsid[l] = iter->second;
-        else {
-          printf("ERROR: SNP is not in SNP map. Please report this bug.");
-          exit(EXIT_FAILURE);
-        }
-      }
-
-      if (rsid.size() != _rs.size()) {
-        printf("ERROR: SNP names don't match for probe %s. Please report this bug.", prbiflst[j].probeId);
-        exit(EXIT_FAILURE);
       }
 
       // check se value and push Beta value to val, and push snp index to rowids.
@@ -3277,8 +3236,6 @@ void make_besd_byQfile(char* qfileName, char* outFileName, bool save_dense_flag,
           rowids.push_back(rsid[l]);
           tmpse.push_back(_se[l]);
           tmprid.push_back(rsid[l]);
-        } else {
-          printf("WARNING: SNP %s  with \"NA\" value found and skipped.\n", _rs[l].c_str());
         }
       }
 

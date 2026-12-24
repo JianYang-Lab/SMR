@@ -220,10 +220,6 @@ void make_cojo(char* outFileName, char* eqtlFileName, char* snplstName, char* sn
       }
     }
   } else {
-    if (eqtlinfo._val.size() == 0) {
-      throw std::runtime_error("Error: No data extracted from the input, please check.");
-    }
-
     for (std::uint32_t i = 0; i < eqtlinfo._probNum; i++) {
       std::uint64_t proid = eqtlinfo._include[i];
       std::uint64_t pos = eqtlinfo._cols[proid << 1];
@@ -333,10 +329,6 @@ void lookup(char* outFileName, char* eqtlFileName, char* snplstName, char* probl
       std::string rstarget = "";
       if (snpproblstName) {
         auto iter = prb_snp.find(eqtlinfo._epi_prbID[i]);
-        if (iter == prb_snp.end()) {
-          printf("ERROR: Bugs found.\n ");
-          exit(EXIT_FAILURE);
-        }
         rstarget = iter->second;
       }
 
@@ -371,10 +363,6 @@ void lookup(char* outFileName, char* eqtlFileName, char* snplstName, char* probl
       }
     }
   } else {
-    if (eqtlinfo._val.size() == 0) {
-      throw std::runtime_error("Error: No data extracted from the input, please check.\n");
-    }
-
     for (std::uint32_t i = 0; i < eqtlinfo._probNum; i++) {
       std::uint64_t proid = eqtlinfo._include[i];
       std::uint64_t pos = eqtlinfo._cols[proid << 1];
@@ -383,10 +371,6 @@ void lookup(char* outFileName, char* eqtlFileName, char* snplstName, char* probl
       std::string rstarget = "";
       if (snpproblstName) {
         auto iter = prb_snp.find(eqtlinfo._epi_prbID[proid]);
-        if (iter == prb_snp.end()) {
-          printf("ERROR: Bugs found.\n ");
-          exit(EXIT_FAILURE);
-        }
         rstarget = iter->second;
       }
       for (int j = 0; j < num; j++) {

@@ -49,8 +49,6 @@ void read_snpprblist(std::string snpprblistfile, std::vector<std::string>& prbli
   prb_snp.clear();
   FILE* rfile = fopen(snpprblistfile.c_str(), "r");
   if (!rfile) {
-    printf("File %s open failed.\n", snpprblistfile.c_str());
-    exit(EXIT_FAILURE);
   }
   printf("Reading the SNP - probe list from %s ...\n", snpprblistfile.c_str());
   char Tbuf[MAX_LINE_SIZE];

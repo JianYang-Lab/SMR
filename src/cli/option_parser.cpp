@@ -25,6 +25,7 @@
 #include "data/besd/transform.h"
 #include "data/besd/update.h"
 #include "workflows/plot_workflow.hpp"
+#include "workflows/smr_workflow.h"
 #include "data/genotype/ld_matrix.hpp"
 #include "config.h"
 

@@ -26,6 +26,7 @@
 #include "analysis/heidi/ld_covariance.hpp"
 #include "analysis/smr/smr_analysis.hpp"
 #include "analysis/smr/smr_workspace.hpp"
+#include "analysis/smr/wald_ratio.hpp"
 #include "analysis/analysis_options.hpp"
 #include "data/besd/import.h"
 #include "data/besd/transform.h"
@@ -352,17 +353,10 @@ void smr_heidi_plot(std::vector<SmrResult>& smrrlts, std::vector<int>& ldprbid, 
     }
 
     double byzt = smrwk.byz_[maxid], bxzt = smrwk.bxz_[maxid], seyzt = smrwk.seyz_[maxid], sexzt = smrwk.sexz_[maxid];
-    double bxy_val = byzt / bxzt;
-    double sexy_val = -9;
-    if (sampleoverlap) {
-      sexy_val = sqrt(seyzt * seyzt / (bxzt * bxzt) + sexzt * sexzt * byzt * byzt / (bxzt * bxzt * bxzt * bxzt) -
-                      2 * theta * seyzt * sexzt * byzt / (bxzt * bxzt * bxzt));
-    } else {
-      sexy_val = sqrt((seyzt * seyzt * bxzt * bxzt + sexzt * sexzt * byzt * byzt) / (bxzt * bxzt * bxzt * bxzt));
-    }
-
-    double chisqxy = bxy_val * bxy_val / (sexy_val * sexy_val);
-    double pxy_val = pchisq(chisqxy, 1);  //   double pxy=chi_prob(1,chisqxy); //works
+    const SmrEstimate smr_estimate = compute_smr_estimate(byzt, seyzt, bxzt, sexzt, theta, sampleoverlap);
+    double bxy_val = smr_estimate.effect_;
+    double sexy_val = smr_estimate.standard_error_;
+    double pxy_val = smr_estimate.p_value_;
 
     SmrResult currlt;
 

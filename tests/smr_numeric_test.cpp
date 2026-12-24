@@ -2,6 +2,7 @@
 #include "analysis/analysis_options.hpp"
 #include "analysis/heidi/heidi_test.hpp"
 #include "analysis/heidi/ld_covariance.hpp"
+#include "analysis/multi_smr.h"
 #include "analysis/smr/smr_analysis.hpp"
 #include "analysis/smr/smr_workspace.hpp"
 #include "data/besd/import.h"
@@ -1127,6 +1128,62 @@ bool test_heidi_binfo_helpers() {
   return ok;
 }
 
+bool test_setbased_pvalue_oracle() {
+  bool ok = true;
+  std::vector<std::uint32_t> slct_id = {0, 1, 2};
+  std::vector<double> slct_bxz = {4.0, 3.0, 2.0};
+  std::vector<double> slct_sexz = {1.0, 1.0, 1.0};
+  std::vector<double> slct_byz = {6.0, 4.0, 3.0};
+  std::vector<double> slct_seyz = {1.0, 1.0, 1.0};
+
+  // rs0 and rs1 are identical, so LD pruning keeps the stronger rs0. rs2 is
+  // orthogonal to rs0. The retained zy/zx pairs are (6, 4) and (3, 2):
+  // q = 6^2*4^2/(6^2+4^2) + 3^2*2^2/(3^2+2^2) = 180/13.
+  // The retained correlation matrix is I_2, with eigenvalues {1, 1}.
+  // Independent Kuonen + Zelen-Severo evaluation, not values read from C++:
+  const double expected_smr = 0.00101274269002418;
+  const double expected_gwas = 1.780797329981432e-10;  // chisq_zy = 45
+  const double expected_eqtl = 4.698644006609563e-05;   // chisq_zx = 20
+
+  auto check_result = [&](const std::string& label, int snp_count, const std::vector<std::string>& snp4msmr,
+                          double p_smr, double p_gwas, double p_eqtl) {
+    ok &= check_int(label + " retained count", snp_count, 2);
+    ok &= check_vector(label + " retained SNPs", snp4msmr, std::vector<std::string>{"rs0", "rs2"});
+    ok &= check_double_tol(label + " p_SMR_multi", p_smr, expected_smr, 1e-9);
+    ok &= check_double_tol(label + " p_GWAS_multi", p_gwas, expected_gwas, 1e-12);
+    ok &= check_double_tol(label + " p_eQTL_multi", p_eqtl, expected_eqtl, 1e-9);
+  };
+
+  smr::BedData bdata = make_binfo_from_dosages({
+      {0, 0, 1, 1, 2, 2},
+      {0, 0, 1, 1, 2, 2},
+      {0, 1, 0, 1, 0, 1},
+  });
+  std::vector<std::string> snp4msmr;
+  double p_smr = -9.0;
+  double p_gwas = -9.0;
+  double p_eqtl = -9.0;
+  int snp_count = smr::smr_setbased_test(&bdata, slct_id, slct_bxz, slct_sexz, slct_byz, slct_seyz, 0.05, 0.81,
+                                         p_smr, p_gwas, p_eqtl, snp4msmr, 1);
+  check_result("setbased BedData", snp_count, snp4msmr, p_smr, p_gwas, p_eqtl);
+
+  smr::LdData ldinfo;
+  ldinfo.snp_num_ = 3;
+  ldinfo.esi_include_ = {0, 1, 2};
+  ldinfo.esi_gd_ = {0, 0, 0};
+  ldinfo.cols_ = {0, 2, 3, 3};
+  smr::EqtlData esdata;
+  esdata.esi_rs_ = {"rs0", "rs1", "rs2"};
+  FILE* fp = make_bld_fixture(0, {0, 2, 3, 3}, {1.0f, 0.0f, 0.0f});
+  snp4msmr.clear();
+  p_smr = p_gwas = p_eqtl = -9.0;
+  snp_count = smr::smr_setbased_test(&ldinfo, fp, &esdata, slct_id, slct_bxz, slct_sexz, slct_byz, slct_seyz, 0.05,
+                                     0.81, p_smr, p_gwas, p_eqtl, snp4msmr, 1);
+  std::fclose(fp);
+  check_result("setbased LdData", snp_count, snp4msmr, p_smr, p_gwas, p_eqtl);
+  return ok;
+}
+
 bool test_allele_check_binfo_gwas_eqtl() {
   bool ok = true;
   {
@@ -1932,6 +1989,7 @@ int main() {
   failures += !test_heidi_test_new_ldinfo();
   failures += !test_heidi_test_ref_new_ldinfo();
   failures += !test_heidi_binfo_helpers();
+  failures += !test_setbased_pvalue_oracle();
   failures += !test_slct_trans_per_prb();
   failures += !test_max_zsmr_id();
   failures += !test_smr_heidi_func_memory_and_reporting();

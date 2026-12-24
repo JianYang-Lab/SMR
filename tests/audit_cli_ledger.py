@@ -170,24 +170,24 @@ def extract_canonical_flags(hpp_text):
         r"\bconst\s+char\s*\*\s*flgs\s*\[\s*\]\s*=\s*\{", hpp_text
     )
     if not match:
-        raise AuditError("could not find flgs[] array in src/SMR.hpp")
+        raise AuditError("could not find flgs[] array in src/cli/option_parser.hpp")
     open_brace = hpp_text.index("{", match.start())
     close_brace = match_pair(hpp_text, open_brace, "{", "}")
     flags = re.findall(r'"((?:\\.|[^"\\])*)"', hpp_text[open_brace + 1:close_brace])
     if len(flags) != EXPECTED_FLAG_COUNT:
         raise AuditError(
-            f"src/SMR.hpp flgs[] has {len(flags)} flags; expected {EXPECTED_FLAG_COUNT}"
+            f"src/cli/option_parser.hpp flgs[] has {len(flags)} flags; expected {EXPECTED_FLAG_COUNT}"
         )
     duplicates = sorted({f for f in flags if flags.count(f) > 1})
     if duplicates:
-        raise AuditError(f"src/SMR.hpp flgs[] itself contains duplicates: {duplicates}")
+        raise AuditError(f"src/cli/option_parser.hpp flgs[] itself contains duplicates: {duplicates}")
     return flags
 
 
 def extract_option_branches(cpp_masked):
     fn_match = re.search(r"\bvoid\s+option\s*\(", cpp_masked)
     if not fn_match:
-        raise AuditError("could not find option() definition in src/SMR.cpp")
+        raise AuditError("could not find option() definition in src/cli/option_parser.cpp")
     paren_pos = cpp_masked.index("(", fn_match.start())
     paren_end = match_pair(cpp_masked, paren_pos, "(", ")")
     body_open = cpp_masked.index("{", paren_end)
@@ -306,7 +306,7 @@ def extract_source_routes(cpp_masked, dispatch_pos):
     outer, _ = parse_if_chain(cpp_masked, dispatch_pos)
     if len(outer) != EXPECTED_TOP_LEVEL_ROUTE_COUNT:
         raise AuditError(
-            f"src/SMR.cpp has {len(outer)} top-level dispatch branches; "
+            f"src/cli/option_parser.cpp has {len(outer)} top-level dispatch branches; "
             f"expected {EXPECTED_TOP_LEVEL_ROUTE_COUNT}"
         )
     simple_names = [
@@ -440,9 +440,11 @@ def run_audit(ledger_path, repo_root, list_uncovered=False):
         raise AuditError("ledger root must be a JSON object")
 
     canonical_flags = extract_canonical_flags(
-        (repo_root / "src" / "SMR.hpp").read_text(encoding="utf-8")
+        (repo_root / "src" / "cli" / "option_parser.hpp").read_text(encoding="utf-8")
     )
-    cpp_masked = mask_comments((repo_root / "src" / "SMR.cpp").read_text(encoding="utf-8"))
+    cpp_masked = mask_comments(
+        (repo_root / "src" / "cli" / "option_parser.cpp").read_text(encoding="utf-8")
+    )
     branches_by_flag, dispatch_pos = extract_option_branches(cpp_masked)
 
     canonical_set = set(canonical_flags)
@@ -512,7 +514,7 @@ def run_audit(ledger_path, repo_root, list_uncovered=False):
     if extra:
         errors.append(f"ledger has extra non-canonical flags: {extra}")
     if not duplicates and not missing and not extra and opt_flags != canonical_flags:
-        errors.append("ledger option order does not match src/SMR.hpp flgs order")
+        errors.append("ledger option order does not match src/cli/option_parser.hpp flgs order")
 
     # Routes: 23 outer C++ branches, with lookup_flag expanding to two leaf actions.
     outer, source_routes = extract_source_routes(cpp_masked, dispatch_pos)

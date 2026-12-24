@@ -100,9 +100,8 @@ smr_add_module(smr_workflows SOURCES
     src/SMR_plot.cpp)
 target_link_libraries(smr_workflows PUBLIC smr_analysis_multi smr_analysis_smr smr_data_summary smr_plink smr_infra gcta::linalg)
 
-add_executable(${PROJECT_NAME} src/SMR.cpp)
-target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src third_party/dcdflib)
-target_link_libraries(${PROJECT_NAME}
+smr_add_module(smr_cli SOURCES src/cli/option_parser.cpp)
+target_link_libraries(smr_cli PUBLIC
     smr_workflows
     smr_analysis_multi
     smr_analysis_smr
@@ -117,6 +116,10 @@ target_link_libraries(${PROJECT_NAME}
     zlib
     spdlog::spdlog
     fmt::fmt)
+
+add_executable(${PROJECT_NAME} src/main.cpp)
+target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src third_party/dcdflib)
+target_link_libraries(${PROJECT_NAME} smr_cli)
 
 if(SMR_BLAS_BACKEND STREQUAL "openblas" AND smr_blas_ok)
     smr_target_enable_openblas(${PROJECT_NAME})

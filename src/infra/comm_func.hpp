@@ -84,7 +84,7 @@ extern inline std::string atosm(T const& a) {
 }
 double Abs(const double& x);
 bool FloatEqual(double lhs, double rhs);
-void FileExist(const std::string& filename);
+void file_exist(const std::string& filename);
 int max_abs_id(VectorXd& zsxz);
 int max_abs_id(std::vector<double>& zsxz);
 void getRank_norep(std::vector<int>& a, std::vector<int>& b);
@@ -109,7 +109,7 @@ void update_id_map_kp(const std::vector<std::string>& id_list, std::unordered_ma
 void update_id_map_rm(const std::vector<std::string>& id_list, std::unordered_map<std::string, int>& id_map,
                       std::vector<int>& keep);
 void read_indi_list(const std::string& indi_list_file, std::vector<std::string>& indi_list);
-void read_msglist(const std::string& msglistfile, std::vector<std::string>& msglist, const std::string& msg);
+void read_msg_list(const std::string& msglistfile, std::vector<std::string>& msglist, const std::string& msg);
 void progress(int cur, double& disp, int ttl);
 }  // namespace comm_func
 

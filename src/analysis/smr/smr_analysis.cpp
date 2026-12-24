@@ -571,20 +571,20 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
         "ERROR: please input eQTL summary data for the SMR analysis using the flag --eqtl-summary.");
 
   read_gwas_data(&gdata, gwasFileName);
-  read_esifile(&esdata, std::string(eqtlFileName) + ".esi");
+  read_esi_file(&esdata, std::string(eqtlFileName) + ".esi");
   esi_man(&esdata, snplstName, chr, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag, false,
           cis_itvl, prbname);
   if (snplst2exclde != nullptr) exclude_eqtl_snp(&esdata, snplst2exclde);
   if (!heidioffFlag) {
     if (bFileName) {
-      read_famfile(&bdata, std::string(bFileName) + ".fam");
+      read_fam_file(&bdata, std::string(bFileName) + ".fam");
       if (indilstName != nullptr) keep_indi(&bdata, indilstName);
       if (indilst2remove != nullptr) remove_indi(&bdata, indilst2remove);
-      read_bimfile(&bdata, std::string(bFileName) + ".bim");
+      read_bim_file(&bdata, std::string(bFileName) + ".bim");
       if (snplstName != nullptr) extract_snp(&bdata, snplstName);
       if (snplst2exclde != nullptr) exclude_snp(&bdata, snplst2exclde);
       allele_check(&bdata, &gdata, &esdata);
-      read_bedfile(&bdata, std::string(bFileName) + ".bed");
+      read_bed_file(&bdata, std::string(bFileName) + ".bed");
       if (bdata._mu.empty()) calcu_mu(&bdata);
       if (maf > 0) {
         filter_snp_maf(&bdata, maf);
@@ -606,7 +606,7 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
       memcpy(inputname, bldFileName, strlen(bldFileName) + 1);
       char* suffix = inputname + strlen(bldFileName);
       memcpy(suffix, ".esi", 5);
-      read_ld_esifile(&ldinfo, inputname);
+      read_ld_esi_file(&ldinfo, inputname);
       ld_esi_man(&ldinfo, snplstName, snplst2exclde, chr, snprs, fromsnprs, tosnprs, snpWind, false, fromsnpkb, tosnpkb,
                  nullptr);
       if (ldinfo._esi_include.size() == 0) {
@@ -660,7 +660,7 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
   update_gwas(&gdata);
 
   std::cout << "Reading eQTL summary data..." << std::endl;
-  read_epifile(&esdata, std::string(eqtlFileName) + ".epi");
+  read_epi_file(&esdata, std::string(eqtlFileName) + ".epi");
   if (prbseqregion != nullptr) {
     read_epistartend(&esdata, prbseqregion);
   }
@@ -673,7 +673,7 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
   if (snpproblstName) extract_targets(&esdata, snpproblstName, prb_snp);
 
   if (problst2exclde != nullptr) exclude_prob(&esdata, problst2exclde);
-  read_besdfile(&esdata, std::string(eqtlFileName) + ".besd");
+  read_besd_file(&esdata, std::string(eqtlFileName) + ".besd");
   if (esdata._rowid.empty() && esdata._bxz.empty()) {
     printf("ERROR: no data are included in the analysis.\n");
     exit(ERROR_EQTL_NO_DATA);
@@ -1094,19 +1094,19 @@ void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, ch
     throw std::runtime_error("Error: please input eQTL summary data for SMR analysis by the flag --eqtl-summary.");
   if (refSNP != nullptr) heidiFlag = true;
   read_gwas_data(&gdata, gwasFileName);
-  read_esifile(&esdata, std::string(eqtlFileName) + ".esi");
+  read_esi_file(&esdata, std::string(eqtlFileName) + ".esi");
   esi_man(&esdata, snplstName, chr, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag, false,
           0, prbname);
   if (snplst2exclde != nullptr) exclude_eqtl_snp(&esdata, snplst2exclde);
   if (!heidioffFlag) {
-    read_famfile(&bdata, std::string(bFileName) + ".fam");
+    read_fam_file(&bdata, std::string(bFileName) + ".fam");
     if (indilstName != nullptr) keep_indi(&bdata, indilstName);
     if (indilst2remove != nullptr) remove_indi(&bdata, indilst2remove);
-    read_bimfile(&bdata, std::string(bFileName) + ".bim");
+    read_bim_file(&bdata, std::string(bFileName) + ".bim");
     if (snplstName != nullptr) extract_snp(&bdata, snplstName);
     if (snplst2exclde != nullptr) exclude_snp(&bdata, snplst2exclde);
     allele_check(&bdata, &gdata, &esdata);
-    read_bedfile(&bdata, std::string(bFileName) + ".bed");
+    read_bed_file(&bdata, std::string(bFileName) + ".bed");
     if (bdata._mu.empty()) calcu_mu(&bdata);
     if (maf > 0) {
       filter_snp_maf(&bdata, maf);
@@ -1139,11 +1139,11 @@ void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, ch
 
   update_gwas(&gdata);
   std::cout << "Reading eQTL summary data..." << std::endl;
-  read_epifile(&esdata, std::string(eqtlFileName) + ".epi");
+  read_epi_file(&esdata, std::string(eqtlFileName) + ".epi");
   epi_man(&esdata, problstName, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb,
           prbwindFlag, genename);
   if (problst2exclde != nullptr) exclude_prob(&esdata, problst2exclde);
-  read_besdfile(&esdata, std::string(eqtlFileName) + ".besd");
+  read_besd_file(&esdata, std::string(eqtlFileName) + ".besd");
   if (esdata._rowid.empty() && esdata._bxz.empty()) {
     printf("No data included in the analysis.\n");
     exit(EXIT_FAILURE);

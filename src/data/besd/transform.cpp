@@ -39,7 +39,7 @@ void combine_esi(std::vector<snpinfolst>& snpinfo, std::vector<std::string>& sma
     eqtlInfo etmp;
     std::string esifile = smasNames[i] + ".esi";
     // the eqtlInfo structure contain esi and epi date, and for this momment only esi date was filled.
-    read_esifile(&etmp, esifile);
+    read_esi_file(&etmp, esifile);
 
     for (int j = 0; j < etmp._snpNum; j++) {
       // make a std::string which combined esi name and its position.
@@ -82,7 +82,7 @@ void combine_epi(std::vector<probeinfolst2>& probeinfo, std::vector<std::string>
   for (const auto& smasName : smasNames) {
     eqtlInfo etmp;
     std::string epifile = smasName + ".epi";
-    read_epifile(&etmp, epifile);
+    read_epi_file(&etmp, epifile);
     for (int j = 0; j < etmp._probNum; j++) {
       std::string crsbpstr = etmp._epi_prbID[j] + ":" + atos(etmp._epi_bp[j]);
       prb_map.insert(std::pair<std::string, int>(etmp._epi_prbID[j].c_str(), counter));
@@ -219,9 +219,9 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
       std::vector<int> _bp;
       std::vector<float> _freq;
 
-      read_epifile(&eqtlinfo, std::string(k) + ".epi", prtscr);
+      read_epi_file(&eqtlinfo, std::string(k) + ".epi", prtscr);
       extract_eqtl_single_probe(&eqtlinfo, prbname, prtscr);
-      read_esifile(&eqtlinfo, std::string(k) + ".esi", prtscr);
+      read_esi_file(&eqtlinfo, std::string(k) + ".esi", prtscr);
       int tmp = shown(std::string(k));
       if (tmp != -9) {
         printf("The sample size is %d.\n", tmp);
@@ -234,7 +234,7 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
           }
         }
       }
-      read_besdfile(&eqtlinfo, std::string(k) + ".besd", prtscr);
+      read_besd_file(&eqtlinfo, std::string(k) + ".besd", prtscr);
 
       if (eqtlinfo._rowid.empty() && eqtlinfo._bxz.empty()) {
         continue;
@@ -352,7 +352,7 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
   bool prtscr = false;
   std::unordered_map<std::string, int>::iterator iter;
   eqtlInfo eqtlinfo;
-  read_esifile(&eqtlinfo, std::string(probeinfo[0].besdpath[0]) + ".esi", prtscr);
+  read_esi_file(&eqtlinfo, std::string(probeinfo[0].besdpath[0]) + ".esi", prtscr);
   if (esiNum != eqtlinfo._snpNum) {
     printf("ERROR: the SNPs in the .esi files are not consistent. Please disable --geno-uni and have another try.\n");
     exit(EXIT_FAILURE);
@@ -396,7 +396,7 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
 
     for (auto& l : f2prb) {
       std::string besdfilepre = l.besdpath;
-      read_epifile(&eqtlinfo, besdfilepre + ".epi", prtscr);
+      read_epi_file(&eqtlinfo, besdfilepre + ".epi", prtscr);
 
       std::string besdfile = std::string(besdfilepre) + ".besd";
       FILE* fptr = fopen(besdfile.c_str(), "rb");
@@ -628,10 +628,10 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
     progress(i, dis, static_cast<int>(smasNames.size()));
 
     std::string esifile = smasNames[i] + ".esi";
-    read_esifile(&etmp, esifile, prtscr);
+    read_esi_file(&etmp, esifile, prtscr);
 
     std::string epifile = smasNames[i] + ".epi";
-    read_epifile(&etmp, epifile, prtscr);
+    read_epi_file(&etmp, epifile, prtscr);
 
     std::string besdfile = smasNames[i] + ".besd";
     FILE* fptr = fopen(besdfile.c_str(), "rb");
@@ -1126,7 +1126,7 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
   bool prtscr = false;
 
   eqtlInfo etmp;
-  read_esifile(&etmp, std::string(probeinfo[0].besdpath[0]) + ".esi", prtscr);
+  read_esi_file(&etmp, std::string(probeinfo[0].besdpath[0]) + ".esi", prtscr);
   if (esiNum != etmp._snpNum) {
     printf("ERROR: The SNPs in your .esi files are not in consistency, please disable --geno-uni, then have a try.\n");
     exit(EXIT_FAILURE);
@@ -1139,7 +1139,7 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
     progress(i, disp, static_cast<int>(smasNames.size()));
 
     std::string epifile = smasNames[i] + ".epi";
-    read_epifile(&etmp, epifile, prtscr);
+    read_epi_file(&etmp, epifile, prtscr);
 
     std::string besdfile = smasNames[i] + ".besd";
     FILE* fptr = fopen(besdfile.c_str(), "rb");
@@ -1484,9 +1484,9 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
     std::map<std::string, int> snp_map;
     long snpmapsize = 0;
     for (const auto& k : probeinfo[j].besdpath) {
-      read_epifile(&eqtlinfo, std::string(k) + ".epi", prtscr);
+      read_epi_file(&eqtlinfo, std::string(k) + ".epi", prtscr);
       extract_eqtl_single_probe(&eqtlinfo, prbname, prtscr);
-      read_esifile(&eqtlinfo, std::string(k) + ".esi", prtscr);
+      read_esi_file(&eqtlinfo, std::string(k) + ".esi", prtscr);
       int tmp = shown(std::string(k));
       if (tmp != -9) {
         printf("The sample size is %d.\n", tmp);
@@ -1500,7 +1500,7 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
         }
       }
 
-      read_besdfile(&eqtlinfo, std::string(k) + ".besd", prtscr);
+      read_besd_file(&eqtlinfo, std::string(k) + ".besd", prtscr);
 
       if (eqtlinfo._rowid.empty() && eqtlinfo._bxz.empty()) {
         continue;
@@ -1696,14 +1696,14 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
   std::vector<snpinfolst> snpinfo;
   eqtlInfo eqtlinfo;
 
-  read_esifile(&eqtlinfo, std::string(probeinfo[0].besdpath[0]) + ".esi", prtscr);
+  read_esi_file(&eqtlinfo, std::string(probeinfo[0].besdpath[0]) + ".esi", prtscr);
   int ssck = -9;
   double disp = 0;
   for (int i = 0; i < smasNames.size(); i++) {
     progress(i, disp, static_cast<int>(smasNames.size()));
 
     std::string epifile = smasNames[i] + ".epi";
-    read_epifile(&eqtlinfo, epifile, prtscr);
+    read_epi_file(&eqtlinfo, epifile, prtscr);
 
     std::string besdfile = smasNames[i] + ".besd";
     FILE* fptr = fopen(besdfile.c_str(), "rb");
@@ -2085,7 +2085,7 @@ void combineBesd(char* eqtlsmaslstName, char* outFileName, bool save_dense_flag,
   }
 
   // read beqtl-summary list.
-  read_smaslist(smasNames, std::string(eqtlsmaslstName));
+  read_smas_list(smasNames, std::string(eqtlsmaslstName));
   for (std::string ss : smasNames) {
     std::cout << ss << std::endl;
   }
@@ -2408,11 +2408,11 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
   bool rmTechnicaleQTL = false;
   bool techHit = false;
   if (extract_cis_only) printf("Only cis information would be extracted.\n");
-  read_esifile(&etmp, std::string(eqtlFileName) + ".esi");
+  read_esi_file(&etmp, std::string(eqtlFileName) + ".esi");
   esi_man(&etmp, snplstName, chr, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag, cis_flag,
           cis_itvl, prbname);
   if (snplst2exclde != nullptr) exclude_eqtl_snp(&etmp, snplst2exclde);
-  read_epifile(&etmp, std::string(eqtlFileName) + ".epi");
+  read_epi_file(&etmp, std::string(eqtlFileName) + ".epi");
   if (prbseqregion != nullptr) {
     rmTechnicaleQTL = true;
     read_epistartend(&etmp, prbseqregion);

@@ -116,18 +116,18 @@ void est_effect_splsize(char* eqtlsmaslstName, char* eqtlFileName, char* snplstN
 
   std::vector<std::string> smasNames;
   if (eqtlsmaslstName != nullptr) {
-    read_smaslist(smasNames, std::string(eqtlsmaslstName));
+    read_smas_list(smasNames, std::string(eqtlsmaslstName));
     if (smasNames.size() == 0)
       throw std::runtime_error("No eqtl summary file list in [ " + std::string(eqtlsmaslstName) + " ]");
     for (const auto& smasName : smasNames) {
       eqtlInfo eqtlinfo;
-      read_esifile(&eqtlinfo, smasName + ".esi");
+      read_esi_file(&eqtlinfo, smasName + ".esi");
       if (snplstName != nullptr) extract_eqtl_snp(&eqtlinfo, snplstName);
       if (snplst2exclde != nullptr) exclude_eqtl_snp(&eqtlinfo, snplst2exclde);
-      read_epifile(&eqtlinfo, smasName + ".epi");
+      read_epi_file(&eqtlinfo, smasName + ".epi");
       if (problstName != nullptr) extract_prob(&eqtlinfo, problstName);
       if (problst2exclde != nullptr) exclude_prob(&eqtlinfo, problst2exclde);
-      read_besdfile(&eqtlinfo, smasName + ".besd");
+      read_besd_file(&eqtlinfo, smasName + ".besd");
       if (eqtlinfo._rowid.empty() && eqtlinfo._bxz.empty()) {
         printf("No data included from %s in the analysis.\n", smasName.c_str());
         exit(EXIT_FAILURE);
@@ -137,13 +137,13 @@ void est_effect_splsize(char* eqtlsmaslstName, char* eqtlFileName, char* snplstN
 
   } else if (eqtlFileName != nullptr) {
     eqtlInfo eqtlinfo;
-    read_esifile(&eqtlinfo, std::string(eqtlFileName) + ".esi");
+    read_esi_file(&eqtlinfo, std::string(eqtlFileName) + ".esi");
     if (snplstName != nullptr) extract_eqtl_snp(&eqtlinfo, snplstName);
     if (snplst2exclde != nullptr) exclude_eqtl_snp(&eqtlinfo, snplst2exclde);
-    read_epifile(&eqtlinfo, std::string(eqtlFileName) + ".epi");
+    read_epi_file(&eqtlinfo, std::string(eqtlFileName) + ".epi");
     if (problstName != nullptr) extract_prob(&eqtlinfo, problstName);
     if (problst2exclde != nullptr) exclude_prob(&eqtlinfo, problst2exclde);
-    read_besdfile(&eqtlinfo, std::string(eqtlFileName) + ".besd");
+    read_besd_file(&eqtlinfo, std::string(eqtlFileName) + ".besd");
     if (eqtlinfo._rowid.empty() && eqtlinfo._bxz.empty()) {
       printf("No data included from %s in the analysis.\n", eqtlFileName);
       exit(EXIT_FAILURE);
@@ -182,14 +182,14 @@ void make_cojo(char* outFileName, char* eqtlFileName, char* snplstName, char* sn
   eqtlInfo eqtlinfo;
   std::cout << std::endl << "Reading eQTL summary data..." << std::endl;
   if (eqtlFileName != nullptr) {
-    read_esifile(&eqtlinfo, std::string(eqtlFileName) + ".esi");
+    read_esi_file(&eqtlinfo, std::string(eqtlFileName) + ".esi");
     if (snplstName != nullptr) extract_eqtl_snp(&eqtlinfo, snplstName);
     if (snplst2exclde != nullptr) exclude_eqtl_snp(&eqtlinfo, snplst2exclde);
-    read_epifile(&eqtlinfo, std::string(eqtlFileName) + ".epi");
+    read_epi_file(&eqtlinfo, std::string(eqtlFileName) + ".epi");
     if (problstName != nullptr) extract_prob(&eqtlinfo, problstName);
     if (genelistName != nullptr) extract_prob_by_gene(&eqtlinfo, genelistName);
     if (problst2exclde != nullptr) exclude_prob(&eqtlinfo, problst2exclde);
-    read_besdfile(&eqtlinfo, std::string(eqtlFileName) + ".besd");
+    read_besd_file(&eqtlinfo, std::string(eqtlFileName) + ".besd");
     if (eqtlinfo._rowid.empty() && eqtlinfo._bxz.empty()) {
       printf("No data included from %s in the analysis.\n", eqtlFileName);
       exit(EXIT_FAILURE);
@@ -293,17 +293,17 @@ void lookup(char* outFileName, char* eqtlFileName, char* snplstName, char* probl
   std::cout << std::endl << "Reading eQTL summary data..." << std::endl;
   // eqtlFileName if prefix of eqtl summary data. it contain epi, esi and besd file.
   if (eqtlFileName != nullptr) {
-    read_epifile(&eqtlinfo, std::string(eqtlFileName) + ".epi");
+    read_epi_file(&eqtlinfo, std::string(eqtlFileName) + ".epi");
     epi_man(&eqtlinfo, problstName, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb,
             toprbkb, prbwindFlag, genename);
 
-    read_esifile(&eqtlinfo, std::string(eqtlFileName) + ".esi");
+    read_esi_file(&eqtlinfo, std::string(eqtlFileName) + ".esi");
     esi_man(&eqtlinfo, snplstName, chr, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag,
             cis_flag, cis_itvl, prbname);
 
     if (snpproblstName) extract_targets(&eqtlinfo, snpproblstName, prb_snp);
 
-    read_besdfile(&eqtlinfo, std::string(eqtlFileName) + ".besd");
+    read_besd_file(&eqtlinfo, std::string(eqtlFileName) + ".besd");
     if (eqtlinfo._rowid.empty() && eqtlinfo._bxz.empty()) {
       printf("No data included from %s in the analysis.\n", eqtlFileName);
       exit(EXIT_FAILURE);

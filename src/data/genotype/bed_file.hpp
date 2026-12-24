@@ -52,14 +52,14 @@ struct bInfo {
                                // dosage weighting in calcu_mu
   std::vector<double> _pheno;  // phenotype value per individual (fam col 6); parsed but not used by SMR analyses
   int _indi_num;               // total number of individuals in the .fam file
-  std::vector<int> _keep;      // individual indices, initialized in the read_famfile()
+  std::vector<int> _keep;      // individual indices, initialized in the read_fam_file()
 
   // bed file
   std::vector<std::vector<bool>> _snp_1;  // packed genotype bitplane 1: _snp_1[k][i]
   std::vector<std::vector<bool>>
       _snp_2;  // packed genotype bitplane 2: _snp_2[k][i]; (snp1,snp2): 00 = BB, 01 = het, 11 = AA, 10 = missing
   // Compact 2-bit packed SNP-major genotypes (matching PLINK BED layout, 4 individuals per byte,
-  // stored contiguously for kept individuals in _keep order when populated by read_bedfile).
+  // stored contiguously for kept individuals in _keep order when populated by read_bed_file).
   // Byte code per individual (2 bits): 0=homA1(dosage 2), 1=missing, 2=het(dosage 1), 3=homA2(dosage 0).
   std::vector<std::uint8_t> _packed_bed;
   std::size_t _packed_bytes_per_snp = 0;
@@ -81,11 +81,11 @@ struct bInfo {
 
 void filter_snp_maf(bInfo* bdata, double maf);
 void calcu_mu(bInfo* bdata, bool ssq_flag = false);
-void read_famfile(bInfo* bdata, const std::string& famfile);
+void read_fam_file(bInfo* bdata, const std::string& famfile);
 void update_bim(bInfo* bdata, std::vector<int>& rsnp);
 void update_fam(bInfo* bdata, std::vector<int>& rindi);
-void read_bimfile(bInfo* bdata, const std::string& bimfile);
-void read_bedfile(bInfo* bdata, const std::string& bedfile);
+void read_bim_file(bInfo* bdata, const std::string& bimfile);
+void read_bed_file(bInfo* bdata, const std::string& bedfile);
 void keep_indi(bInfo* bdata, const std::string& indi_list_file);
 void remove_indi(bInfo* bdata, const std::string& indi_list_file);
 void extract_region_bp(bInfo* bdata, int chr, int fromkb, int tokb);

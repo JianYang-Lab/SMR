@@ -34,7 +34,7 @@ extern int MAX_NUM_LD;
 
 namespace smr {
 
-void make_XMat(bInfo* bdata, std::vector<std::uint32_t>& snpids, MatrixXd& X, bool minus_2p) {
+void make_x_mat(bInfo* bdata, std::vector<std::uint32_t>& snpids, MatrixXd& X, bool minus_2p) {
   // Eigen is column-major by default. here row of X is individual, column of X is SNP.
   const std::size_t snp_size = snpids.size();
   const std::size_t keep_size = bdata->_keep.size();

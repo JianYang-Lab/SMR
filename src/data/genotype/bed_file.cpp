@@ -29,7 +29,7 @@ using namespace comm_func;
 using namespace string_utils;
 
 namespace smr {
-void read_famfile(bInfo* bdata, const std::string& famfile) {
+void read_fam_file(bInfo* bdata, const std::string& famfile) {
   bdata->_autosome_num = 22;
   std::ifstream ifs_fam(famfile.c_str());
   if (!ifs_fam) throw std::runtime_error("Error: can not open the file [" + famfile + "] to read.");
@@ -164,7 +164,7 @@ void update_fam(bInfo* bdata, std::vector<int>& rindi) {
   }
 }
 
-void read_bimfile(bInfo* bdata, const std::string& bimfile) {
+void read_bim_file(bInfo* bdata, const std::string& bimfile) {
   // Read bim file: recombination rate is defined between SNP i and SNP i-1
   int ibuf = 0;
   std::string cbuf = "0";
@@ -221,7 +221,7 @@ void read_bimfile(bInfo* bdata, const std::string& bimfile) {
 }
 
 // some code are adopted from PLINK with modifications
-void read_bedfile(bInfo* bdata, const std::string& bedfile) {
+void read_bed_file(bInfo* bdata, const std::string& bedfile) {
   int i = 0, j = 0;
 
   // Flag for reading individuals and SNPs
@@ -347,7 +347,7 @@ void extract_snp(bInfo* bdata, int chr) {
 void extract_snp(bInfo* bdata, const std::string& snplistfile) {
   std::vector<std::string> snplist;
   std::string msg = "SNPs";
-  read_msglist(snplistfile, snplist, msg);
+  read_msg_list(snplistfile, snplist, msg);
   update_id_map_kp(snplist, bdata->_snp_name_map, bdata->_include);
   std::cout << bdata->_include.size() << " SNPs are extracted from [" + snplistfile + "]." << std::endl;
 }
@@ -355,7 +355,7 @@ void extract_snp(bInfo* bdata, const std::string& snplistfile) {
 void exclude_snp(bInfo* bdata, const std::string& snplistfile) {
   std::vector<std::string> snplist;
   std::string msg = "SNPs";
-  read_msglist(snplistfile, snplist, msg);
+  read_msg_list(snplistfile, snplist, msg);
   int prev_size = bdata->_include.size();
   update_id_map_rm(snplist, bdata->_snp_name_map, bdata->_include);
   std::cout << prev_size - bdata->_include.size() << " SNPs are excluded from [" + snplistfile + "] and there are "

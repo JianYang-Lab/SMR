@@ -350,7 +350,7 @@ void update_freq(char* eqtlFileName, char* frqfile) {
     throw std::runtime_error(
         "Error: please input eQTL summary data for updating allele frequency information by the flag --eqtl-summary.");
 
-  read_esifile(&eqtlinfo, std::string(eqtlFileName) + ".esi");
+  read_esi_file(&eqtlinfo, std::string(eqtlFileName) + ".esi");
   std::ifstream frq(frqfile);
   if (!frq) throw std::runtime_error("Error: can not open the file [" + std::string(frqfile) + "] to read.");
   std::cout << "Reading allele frequency information from [" + std::string(frqfile) + "]." << std::endl;

@@ -42,7 +42,7 @@ void free_gwas_data(gwasData* gdata) {
   gdata->splSize.clear();
 }
 
-void read_snpprblist(std::string snpprblistfile, std::vector<std::string>& prblist,
+void read_snp_prb_list(std::string snpprblistfile, std::vector<std::string>& prblist,
                      std::unordered_map<std::string, std::string>& prb_snp) {
   // Read probe file
   prblist.clear();
@@ -77,7 +77,7 @@ void read_snpprblist(std::string snpprblistfile, std::vector<std::string>& prbli
 void extract_targets(eqtlInfo* eqtlinfo, const std::string& snpprblistfile,
                      std::unordered_map<std::string, std::string>& prb_snp) {
   std::vector<std::string> prblist;
-  read_snpprblist(snpprblistfile, prblist, prb_snp);
+  read_snp_prb_list(snpprblistfile, prblist, prb_snp);
   std::vector<std::string> raw_problist;
   for (int i = 0; i < eqtlinfo->_include.size(); i++)
     raw_problist.push_back(eqtlinfo->_epi_prbID[eqtlinfo->_include[i]]);
@@ -118,7 +118,7 @@ void extract_epi_by_chr(eqtlInfo* eqtlinfo, int prbchr) {
 void extract_eqtl_snp(eqtlInfo* eqtlinfo, const std::string& snplstName) {
   std::vector<std::string> snplist;
   std::string msg = "SNPs";
-  read_msglist(snplstName, snplist, msg);
+  read_msg_list(snplstName, snplist, msg);
   if (eqtlinfo->_esi_include.size() == eqtlinfo->_snpNum) {
     eqtlinfo->_esi_include.clear();
     string_utils::match_only(snplist, eqtlinfo->_esi_rs, eqtlinfo->_esi_include);
@@ -272,7 +272,7 @@ void exclude_eqtl_snp(eqtlInfo* eqtlinfo, const std::string& snplstName) {
   std::vector<std::string> mapstr;
   std::vector<int> tmp;
   std::string msg = "SNPs";
-  read_msglist(snplstName, snplist, msg);
+  read_msg_list(snplstName, snplist, msg);
   int pre_num = eqtlinfo->_esi_include.size();
   mapstr.resize(pre_num);
   tmp.resize(pre_num);
@@ -345,7 +345,7 @@ void read_epistartend(eqtlInfo* eqtlinfo, char* prbseqregion) {
 void extract_prob(eqtlInfo* eqtlinfo, const std::string& problstName) {
   std::vector<std::string> problist;
   std::string msg = "probes";
-  read_msglist(problstName, problist, msg);
+  read_msg_list(problstName, problist, msg);
   std::vector<std::string> raw_problist;
   for (int i = 0; i < eqtlinfo->_include.size(); i++)
     raw_problist.push_back(eqtlinfo->_epi_prbID[eqtlinfo->_include[i]]);
@@ -360,7 +360,7 @@ void extract_prob(eqtlInfo* eqtlinfo, const std::string& problstName) {
 void extract_prob_by_gene(eqtlInfo* eqtlinfo, const std::string& genelistName) {
   std::vector<std::string> genelist;
   std::string msg = "genes";
-  read_msglist(genelistName, genelist, msg);
+  read_msg_list(genelistName, genelist, msg);
   std::unordered_set<std::string> target_genes;
   target_genes.reserve(genelist.size());
   for (const auto& gene : genelist) target_genes.emplace(gene);
@@ -517,7 +517,7 @@ void exclude_prob(eqtlInfo* eqtlinfo, const std::string& problstName) {
   std::vector<std::string> mappro;
   std::vector<int> tmp;
   std::string msg = "probes";
-  read_msglist(problstName, problist, msg);
+  read_msg_list(problstName, problist, msg);
   int pre_num = eqtlinfo->_include.size();
   mappro.resize(pre_num);
   tmp.resize(pre_num);
@@ -1432,7 +1432,7 @@ void update_geIndx(bInfo* bdata, eqtlInfo* etrait, eqtlInfo* esdata) {
   esdata->_esi_include = tmpIdx2;
 }
 
-void read_smaslist(std::vector<std::string>& smasNames, const std::string& eqtlsmaslstName) {
+void read_smas_list(std::vector<std::string>& smasNames, const std::string& eqtlsmaslstName) {
   std::ifstream smas(eqtlsmaslstName.c_str());
   if (!smas) throw std::runtime_error("Error: can not open the file [" + eqtlsmaslstName + "] to read.");
   std::cout << "Reading eQTL summary file names from [" + eqtlsmaslstName + "]." << std::endl;

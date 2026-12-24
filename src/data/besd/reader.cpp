@@ -182,7 +182,7 @@ int shown(const std::string& besdfile) {
   return ss;
 }
 
-void read_besdfile(eqtlInfo* eqtlinfo, const std::string& besdfile, bool prtscr) {
+void read_besd_file(eqtlInfo* eqtlinfo, const std::string& besdfile, bool prtscr) {
   if (eqtlinfo->_include.empty()) throw std::runtime_error("Error: No probe is retained for analysis.");
   if (eqtlinfo->_esi_include.empty()) throw std::runtime_error("Error: No SNP is retained for analysis.");
   bool sorted = std::is_sorted(eqtlinfo->_esi_include.begin(), eqtlinfo->_esi_include.end()) &&
@@ -749,17 +749,17 @@ void make_full_besd(char* outFileName, char* eqtlFileName, char* snplstName, cha
 
   std::cout << std::endl << "Reading eQTL summary data..." << std::endl;
   if (eqtlFileName != nullptr) {
-    read_epifile(&eqtlinfo, std::string(eqtlFileName) + ".epi");
+    read_epi_file(&eqtlinfo, std::string(eqtlFileName) + ".epi");
     epi_man(&eqtlinfo, problstName, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb,
             toprbkb, prbwindFlag, genename);
     if (problst2exclde != nullptr) exclude_prob(&eqtlinfo, problst2exclde);
 
-    read_esifile(&eqtlinfo, std::string(eqtlFileName) + ".esi");
+    read_esi_file(&eqtlinfo, std::string(eqtlFileName) + ".esi");
     esi_man(&eqtlinfo, snplstName, chr, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag,
             cis_flag, cis_itvl, prbname);
     if (snplst2exclde != nullptr) exclude_eqtl_snp(&eqtlinfo, snplst2exclde);
 
-    read_besdfile(&eqtlinfo, std::string(eqtlFileName) + ".besd");
+    read_besd_file(&eqtlinfo, std::string(eqtlFileName) + ".besd");
     if (eqtlinfo._rowid.empty() && eqtlinfo._bxz.empty()) {
       printf("No data included in the analysis.\n");
       exit(EXIT_FAILURE);
@@ -947,7 +947,7 @@ void free_probelist(std::vector<probeinfolst2>& a) {
 }
 
 
-void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
+void read_besd_file_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr) {
   if (eqtlinfo->_include.empty()) throw std::runtime_error("Error: No probe is retained for analysis.");
   if (eqtlinfo->_esi_include.empty()) throw std::runtime_error("Error: No SNP is retained for analysis.");
   bool sorted = std::is_sorted(eqtlinfo->_esi_include.begin(), eqtlinfo->_esi_include.end()) &&

@@ -1255,7 +1255,7 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
     } else if (fformat == 1) {
       bInfo binfo;
       std::string bimfname = std::string((locinfolst + j)->bfilepath) + ".bim";
-      read_bimfile(&binfo, bimfname);
+      read_bim_file(&binfo, bimfname);
 
       while (!flptr.eof() && !gzeof(gzfile)) {
         if (!read_summary_line(gzfile, flptr, gzflag, buf)) break;

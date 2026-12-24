@@ -81,7 +81,7 @@ void comm_func::read_indi_list(const std::string& indi_list_file, std::vector<st
   i_indi_list.close();
 }
 
-void comm_func::read_msglist(const std::string& msglistfile, std::vector<std::string>& msglist, const std::string& msg) {
+void comm_func::read_msg_list(const std::string& msglistfile, std::vector<std::string>& msglist, const std::string& msg) {
   // Read msglist file
   msglist.clear();
   std::string StrBuf;
@@ -112,7 +112,7 @@ bool comm_func::FloatEqual(double lhs, double rhs) {
   return false;
 }
 
-void comm_func::FileExist(const std::string& filename) {
+void comm_func::file_exist(const std::string& filename) {
   std::ifstream ifile(filename.c_str());
   if (!ifile) throw std::runtime_error("Error: can not open the file [" + filename + "] to read.");
 }

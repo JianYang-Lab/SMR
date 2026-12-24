@@ -7,8 +7,8 @@
 namespace smr {
 
 struct eqtlInfo;
-void read_esifile(eqtlInfo* eqtlinfo, const std::string& esifile, bool prtscr);
-void read_esifile_by_chr(eqtlInfo* eqtlinfo, const std::string& esifile, int snpchr, bool prtscr);
-void read_epifile(eqtlInfo* eqtlinfo, const std::string& epifile, bool prtscr);
+void read_esi_file(eqtlInfo* eqtlinfo, const std::string& esifile, bool prtscr);
+void read_esi_file_by_chr(eqtlInfo* eqtlinfo, const std::string& esifile, int snpchr, bool prtscr);
+void read_epi_file(eqtlInfo* eqtlinfo, const std::string& epifile, bool prtscr);
 
 }  // namespace smr

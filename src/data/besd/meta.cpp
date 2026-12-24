@@ -57,7 +57,7 @@ void combine_epi(std::vector<smr_probeinfo>& probeinfo, std::vector<std::string>
     memcpy(inputname, besds[i].c_str(), besds[i].length() + 1);
     char* suffix = inputname + besds[i].length();
     memcpy(suffix, ".epi", 5);
-    read_epifile(&etmp, inputname);
+    read_epi_file(&etmp, inputname);
     epi_man(&etmp, problstName, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb,
             prbwindFlag, genename);
     if (problst2exclde != nullptr) exclude_prob(&etmp, problst2exclde);
@@ -121,7 +121,7 @@ void combine_esi(std::vector<smr_snpinfo>& snpinfo, std::vector<std::string>& be
     memcpy(inputname, besds[i].c_str(), besds[i].length() + 1);
     char* suffix = inputname + besds[i].length();
     memcpy(suffix, ".esi", 5);
-    read_esifile(&etmp, inputname);
+    read_esi_file(&etmp, inputname);
     esi_man(&etmp, snplstName, chr, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, smpwindFlag, false,
             0, nullptr);
     if (snplst2exclde != nullptr) exclude_eqtl_snp(&etmp, snplst2exclde);
@@ -221,7 +221,7 @@ void combine_esi(std::vector<smr_snpinfo>& snpinfo, std::vector<std::string>& be
       ttl_snp_common, besds.size(), ex_snp.size(), in_map.size());
   printf("%ld SNPs that failed in allele check are saved in file %s.\n", ex_snp.size(), failName.c_str());
 }
-void get_BesdHeaders(char* besdFileName, std::vector<int>& headers)  //
+void get_besd_headers(char* besdFileName, std::vector<int>& headers)  //
 {
   headers.resize(RESERVEDUNITS);
   FILE* besd = fopen(besdFileName, "rb");
@@ -243,7 +243,7 @@ void check_besds_format(std::vector<std::string>& besds, std::vector<int>& forma
   for (const auto& besd : besds) {
     std::string tmpstr = besd + ".besd";
     memcpy(inputname, tmpstr.c_str(), tmpstr.length() + 1);
-    get_BesdHeaders(inputname, headers);
+    get_besd_headers(inputname, headers);
     format.push_back(headers[0]);
     if (headers[0] == DENSE_FILE_TYPE_1 || headers[0] == SPARSE_FILE_TYPE_3F) smpsize.push_back(-9);
     else smpsize.push_back(headers[1]);
@@ -493,7 +493,7 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
   std::vector<std::uint64_t> nprb, nsnp;  // store the total number in besd file.
   std::vector<std::vector<int>> lookup;
 
-  read_msglist(besdlistFileName, besds, "eQTL summary file names");
+  read_msg_list(besdlistFileName, besds, "eQTL summary file names");
   if (besds.size() <= 1) {
     printf("ERROR: at least two eQTL summary files are required in the list %s.\n", besdlistFileName);
     exit(EXIT_FAILURE);

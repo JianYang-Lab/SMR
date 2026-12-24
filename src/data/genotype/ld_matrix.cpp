@@ -125,16 +125,16 @@ void ld_report(char* outFileName, char* bFileName, char* indilstName, char* indi
   }
   bInfo bdata;
   std::vector<std::uint64_t> cols;
-  read_famfile(&bdata, std::string(bFileName) + ".fam");
+  read_fam_file(&bdata, std::string(bFileName) + ".fam");
   if (indilstName != nullptr) keep_indi(&bdata, indilstName);
   if (indilst2remove != nullptr) remove_indi(&bdata, indilst2remove);
-  read_bimfile(&bdata, std::string(bFileName) + ".bim");
+  read_bim_file(&bdata, std::string(bFileName) + ".bim");
   if (chr) extract_snp(&bdata, chr);
   if (rs != nullptr) extract_snp_kb(&bdata, rs, ldWind);
   if (snplstName != nullptr) extract_snp(&bdata, snplstName);
   if (snplst2exclde != nullptr) exclude_snp(&bdata, snplst2exclde);
 
-  read_bedfile(&bdata, std::string(bFileName) + ".bed");
+  read_bed_file(&bdata, std::string(bFileName) + ".bed");
   if (bdata._mu.empty()) calcu_mu(&bdata);
   if (maf > 0) filter_snp_maf(&bdata, maf);
 
@@ -281,7 +281,7 @@ void ld_report(char* outFileName, char* bFileName, char* indilstName, char* indi
   printf("LD information is saved in the binary file %s.\n", bldname.c_str());
 }
 
-void read_ld_esifile(ldInfo* ldinfo, char* esiFileName) {
+void read_ld_esi_file(ldInfo* ldinfo, char* esiFileName) {
   std::vector<std::string> strlist;
   std::uint32_t line_idx = 0;
   int colnum = 7;
@@ -401,7 +401,7 @@ void extract_ld_esi_by_chr(ldInfo* ldinfo, int snpchr) {
 void extract_ld_esi_snps(ldInfo* ldinfo, std::string snplstName) {
   std::vector<std::string> snplist;
   std::string msg = "SNPs";
-  read_msglist(snplstName, snplist, msg);
+  read_msg_list(snplstName, snplist, msg);
   update_map_kp(snplist, ldinfo->_snp_name_map, ldinfo->_esi_include);
   printf("%ld SNPs are extracted from %s.\n", ldinfo->_esi_include.size(), snplstName.c_str());
 }
@@ -524,7 +524,7 @@ void extract_ld_esi_snps(ldInfo* ldinfo, int chr, int fromsnpkb, int tosnpkb) {
 void exclude_ld_esi_snp(ldInfo* ldinfo, std::string snplstName) {
   std::vector<std::string> snplist;
   std::string msg = "SNPs";
-  read_msglist(snplstName, snplist, msg);
+  read_msg_list(snplstName, snplist, msg);
   long pre_num = ldinfo->_esi_include.size();
   update_map_rm(snplist, ldinfo->_snp_name_map, ldinfo->_esi_include);
   printf("%ld SNPs are excluded from %s and there are %ld SNPs remaining.\n", pre_num - ldinfo->_esi_include.size(),
@@ -624,7 +624,7 @@ void lookup(char* outFileName, char* bldFileName, char* snplstName, char* snplst
   memcpy(inputname, bldFileName, strlen(bldFileName) + 1);
   char* suffix = inputname + strlen(bldFileName);
   memcpy(suffix, ".esi", 5);
-  read_ld_esifile(&ldinfo, inputname);
+  read_ld_esi_file(&ldinfo, inputname);
 
   memcpy(suffix, ".bld", 5);
   std::vector<int> headers;

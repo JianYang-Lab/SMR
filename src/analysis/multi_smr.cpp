@@ -186,7 +186,7 @@ int smr_setbased_test(bInfo* bdata, std::vector<std::uint32_t>& slctId, std::vec
   VectorXd eigenvalxy;
   std::vector<int> sub_indx;
   MatrixXd _X;
-  make_XMat(bdata, Id4smr, _X);  //_X: one row one individual, one column one SNP
+  make_x_mat(bdata, Id4smr, _X);  //_X: one row one individual, one column one SNP
   double sbat_ld_cutoff = sqrt(ld_top);
   sbat_calcu_lambda(_X, eigenval, eigenvalxy, snp_count, sbat_ld_cutoff, sub_indx, zxz4smr,
                     zyz4smr);  // the index of slectId, snp_count can chage here
@@ -677,9 +677,9 @@ static void smr_multipleSNP_core(
   long int readEsiStart = time(nullptr);
 
   if (snpchr != 0) {
-    read_esifile_by_chr(&esdata, std::string(eqtlFileName) + ".esi", snpchr);
+    read_esi_file_by_chr(&esdata, std::string(eqtlFileName) + ".esi", snpchr);
   } else {
-    read_esifile(&esdata, std::string(eqtlFileName) + ".esi");
+    read_esi_file(&esdata, std::string(eqtlFileName) + ".esi");
   }
 
   long int readEsiEnd = time(nullptr);
@@ -698,7 +698,7 @@ static void smr_multipleSNP_core(
   if (bFileName) {
     long int readBFileStart = time(nullptr);
 
-    read_famfile(&bdata, std::string(bFileName) + ".fam");
+    read_fam_file(&bdata, std::string(bFileName) + ".fam");
     if (indilstName != nullptr) keep_indi(&bdata, indilstName);
     if (indilst2remove != nullptr) remove_indi(&bdata, indilst2remove);
 
@@ -706,7 +706,7 @@ static void smr_multipleSNP_core(
     long int readFamUsed = readFamEnd - readBFileStart;
     std::cout << "read fam computation time:" << readFamUsed << std::endl;
 
-    read_bimfile(&bdata, std::string(bFileName) + ".bim");
+    read_bim_file(&bdata, std::string(bFileName) + ".bim");
     if (snplstName != nullptr) extract_snp(&bdata, snplstName);
     if (snplst2exclde != nullptr) exclude_snp(&bdata, snplst2exclde);
 
@@ -720,7 +720,7 @@ static void smr_multipleSNP_core(
     long int alleleCheckUsed = alleleCheckEnd - readBimEnd;
     std::cout << "allele check computation time:" << alleleCheckUsed << std::endl;
 
-    read_bedfile(&bdata, std::string(bFileName) + ".bed");
+    read_bed_file(&bdata, std::string(bFileName) + ".bed");
 
     long int readBedEnd = time(nullptr);
     long int readBedUsed = readBedEnd - alleleCheckEnd;
@@ -758,7 +758,7 @@ static void smr_multipleSNP_core(
     memcpy(inputname, bldFileName, strlen(bldFileName) + 1);
     char* suffix = inputname + strlen(bldFileName);
     memcpy(suffix, ".esi", 5);
-    read_ld_esifile(&ldinfo, inputname);
+    read_ld_esi_file(&ldinfo, inputname);
     if (perf_timer) perf_timer->elapsed("read ld esifile");
     ld_esi_man(&ldinfo, snplstName, snplst2exclde, chr, snprs, fromsnprs, tosnprs, snpWind, false, fromsnpkb, tosnpkb,
                nullptr);
@@ -812,7 +812,7 @@ static void smr_multipleSNP_core(
   long int readeQTLStart = time(nullptr);
 
   std::cout << "Reading eQTL summary data..." << std::endl;
-  read_epifile(&esdata, std::string(eqtlFileName) + ".epi");
+  read_epi_file(&esdata, std::string(eqtlFileName) + ".epi");
 
   if (perf_timer) perf_timer->elapsed("read epi file");
 
@@ -821,9 +821,9 @@ static void smr_multipleSNP_core(
 
   if (problst2exclde != nullptr) exclude_prob(&esdata, problst2exclde);
   if (besd_mapped != nullptr) {
-    read_besdfile_mmap(&esdata, *besd_mapped);
+    read_besd_file_mmap(&esdata, *besd_mapped);
   } else {
-    read_besdfile(&esdata, std::string(eqtlFileName) + ".besd");
+    read_besd_file(&esdata, std::string(eqtlFileName) + ".besd");
   }
 
   if (perf_timer) perf_timer->elapsed("read besd file");

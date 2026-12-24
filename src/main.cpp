@@ -22,7 +22,7 @@ bool forcefrqck = true;
 char* outFileName = nullptr;
 int MAX_NUM_LD = 500;
 
-std::string getOSName() {
+std::string get_os_name() {
 #ifdef _WIN32
   return "Windows";
 #elif __linux__
@@ -39,7 +39,7 @@ int main(int argc, char** argv) {
   std::cin.tie(nullptr);
   std::cout << "*******************************************************************" << std::endl;
   std::cout << "* SMR (Summary-data-based Mendelian Randomization)" << std::endl;
-  std::cout << "* Version " << SMR_VERSION << " " << getOSName().c_str() << std::endl;
+  std::cout << "* Version " << SMR_VERSION << " " << get_os_name().c_str() << std::endl;
 #if defined __linux && __GNUC__
   std::cout << "* Build at " << __DATE__ << " " << __TIME__ << ", by GCC " << __GNUC__ << "." << __GNUC_MINOR__
             << std::endl;

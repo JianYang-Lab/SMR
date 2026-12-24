@@ -122,7 +122,7 @@ double heidi_test_new_plot(bInfo* bdata, SMRWK* smrwk, std::vector<int>& ldnperp
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
   long maxid_heidi = max_abs_id(smrwk_heidi.zxz);
 
-  make_XMat(bdata, smrwk_heidi.curId, _X);
+  make_x_mat(bdata, smrwk_heidi.curId, _X);
   ld_calc_o2m(ld_v, maxid_heidi, _X);
 
   if (fabs(ldr2_top - 1) > 1e-6 || ld_min > 0) {
@@ -225,7 +225,7 @@ double heidi_test_plot(bInfo* bdata, SMRWK* smrwk, std::vector<int>& ldnperprb, 
 
   VectorXd zsxz = ei_bxz.array() / ei_sexz.array();
 
-  make_XMat(bdata, smrwk->curId, _X);
+  make_x_mat(bdata, smrwk->curId, _X);
   ld_calc_o2m(ld_v, maxid, _X);
   if (fabs(ld_top - 1) < 1e-6) get_square_idxes(sn_ids, zsxz, threshold);
   else get_square_ldpruning_idxes(sn_ids, zsxz, threshold, ld_v, maxid, ld_top);
@@ -514,7 +514,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   eqtlInfo mdata;
   bInfo bdata;
   gwasData gdata;
-  read_epifile(&edata, std::string(eqtlFileName) + ".epi");
+  read_epi_file(&edata, std::string(eqtlFileName) + ".epi");
   extract_prob(&edata, prbname, prbWind);
 
   long idx = -9;
@@ -535,7 +535,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
 
   int plotfromkb = ceil(plotfrombp / 1000.0);
   int plottokb = ceil(plottobp / 1000.0);
-  read_epifile(&mdata, std::string(meqtlFileName) + ".epi");
+  read_epi_file(&mdata, std::string(meqtlFileName) + ".epi");
   extract_eqtl_prob(&mdata, curchr, plotfromkb, plottokb);
 
   int from_esnpbp = (plotfrombp - cis_itvl * 1000 > 0) ? plotfrombp - cis_itvl * 1000 : 0;
@@ -545,18 +545,18 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   int from_esnpkb = ceil(from_esnpbp / 1000.0);
   int end_esnpkb = ceil(end_esnpbp / 1000.0);
 
-  read_esifile(&edata, std::string(eqtlFileName) + ".esi");
+  read_esi_file(&edata, std::string(eqtlFileName) + ".esi");
   extract_eqtl_snp(&edata, curchr, from_esnpkb, end_esnpkb);
   if (snplst2exclde != nullptr) exclude_eqtl_snp(&edata, snplst2exclde);
 
-  read_esifile(&mdata, std::string(meqtlFileName) + ".esi");
+  read_esi_file(&mdata, std::string(meqtlFileName) + ".esi");
   extract_eqtl_snp(&mdata, curchr, from_esnpkb, end_esnpkb);
   if (snplst2exclde != nullptr) exclude_eqtl_snp(&mdata, snplst2exclde);
 
-  read_famfile(&bdata, std::string(bFileName) + ".fam");
+  read_fam_file(&bdata, std::string(bFileName) + ".fam");
   if (indilstName != nullptr) keep_indi(&bdata, indilstName);
   if (indilst2remove != nullptr) remove_indi(&bdata, indilst2remove);
-  read_bimfile(&bdata, std::string(bFileName) + ".bim");
+  read_bim_file(&bdata, std::string(bFileName) + ".bim");
   extract_region_bp(&bdata, curchr, from_esnpkb, end_esnpkb);
   if (snplstName != nullptr) extract_snp(&bdata, snplstName);
   if (snplst2exclde != nullptr) exclude_snp(&bdata, snplst2exclde);
@@ -597,7 +597,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
 
   allele_check(&bdata_clone, &gdata_clone, &edata_clone);
 
-  read_bedfile(&bdata_clone, std::string(bFileName) + ".bed");
+  read_bed_file(&bdata_clone, std::string(bFileName) + ".bed");
   if (bdata_clone._mu.empty()) calcu_mu(&bdata_clone);
   if (maf > 0) {
     filter_snp_maf(&bdata_clone, maf);
@@ -614,7 +614,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
     }
   }
   update_gwas(&gdata_clone);
-  read_besdfile(&edata_clone, std::string(eqtlFileName) + ".besd");
+  read_besd_file(&edata_clone, std::string(eqtlFileName) + ".besd");
   if (edata_clone._rowid.empty() && edata_clone._bxz.empty()) {
     printf("No data included in the analysis.\n");
     exit(EXIT_FAILURE);
@@ -644,7 +644,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   psudoclone(&bdata, &bdata_clone);
 
   allele_check(&bdata_clone, &gdata_clone, &mdata_clone);
-  read_bedfile(&bdata_clone, std::string(bFileName) + ".bed");
+  read_bed_file(&bdata_clone, std::string(bFileName) + ".bed");
   if (bdata_clone._mu.empty()) calcu_mu(&bdata_clone);
   if (maf > 0) {
     filter_snp_maf(&bdata_clone, maf);
@@ -661,7 +661,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
     }
   }
   update_gwas(&gdata_clone);
-  read_besdfile(&mdata_clone, std::string(meqtlFileName) + ".besd");
+  read_besd_file(&mdata_clone, std::string(meqtlFileName) + ".besd");
   if (mdata_clone._rowid.empty() && mdata_clone._bxz.empty()) {
     printf("No data included in the analysis.\n");
     exit(EXIT_FAILURE);
@@ -688,7 +688,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   printf("\nPerforming SMR analysis of molecular traits ...\n");
   psudoclone(&edata, &edata_clone);
   extract_eqtl_single_probe(&edata_clone, prbname);
-  read_besdfile(&edata_clone, std::string(eqtlFileName) + ".besd");
+  read_besd_file(&edata_clone, std::string(eqtlFileName) + ".besd");
   if (edata_clone._rowid.empty() && edata_clone._bxz.empty()) {
     printf("No data included in the analysis.\n");
     exit(EXIT_FAILURE);
@@ -703,7 +703,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   psudoclone(&mdata, &mdata_clone);
   psudoclone(&bdata, &bdata_clone);
   allele_check(&bdata_clone, &gdata_clone, &mdata_clone);
-  read_bedfile(&bdata_clone, std::string(bFileName) + ".bed");
+  read_bed_file(&bdata_clone, std::string(bFileName) + ".bed");
   if (bdata_clone._mu.empty()) calcu_mu(&bdata_clone);
   if (maf > 0) {
     filter_snp_maf(&bdata_clone, maf);
@@ -720,7 +720,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
     }
   }
   update_gwas(&gdata_clone);
-  read_besdfile(&mdata_clone, std::string(meqtlFileName) + ".besd");
+  read_besd_file(&mdata_clone, std::string(meqtlFileName) + ".besd");
   if (mdata_clone._rowid.empty() && mdata_clone._bxz.empty()) {
     printf("No data included in the analysis.\n");
     exit(EXIT_FAILURE);
@@ -800,7 +800,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   std::stable_sort(minclude.begin(), minclude.end());
   mdata._include.swap(minclude);
   extract_eqtl_snp(&mdata, curchr, from_esnpkb, end_esnpkb);
-  read_besdfile(&mdata, std::string(meqtlFileName) + ".besd");
+  read_besd_file(&mdata, std::string(meqtlFileName) + ".besd");
   std::vector<int> out_esi_id_m;
   std::vector<int> out_epi_id_m;
   out_epi_name_m.clear();
@@ -938,7 +938,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   std::stable_sort(include.begin(), include.end());
   edata._include.swap(include);
   extract_eqtl_snp(&edata, curchr, from_esnpkb, end_esnpkb);
-  read_besdfile(&edata, std::string(eqtlFileName) + ".besd");
+  read_besd_file(&edata, std::string(eqtlFileName) + ".besd");
 
   rm_unmatched_snp(&edata, &mdata);
 
@@ -1226,7 +1226,7 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
   eqtlInfo edata;
   bInfo bdata;
   gwasData gdata;
-  read_epifile(&edata, std::string(eqtlFileName) + ".epi");
+  read_epi_file(&edata, std::string(eqtlFileName) + ".epi");
   extract_prob(&edata, prbname, prbWind);
 
   long idx = -9;
@@ -1252,14 +1252,14 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
   int from_esnpkb = ceil(from_esnpbp / 1000.0);
   int end_esnpkb = ceil(end_esnpbp / 1000.0);
 
-  read_esifile(&edata, std::string(eqtlFileName) + ".esi");
+  read_esi_file(&edata, std::string(eqtlFileName) + ".esi");
   extract_eqtl_snp(&edata, curchr, from_esnpkb, end_esnpkb);
   if (snplst2exclde != nullptr) exclude_eqtl_snp(&edata, snplst2exclde);
 
-  read_famfile(&bdata, std::string(bFileName) + ".fam");
+  read_fam_file(&bdata, std::string(bFileName) + ".fam");
   if (indilstName != nullptr) keep_indi(&bdata, indilstName);
   if (indilst2remove != nullptr) remove_indi(&bdata, indilst2remove);
-  read_bimfile(&bdata, std::string(bFileName) + ".bim");
+  read_bim_file(&bdata, std::string(bFileName) + ".bim");
   extract_region_bp(&bdata, curchr, from_esnpkb, end_esnpkb);
   if (snplstName != nullptr) extract_snp(&bdata, snplstName);
   if (snplst2exclde != nullptr) exclude_snp(&bdata, snplst2exclde);
@@ -1299,7 +1299,7 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
   psudoclone(&bdata, &bdata_clone);
 
   allele_check(&bdata_clone, &gdata_clone, &edata_clone);
-  read_bedfile(&bdata_clone, std::string(bFileName) + ".bed");
+  read_bed_file(&bdata_clone, std::string(bFileName) + ".bed");
   if (bdata_clone._mu.empty()) calcu_mu(&bdata_clone);
   if (maf > 0) {
     filter_snp_maf(&bdata_clone, maf);
@@ -1316,7 +1316,7 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
     }
   }
   update_gwas(&gdata_clone);
-  read_besdfile(&edata_clone, std::string(eqtlFileName) + ".besd");
+  read_besd_file(&edata_clone, std::string(eqtlFileName) + ".besd");
   if (edata_clone._rowid.empty() && edata_clone._bxz.empty()) {
     printf("No data included in the analysis.\n");
     exit(EXIT_FAILURE);
@@ -1382,7 +1382,7 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
   std::stable_sort(include.begin(), include.end());
   edata._include.swap(include);
   extract_eqtl_snp(&edata, curchr, from_esnpkb, end_esnpkb);
-  read_besdfile(&edata, std::string(eqtlFileName) + ".besd");
+  read_besd_file(&edata, std::string(eqtlFileName) + ".besd");
   std::vector<int> out_esi_id;
   std::vector<int> out_epi_id;
   out_epi_name.clear();
@@ -1622,10 +1622,10 @@ void count_cis(char* outFileName, char* eqtlFileName, double p_smr, int cis_itvl
   eqtlInfo eqtlinfo;
   std::cout << std::endl << "Reading eQTL summary data..." << std::endl;
   if (eqtlFileName != nullptr) {
-    read_epifile(&eqtlinfo, std::string(eqtlFileName) + ".epi");
-    read_esifile(&eqtlinfo, std::string(eqtlFileName) + ".esi");
+    read_epi_file(&eqtlinfo, std::string(eqtlFileName) + ".epi");
+    read_esi_file(&eqtlinfo, std::string(eqtlFileName) + ".esi");
 
-    read_besdfile(&eqtlinfo, std::string(eqtlFileName) + ".besd");
+    read_besd_file(&eqtlinfo, std::string(eqtlFileName) + ".besd");
     if (eqtlinfo._rowid.empty() && eqtlinfo._bxz.empty()) {
       printf("No data included from %s in the analysis.\n", eqtlFileName);
       exit(EXIT_FAILURE);
@@ -1753,10 +1753,10 @@ void count_trans(char* outFileName, char* eqtlFileName, double transThres, long 
   eqtlInfo eqtlinfo;
   std::cout << std::endl << "Reading eQTL summary data..." << std::endl;
   if (eqtlFileName != nullptr) {
-    read_epifile(&eqtlinfo, std::string(eqtlFileName) + ".epi");
-    read_esifile(&eqtlinfo, std::string(eqtlFileName) + ".esi");
+    read_epi_file(&eqtlinfo, std::string(eqtlFileName) + ".epi");
+    read_esi_file(&eqtlinfo, std::string(eqtlFileName) + ".esi");
 
-    read_besdfile(&eqtlinfo, std::string(eqtlFileName) + ".besd");
+    read_besd_file(&eqtlinfo, std::string(eqtlFileName) + ".besd");
     if (eqtlinfo._rowid.empty() && eqtlinfo._bxz.empty()) {
       printf("No data included from %s in the analysis.\n", eqtlFileName);
       exit(EXIT_FAILURE);

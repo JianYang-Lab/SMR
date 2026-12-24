@@ -419,9 +419,9 @@ def check_must_preserve(flag, mp, branch_text, errors):
     has_ck = "FLAG_VALID_CK" in branch_text
     if has_ck != expected["require_flag_valid_ck"]:
         errors.append(f"{flag}: FLAG_VALID_CK presence changed ({has_ck})")
-    has_fexist = re.search(r"\bFileExist\s*\(", branch_text) is not None
+    has_fexist = re.search(r"\bfile_exist\s*\(", branch_text) is not None
     if has_fexist != expected["require_file_exist"]:
-        errors.append(f"{flag}: FileExist presence changed ({has_fexist})")
+        errors.append(f"{flag}: file_exist presence changed ({has_fexist})")
     echoed = flag in branch_text and ("printf" in branch_text or "std::cout" in branch_text)
     if echoed != expected["echo_flag"]:
         errors.append(f"{flag}: stdout echo behavior changed ({echoed})")

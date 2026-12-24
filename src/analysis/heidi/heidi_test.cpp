@@ -243,7 +243,7 @@ double heidi_test(bInfo* bdata, SMRWK* smrwk, long maxid, double ld_top, double 
 
   VectorXd zsxz = ei_bxz.array() / ei_sexz.array();
 
-  make_XMat(bdata, smrwk->curId, _X);
+  make_x_mat(bdata, smrwk->curId, _X);
   ld_calc_o2m(ld_v, maxid, _X);
   if (fabs(ld_top - 1) < 1e-6) get_square_idxes(sn_ids, zsxz, threshold);
   else get_square_ldpruning_idxes(sn_ids, zsxz, threshold, ld_v, maxid, ld_top);
@@ -468,7 +468,7 @@ double heidi_test_new(bInfo* bdata, SMRWK* smrwk, double ldr2_top, double thresh
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
   long maxid_heidi = max_abs_id(smrwk_heidi.zxz);
 
-  make_XMat(bdata, smrwk_heidi.curId, _X);
+  make_x_mat(bdata, smrwk_heidi.curId, _X);
   spdlog::debug("Removing SNPs with LD r-squared between top-SNP {:<11} > {} or < {}...",
                 smrwk_heidi.rs[maxid_heidi].c_str(), ldr2_top, ld_min);
   ld_calc_o2m(ld_v, maxid_heidi, _X);
@@ -568,7 +568,7 @@ double heidi_test_ref_new(bInfo* bdata, SMRWK* smrwk, double ldr2_top, double th
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
   long refid_heidi = std::find(smrwk_heidi.rs.begin(), smrwk_heidi.rs.end(), refrs) - smrwk_heidi.rs.begin();
 
-  make_XMat(bdata, smrwk_heidi.curId, _X);
+  make_x_mat(bdata, smrwk_heidi.curId, _X);
   ld_calc_o2m(ld_v, refid_heidi, _X);
 
   if (fabs(ldr2_top - 1) > 1e-6 || ld_min > 0) {

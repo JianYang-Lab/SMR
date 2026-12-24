@@ -94,10 +94,10 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
   if (problstName != nullptr)
     std::cout << "WARNING: --extract-probe works when the probes are used as either exposures dataset or outcomes.\n"
               << std::endl;
-  read_esifile(&etrait, std::string(eqtlFileName) + ".esi");
+  read_esi_file(&etrait, std::string(eqtlFileName) + ".esi");
   if (snplstName != nullptr) extract_eqtl_snp(&etrait, snplstName);
   if (snplst2exclde != nullptr) exclude_eqtl_snp(&etrait, snplst2exclde);
-  read_epifile(&etrait, std::string(eqtlFileName) + ".epi");
+  read_epi_file(&etrait, std::string(eqtlFileName) + ".epi");
   if (problstName != nullptr) extract_prob(&etrait, problstName);
   if (problst2exclde != nullptr) exclude_prob(&etrait, problst2exclde);
   if (oproblstName != nullptr) extract_prob(&etrait, oproblstName);
@@ -105,20 +105,20 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
   if (oproblst2exclde != nullptr) exclude_prob(&etrait, oproblst2exclde);
   else if (oprobe2rm != nullptr) exclude_eqtl_single_probe(&etrait, oprobe2rm);
 
-  read_besdfile(&etrait, std::string(eqtlFileName) + ".besd");
+  read_besd_file(&etrait, std::string(eqtlFileName) + ".besd");
   if (etrait._rowid.empty() && etrait._bxz.empty()) {
     printf("No data included in the analysis.\n");
     exit(EXIT_FAILURE);
   }
-  read_esifile(&esdata, std::string(eqtlFileName2) + ".esi");
+  read_esi_file(&esdata, std::string(eqtlFileName2) + ".esi");
   if (need_ld) {
-    read_famfile(&bdata, std::string(bFileName) + ".fam");
+    read_fam_file(&bdata, std::string(bFileName) + ".fam");
     if (indilstName != nullptr) keep_indi(&bdata, indilstName);
     if (indilst2remove != nullptr) remove_indi(&bdata, indilst2remove);
-    read_bimfile(&bdata, std::string(bFileName) + ".bim");
+    read_bim_file(&bdata, std::string(bFileName) + ".bim");
     allele_check(&bdata, &etrait, &esdata);
     // if no snp left after check
-    read_bedfile(&bdata, std::string(bFileName) + ".bed");
+    read_bed_file(&bdata, std::string(bFileName) + ".bed");
     if (bdata._mu.empty()) calcu_mu(&bdata);
     if (maf > 0) {
       filter_snp_maf(&bdata, maf);
@@ -151,7 +151,7 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
 
   // the etrait is not updated, so from now on _esi_include should be used always.
   std::cout << "Reading eQTL summary data..." << std::endl;
-  read_epifile(&esdata, std::string(eqtlFileName2) + ".epi");
+  read_epi_file(&esdata, std::string(eqtlFileName2) + ".epi");
   if (problstName != nullptr) extract_prob(&esdata, problstName);
   if (problst2exclde != nullptr) exclude_prob(&esdata, problst2exclde);
   if (eproblstName != nullptr) extract_prob(&esdata, eproblstName);
@@ -164,7 +164,7 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
   if (eproblst2exclde != nullptr) exclude_prob(&esdata, eproblst2exclde);
   else if (eprobe2rm != nullptr) exclude_eqtl_single_probe(&esdata, eprobe2rm);
 
-  read_besdfile(&esdata, std::string(eqtlFileName2) + ".besd");
+  read_besd_file(&esdata, std::string(eqtlFileName2) + ".besd");
   if (esdata._rowid.empty() && esdata._bxz.empty()) {
     printf("ERROR: no data included in the analysis.\n");
     exit(EXIT_FAILURE);

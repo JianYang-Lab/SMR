@@ -283,16 +283,16 @@ struct smr_snpinfo {
   float estn;
 };
 
-void read_bimfile(bInfo* bdata, const std::string& bimfile);
-void read_famfile(bInfo* bdata, const std::string& famfile);
-void read_bedfile(bInfo* bdata, const std::string& bedfile);
+void read_bim_file(bInfo* bdata, const std::string& bimfile);
+void read_fam_file(bInfo* bdata, const std::string& famfile);
+void read_bed_file(bInfo* bdata, const std::string& bedfile);
 void read_gwas_data(gwasData* gdata, char* gwasFileName, bool enableGwasComments = false);
-void read_esifile(eqtlInfo* eqtlinfo, const std::string& esifile, bool prtscr = true);
-void read_esifile_by_chr(eqtlInfo* eqtlinfo, const std::string& esifile, int snpchr, bool prtscr = true);
+void read_esi_file(eqtlInfo* eqtlinfo, const std::string& esifile, bool prtscr = true);
+void read_esi_file_by_chr(eqtlInfo* eqtlinfo, const std::string& esifile, int snpchr, bool prtscr = true);
 
-void read_epifile(eqtlInfo* eqtlinfo, const std::string& epifile, bool prtscr = true);
-void read_besdfile(eqtlInfo* eqtlinfo, const std::string& besdfile, bool prtscr = true);
-void read_besdfile_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr = true);
+void read_epi_file(eqtlInfo* eqtlinfo, const std::string& epifile, bool prtscr = true);
+void read_besd_file(eqtlInfo* eqtlinfo, const std::string& besdfile, bool prtscr = true);
+void read_besd_file_mmap(eqtlInfo* eqtlinfo, MappedFile mapped, bool prtscr = true);
 
 bool has_prefix(const std::string& str, const std::string& prefix);
 bool has_suffix(const std::string& str, const std::string& suffix);
@@ -343,7 +343,7 @@ int comp2(const void* a, const void* b);
 int comp_estn(const void* a, const void* b);
 int comp_i4tran(const void* a, const void* b);
 
-void read_smaslist(std::vector<std::string>& smasNames, const std::string& eqtlsmaslstName);
+void read_smas_list(std::vector<std::string>& smasNames, const std::string& eqtlsmaslstName);
 void remove_indi(bInfo* bdata, const std::string& indi_list_file);
 void exclude_snp(bInfo* bdata, const std::string& snplistfile);
 void allele_check(bInfo* bdata, eqtlInfo* etrait, eqtlInfo* esdata);

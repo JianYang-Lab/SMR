@@ -60,7 +60,7 @@ void ld_report(char* outFileName, char* bFileName, char* indilstName, char* indi
 void lookup(char* outFileName, char* bldFileName, char* snplstName, char* snplst2exclde, int chr, char* snprs,
             char* snprs2exclde, char* fromsnprs, char* tosnprs, int snpWind, bool snpWindflg, int fromsnpkb,
             int tosnpkb, int ld_wind);
-void read_ld_esifile(ldInfo* ldinfo, char* esiFileName);
+void read_ld_esi_file(ldInfo* ldinfo, char* esiFileName);
 void ld_esi_man(ldInfo* ldinfo, char* snplstName, char* snplst2exclde, int chr, char* snprs, char* fromsnprs,
                 char* tosnprs, int snpWind, bool snpwindFlag, int fromsnpkb, int tosnpkb, char* snprs2exclde);
 void fetch_ld_by_id(ldInfo* ldinfo, FILE* ldfprt, std::vector<std::uint32_t>& curId, int sid, std::vector<float>& ld);

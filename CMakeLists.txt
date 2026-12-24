@@ -117,8 +117,6 @@ target_link_libraries(smr_workflows PUBLIC smr_analysis_meta smr_analysis_multi 
 smr_add_module(smr_cli SOURCES src/cli/option_parser.cpp)
 target_link_libraries(smr_cli PUBLIC
     smr_workflows
-    smr_analysis_multi
-    smr_analysis_smr
     smr_besd
     smr_data_summary
     smr_plink

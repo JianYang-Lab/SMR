@@ -17,7 +17,6 @@
 #include "infra/comm_func.hpp"
 #include "infra/runtime_context.hpp"
 #include "analysis/analysis_options.hpp"
-#include "analysis/smr/smr_analysis.hpp"
 #include "data/besd/import.h"
 #include "workflows/e2e_workflow.h"
 #include "workflows/meta_workflow.h"

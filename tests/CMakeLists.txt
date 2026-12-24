@@ -204,3 +204,8 @@ add_test(
     NAME cli.capability_ledger.audit
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/audit_cli_ledger.py
 )
+
+add_test(
+    NAME architecture.dependency_audit
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/audit_architecture.py
+)

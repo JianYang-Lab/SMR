@@ -21,16 +21,11 @@ using namespace string_utils;
 
 namespace smr {
 
-void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthresh, bool cis_flag, int cis_itvl,
-          int nmecs, char* problstName, char* problst2exclde, char* genelistName, int chr, int prbchr,
-          const char* prbname, char* fromprbname, char* toprbname, int prbWind, int fromprbkb, int toprbkb,
-          bool prbwindFlag, char* genename, char* snplstName, char* snplst2exclde, int snpchr, char* snprs,
-          char* fromsnprs, char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool smpwindFlag, int num_threads) {
-  cis_flag = true;  // for later update. !!!
+void meta(const MetaRequest& request) {
   printf("NOTE: Only the data in the cis-region would be used.\n");
 
   std::string analysisType = "";
-  if (meta_mth) analysisType = "MeCS";
+  if (request.meta_mth_) analysisType = "MeCS";
   else analysisType = "Meta";
   std::vector<std::string> besds;
   std::vector<smr_snpinfo> snpinfo;
@@ -38,9 +33,9 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
   std::vector<std::uint64_t> nprb, nsnp;  // store the total number in besd file.
   std::vector<std::vector<int>> lookup;
 
-  read_msg_list(besdlistFileName, besds, "eQTL summary file names");
+  read_msg_list(request.besdlist_file_name_, besds, "eQTL summary file names");
   if (besds.size() <= 1) {
-    printf("ERROR: at least two eQTL summary files are required in the list %s.\n", besdlistFileName);
+    printf("ERROR: at least two eQTL summary files are required in the list %s.\n", request.besdlist_file_name_);
     exit(EXIT_FAILURE);
   }
   printf("%ld eQTL summary files are included.\n", besds.size());
@@ -71,12 +66,14 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
     }
   }
 
-  if (meta_mth) label = 1;  // for later update. !!!!
+  if (request.meta_mth_) label = 1;  // for later update. !!!!
 
-  combine_epi(probeinfo, besds, nprb, problstName, problst2exclde, genelistName, chr, prbchr, prbname, fromprbname,
-              toprbname, prbWind, fromprbkb, toprbkb, prbwindFlag, genename);
-  combine_esi(snpinfo, besds, nsnp, snplstName, snplst2exclde, chr, snpchr, snprs, fromsnprs, tosnprs, snpWind,
-              fromsnpkb, tosnpkb, smpwindFlag);
+  combine_epi(probeinfo, besds, nprb, request.problst_name_, request.problst2exclde_, request.genelist_name_,
+              request.chr_, request.prbchr_, request.prbname_, request.fromprbname_, request.toprbname_,
+              request.prb_wind_, request.fromprbkb_, request.toprbkb_, request.prbwind_flag_, request.genename_);
+  combine_esi(snpinfo, besds, nsnp, request.snplst_name_, request.snplst2exclde_, request.chr_, request.snpchr_,
+              request.snprs_, request.fromsnprs_, request.tosnprs_, request.snp_wind_, request.fromsnpkb_,
+              request.tosnpkb_, request.snpwind_flag_);
   if (probeinfo.size() == 0) {
     printf("ERROR: No probe to be included!\n");
     exit(EXIT_FAILURE);
@@ -94,7 +91,7 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
 
   printf("\nGenerating the epi file...\n");
 
-  std::string epiName = std::string(outFileName) + ".epi";
+  std::string epiName = std::string(request.out_file_name_) + ".epi";
   FILE* efile = fopen(epiName.c_str(), "w");
   if (efile == nullptr) exit(EXIT_FAILURE);
   for (auto& i : probeinfo) {
@@ -114,7 +111,7 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
   printf("%ld probes have been saved in the file %s .\n", probeinfo.size(), epiName.c_str());
 
   printf("\nGenerating the esi file...\n");
-  std::string esiName = std::string(outFileName) + ".esi";
+  std::string esiName = std::string(request.out_file_name_) + ".esi";
   efile = fopen(esiName.c_str(), "w");
   if (efile == nullptr) exit(EXIT_FAILURE);
   for (auto& i : snpinfo) {
@@ -146,11 +143,11 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
   }
 
   printf("\nPerforming %s analysis (the result will be saved in BESD format)....\n", analysisType.c_str());
-  if (meta_mth) {
+  if (request.meta_mth_) {
     printf("Estimate the cohort correlation using the beta values of pair-wised common SNPs.\n");
     printf(
         "We exclude the significant common SNPs with a p-value threshold %6.2e to estimate the correlation matrix.\n",
-        pthresh);
+        request.pmecs_);
   }
   FILE** fptrs = static_cast<FILE**>(malloc(sizeof(FILE*) * besds.size()));
   for (int i = 0; i < besdNum; i++) {
@@ -160,7 +157,7 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
   std::vector<std::uint64_t> cols;
   std::vector<std::uint32_t> rowids;
   std::vector<float> val;
-  std::string besdName = std::string(outFileName) + ".besd";
+  std::string besdName = std::string(request.out_file_name_) + ".besd";
   efile = fopen(besdName.c_str(), "wb");
   if (efile == nullptr) exit(EXIT_FAILURE);
 
@@ -215,10 +212,10 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
             if (idx >= 0) {
               int snpchr = snpinfo[idx].snpchr_;
               int snpbp = snpinfo[idx].bp_;
-              if (cis_flag) {
+              if (request.cis_flag_) {
                 // extract cis if mecs
-                int startpos = (probebp - cis_itvl * 1000) > 0 ? (probebp - cis_itvl * 1000) : 0;
-                int endpos = probebp + cis_itvl * 1000;
+                int startpos = (probebp - request.cis_itvl_ * 1000) > 0 ? (probebp - request.cis_itvl_ * 1000) : 0;
+                int endpos = probebp + request.cis_itvl_ * 1000;
                 if (snpchr == probechr && snpbp >= startpos && snpbp <= endpos) {
                   if (snpinfo[idx].revs_[j]) buffer_beta[cohortnum * metaSNPnum + idx] = -1.0 * betases[k];
                   else buffer_beta[cohortnum * metaSNPnum + idx] = betases[k];
@@ -236,10 +233,10 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
             if (idx >= 0) {
               int snpchr = snpinfo[idx].snpchr_;
               int snpbp = snpinfo[idx].bp_;
-              if (cis_flag) {
+              if (request.cis_flag_) {
                 // extract cis if mecs
-                int startpos = (probebp - cis_itvl * 1000) > 0 ? (probebp - cis_itvl * 1000) : 0;
-                int endpos = probebp + cis_itvl * 1000;
+                int startpos = (probebp - request.cis_itvl_ * 1000) > 0 ? (probebp - request.cis_itvl_ * 1000) : 0;
+                int endpos = probebp + request.cis_itvl_ * 1000;
                 if (snpchr == probechr && snpbp >= startpos && snpbp <= endpos) {
                   if (snpinfo[idx].revs_[j]) buffer_beta[cohortnum * metaSNPnum + idx] = -1.0 * betases[k];
                   else buffer_beta[cohortnum * metaSNPnum + idx] = betases[k];
@@ -257,10 +254,10 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
     if (cohortnum == 0) {
     } else if (cohortnum == 1) {
     } else if (cohortnum > 1) {
-      if (meta_mth) {
+      if (request.meta_mth_) {
         std::vector<int> noninvertible, negativedeno;
         bool mecsflag =
-            mecs_per_prob(buffer_beta, buffer_se, metaSNPnum, cohortnum, pthresh, noninvertible, negativedeno, nmecs, num_threads);
+            mecs_per_prob(buffer_beta, buffer_se, metaSNPnum, cohortnum, request.pmecs_, noninvertible, negativedeno, request.nmecs_, request.num_threads_);
         if (!mecsflag) snpdeficent.emplace_back(probeinfo[i].probe_id_);
         else {
           if (noninvertible.size() > 0) {
@@ -301,7 +298,7 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
   fwrite(&rowids[0], sizeof(std::uint32_t), rowids.size(), efile);
   fwrite(&val[0], sizeof(float), val.size(), efile);
   if (snpdeficent.size() > 0) {
-    std::string filename = std::string(outFileName) + ".nmecs" + atos(nmecs) + ".probe.list";
+    std::string filename = std::string(request.out_file_name_) + ".nmecs" + atos(request.nmecs_) + ".probe.list";
     FILE* tmpfile = fopen(filename.c_str(), "w");
     if (!tmpfile) {
       printf("ERROR: open file %s.\n", filename.c_str());
@@ -315,7 +312,7 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
   }
 
   if (noninvtb_prbs.size() > 0) {
-    std::string filename = std::string(outFileName) + ".non-invertible.probe.list";
+    std::string filename = std::string(request.out_file_name_) + ".non-invertible.probe.list";
     FILE* tmpfile = fopen(filename.c_str(), "w");
     if (!tmpfile) {
       printf("ERROR: open file %s.\n", filename.c_str());
@@ -329,7 +326,7 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
   }
 
   if (nega_prbs.size() > 0) {
-    std::string filename = std::string(outFileName) + ".negative.probe.list";
+    std::string filename = std::string(request.out_file_name_) + ".negative.probe.list";
     FILE* tmpfile = fopen(filename.c_str(), "w");
     if (!tmpfile) {
       printf("ERROR: open file %s.\n", filename.c_str());

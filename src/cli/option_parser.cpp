@@ -834,6 +834,44 @@ static MultiSmrRequest make_multi_smr_request(const CliOptions& options, char* o
   return request;
 }
 
+static MetaRequest make_meta_request(const CliOptions& options, char* out_file_name) {
+  MetaRequest request;
+  request.besdlist_file_name_ = options.eqtlsmaslst_name_;
+  request.out_file_name_ = out_file_name;
+  request.meta_mth_ = options.meta_mtd_;
+  request.pmecs_ = options.pmecs_;
+  request.cis_flag_ = true;  // for later update. !!!
+  request.cis_itvl_ = options.cis_itvl_;
+  request.nmecs_ = options.nmecs_;
+
+  request.problst_name_ = options.problst_name_;
+  request.problst2exclde_ = options.problst2exclde_;
+  request.genelist_name_ = options.genelist_name_;
+  request.chr_ = options.chr_;
+  request.prbchr_ = options.prbchr_;
+  request.prbname_ = options.prbname_;
+  request.fromprbname_ = options.fromprbname_;
+  request.toprbname_ = options.toprbname_;
+  request.prb_wind_ = options.prb_wind_;
+  request.fromprbkb_ = options.fromprbkb_;
+  request.toprbkb_ = options.toprbkb_;
+  request.prbwind_flag_ = options.prbwind_flag_;
+  request.genename_ = options.genename_;
+
+  request.snplst_name_ = options.snplst_name_;
+  request.snplst2exclde_ = options.snplst2exclde_;
+  request.snpchr_ = options.snpchr_;
+  request.snprs_ = options.snprs_;
+  request.fromsnprs_ = options.fromsnprs_;
+  request.tosnprs_ = options.tosnprs_;
+  request.snp_wind_ = options.snp_wind_;
+  request.fromsnpkb_ = options.fromsnpkb_;
+  request.tosnpkb_ = options.tosnpkb_;
+  request.snpwind_flag_ = options.snpwind_flag_;
+  request.num_threads_ = options.thread_num_;
+  return request;
+}
+
 void dispatch_options(const CliOptions& options) {
 #ifndef __APPLE__
   #if defined _WIN64 || defined _WIN32
@@ -858,6 +896,9 @@ void dispatch_options(const CliOptions& options) {
   MultiSmrRequest multi_smr_request;
   if (options.ssmrflg_)
     multi_smr_request = make_multi_smr_request(options, out_file_name, runtime, analysis_options);
+  MetaRequest meta_request;
+  if (options.metaflg_)
+    meta_request = make_meta_request(options, out_file_name);
 
   /*
       show sample size/
@@ -893,9 +934,7 @@ void dispatch_options(const CliOptions& options) {
     make_besd_by_qfile(options.query_file_name_, out_file_name, options.save_dense_flag_, options.cis_itvl_, options.trans_itvl_, options.trans_thres_, options.rest_thres_, options.addn_);
 
   else if (options.metaflg_)
-    meta(options.eqtlsmaslst_name_, out_file_name, options.meta_mtd_, options.pmecs_, options.cis_flag_, options.cis_itvl_, options.nmecs_, options.problst_name_, options.problst2exclde_,
-         options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_,
-         options.snplst_name_, options.snplst2exclde_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_, options.snpwind_flag_, options.thread_num_);
+    meta(meta_request);
 
   else if (options.combine_flg_ && !options.metaflg_)
     combine_besd(options.eqtlsmaslst_name_, out_file_name, options.save_dense_flag_, options.cis_itvl_, options.trans_itvl_, options.trans_thres_, options.rest_thres_, options.genouni_,

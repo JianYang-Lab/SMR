@@ -67,7 +67,7 @@ struct BedData {
   bool has_packed_bed() const { return packed_bytes_per_snp_ > 0 && !packed_bed_.empty(); }
 
   // imputed data
-  std::vector<std::vector<float>> _geno_dose;  // imputed dosage matrix [snp][individual] (populated by the imputed-data
+  std::vector<std::vector<float>> geno_dose_;  // imputed dosage matrix [snp][individual] (populated by the imputed-data
                                                // reader; unused by current analysis paths)
   std::vector<double> imp_rsq_;                 // imputation quality score (R^2) per SNP
 

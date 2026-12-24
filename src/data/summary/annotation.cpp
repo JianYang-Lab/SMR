@@ -34,13 +34,13 @@ void rm_unmatched_snp(GwasData* gdata, EqtlData* esdata) {
   std::vector<std::string> essnp;
   if (esdata->esi_include_.size() < esdata->snp_num_) {
     for (int i = 0; i < esdata->esi_include_.size(); i++) essnp.push_back(esdata->esi_rs_[esdata->esi_include_[i]]);
-    string_utils::match_only(essnp, gdata->snpName, gdId);
+    string_utils::match_only(essnp, gdata->snp_name_, gdId);
     if (gdId.empty()) throw std::runtime_error("Error: no common SNPs found.");
-    for (int i : gdId) slctSNPs.push_back(gdata->snpName[i]);
+    for (int i : gdId) slctSNPs.push_back(gdata->snp_name_[i]);
   } else {
-    string_utils::match_only(esdata->esi_rs_, gdata->snpName, gdId);
+    string_utils::match_only(esdata->esi_rs_, gdata->snp_name_, gdId);
     if (gdId.empty()) throw std::runtime_error("Error: no common SNPs found.");
-    for (int i : gdId) slctSNPs.push_back(gdata->snpName[i]);
+    for (int i : gdId) slctSNPs.push_back(gdata->snp_name_[i]);
   }
 
   // alleles check
@@ -49,14 +49,14 @@ void rm_unmatched_snp(GwasData* gdata, EqtlData* esdata) {
   id_unmatched_gwas.clear();
   for (int i = 0; i < edId.size(); i++) {
     std::string ga1, ga2, ea1, ea2;
-    ga1 = gdata->allele_1[gdId[i]];
-    ga2 = gdata->allele_2[gdId[i]];
+    ga1 = gdata->allele_1_[gdId[i]];
+    ga2 = gdata->allele_2_[gdId[i]];
     ea1 = esdata->esi_allele1_[edId[i]];
     ea2 = esdata->esi_allele2_[edId[i]];
     // use the allele in eQTL summary data as the reference allele. so we won't get the whole besd into memroy
     if (ea1 == ga1 && ea2 == ga2) {
     } else if (ea1 == ga2 && ea2 == ga1) {
-      gdata->byz[gdId[i]] = -gdata->byz[gdId[i]];
+      gdata->byz_[gdId[i]] = -gdata->byz_[gdId[i]];
 
     } else {
       id_unmatched_esd.push_back(edId[i]);

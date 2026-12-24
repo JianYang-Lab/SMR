@@ -24,32 +24,32 @@ struct AnalysisOptions;
 struct RuntimeContext;
 
 struct GwasData {
-  long snpNum;
-  std::vector<std::string> snpName;
-  std::vector<int> snpBp;
-  std::vector<std::string> allele_1;
-  std::vector<std::string> allele_2;
-  std::vector<double> freq;
-  std::vector<double> byz;
-  std::vector<double> seyz;
-  std::vector<double> pvalue;
-  std::vector<std::uint32_t> splSize;
+  long snp_num_;
+  std::vector<std::string> snp_name_;
+  std::vector<int> snp_bp_;
+  std::vector<std::string> allele_1_;
+  std::vector<std::string> allele_2_;
+  std::vector<double> freq_;
+  std::vector<double> byz_;
+  std::vector<double> seyz_;
+  std::vector<double> pvalue_;
+  std::vector<std::uint32_t> spl_size_;
   std::vector<int> include_;
   std::unordered_map<std::string, int> snp_name_map_;
 
   void reset() {
-    snpNum = 0;
+    snp_num_ = 0;
     include_.clear();
     snp_name_map_.clear();
-    snpName.clear();
-    snpBp.clear();
-    allele_1.clear();
-    allele_2.clear();
-    freq.clear();
-    byz.clear();
-    seyz.clear();
-    pvalue.clear();
-    splSize.clear();
+    snp_name_.clear();
+    snp_bp_.clear();
+    allele_1_.clear();
+    allele_2_.clear();
+    freq_.clear();
+    byz_.clear();
+    seyz_.clear();
+    pvalue_.clear();
+    spl_size_.clear();
   }
 
   bool containsSNP(const std::string& snp_name) const { return snp_name_map_.find(snp_name) != snp_name_map_.end(); }
@@ -147,139 +147,139 @@ struct EqtlData {
 };
 
 struct probeinfolst {
-  char* probeId;
-  char* genename;
-  char* esdpath;
-  char* bfilepath;
-  int probechr;
-  int gd;
-  int bp;
-  char orien;
-  int start;
-  int end;
+  char* probe_id_;
+  char* genename_;
+  char* esdpath_;
+  char* bfilepath_;
+  int probechr_;
+  int gd_;
+  int bp_;
+  char orien_;
+  int start_;
+  int end_;
 };
 
 struct snpinfolst {
-  char* snprs;
-  char* a1;
-  char* a2;
-  int snpchr;
-  int gd;
-  int bp;
-  float beta;
-  float se;
-  float freq;
-  float estn;
+  char* snprs_;
+  char* a1_;
+  char* a2_;
+  int snpchr_;
+  int gd_;
+  int bp_;
+  float beta_;
+  float se_;
+  float freq_;
+  float estn_;
 };
 
 struct probeinfolst2 {
-  std::vector<std::string> besdpath;
-  char* probeId;
-  char* genename;
-  int probechr;
-  int gd;
-  int bp;
-  char orien;
-  std::uint64_t vnum;
-  std::uint32_t* rowid;
-  float* beta_se;
-  snpinfolst* sinfo;
+  std::vector<std::string> besdpath_;
+  char* probe_id_;
+  char* genename_;
+  int probechr_;
+  int gd_;
+  int bp_;
+  char orien_;
+  std::uint64_t vnum_;
+  std::uint32_t* rowid_;
+  float* beta_se_;
+  snpinfolst* sinfo_;
 };
 
 struct info4trans {
-  char* snprs;
-  char* a1;
-  char* a2;
-  int snpchr;
-  int gd;  // to store curID
-  int bp;
-  float beta;
-  float se;
-  float freq;
-  float byz;
-  float seyz;
-  float pyz;
+  char* snprs_;
+  char* a1_;
+  char* a2_;
+  int snpchr_;
+  int gd_;  // to store curID
+  int bp_;
+  float beta_;
+  float se_;
+  float freq_;
+  float byz_;
+  float seyz_;
+  float pyz_;
 };
 
 struct SmrWorkspace {
-  int cur_chr;
-  int cur_prbidx;
-  std::vector<double> bxz, sexz, freq, byz, seyz;
-  std::vector<double> pyz, zxz;
-  std::vector<std::uint32_t> curId;
-  std::vector<int> bpsnp, snpchrom;
-  std::vector<std::string> rs, allele1, allele2;
+  int cur_chr_;
+  int cur_prbidx_;
+  std::vector<double> bxz_, sexz_, freq_, byz_, seyz_;
+  std::vector<double> pyz_, zxz_;
+  std::vector<std::uint32_t> cur_id_;
+  std::vector<int> bpsnp_, snpchrom_;
+  std::vector<std::string> rs_, allele1_, allele2_;
 
   void init(int chr, int prbidx, size_t data_size) {
-    cur_chr = chr;
-    cur_prbidx = prbidx;
-    bxz.reserve(data_size);
-    sexz.reserve(data_size);
-    freq.reserve(data_size);
-    byz.reserve(data_size);
-    seyz.reserve(data_size);
-    pyz.reserve(data_size);
-    zxz.reserve(data_size);
-    curId.reserve(data_size);
-    bpsnp.reserve(data_size);
-    snpchrom.reserve(data_size);
-    rs.reserve(data_size);
-    allele1.reserve(data_size);
-    allele2.reserve(data_size);
+    cur_chr_ = chr;
+    cur_prbidx_ = prbidx;
+    bxz_.reserve(data_size);
+    sexz_.reserve(data_size);
+    freq_.reserve(data_size);
+    byz_.reserve(data_size);
+    seyz_.reserve(data_size);
+    pyz_.reserve(data_size);
+    zxz_.reserve(data_size);
+    cur_id_.reserve(data_size);
+    bpsnp_.reserve(data_size);
+    snpchrom_.reserve(data_size);
+    rs_.reserve(data_size);
+    allele1_.reserve(data_size);
+    allele2_.reserve(data_size);
   }
 };
 
 struct SmrResult {
-  std::string ProbeID;
-  int ProbeChr;
-  std::string Gene;
-  int Probe_bp;
-  std::string SNP;
-  int SNP_Chr;
-  int SNP_bp;
-  std::string A1;
-  std::string A2;
-  float Freq;
-  float b_GWAS;
-  float se_GWAS;
-  double p_GWAS;
-  float b_eQTL;
-  float se_eQTL;
-  double p_eQTL;
-  float b_SMR;
-  float se_SMR;
-  double p_SMR;
-  double p_HET;
-  int nsnp;
-  char Orien;
-  double p_SSMR;
+  std::string probe_id_;
+  int probe_chr_;
+  std::string gene_;
+  int probe_bp_;
+  std::string snp_;
+  int snp_chr_;
+  int snp_bp_;
+  std::string a1_;
+  std::string a2_;
+  float freq_;
+  float b_gwas_;
+  float se_gwas_;
+  double p_gwas_;
+  float b_eqtl_;
+  float se_eqtl_;
+  double p_eqtl_;
+  float b_smr_;
+  float se_smr_;
+  double p_smr_;
+  double p_het_;
+  int nsnp_;
+  char orien_;
+  double p_ssmr_;
 };
 
 struct smr_probeinfo {
-  int* ptr;
-  char* probeId;
-  char* genename;
-  char* esdpath;
-  char* bfilepath;
-  int probechr;
-  int gd;
-  int bp;
-  char orien;
+  int* ptr_;
+  char* probe_id_;
+  char* genename_;
+  char* esdpath_;
+  char* bfilepath_;
+  int probechr_;
+  int gd_;
+  int bp_;
+  char orien_;
 };
 
 struct smr_snpinfo {
-  int* rstr;
-  bool* revs;
-  char* snprs;
-  char* a1;
-  char* a2;
-  int snpchr;
-  int gd;
-  int bp;
-  float beta;
-  float se;
-  float freq;
-  float estn;
+  int* rstr_;
+  bool* revs_;
+  char* snprs_;
+  char* a1_;
+  char* a2_;
+  int snpchr_;
+  int gd_;
+  int bp_;
+  float beta_;
+  float se_;
+  float freq_;
+  float estn_;
 };
 
 void read_bim_file(BedData* bdata, const std::string& bimfile);

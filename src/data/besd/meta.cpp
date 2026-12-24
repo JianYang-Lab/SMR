@@ -76,20 +76,20 @@ void combine_epi(std::vector<smr_probeinfo>& probeinfo, std::vector<std::string>
       if (counter < prb_map.size()) {
         smr_probeinfo probinfotmp;
         counter = prb_map.size();
-        probinfotmp.probechr = etmp.epi_chr_[j];
-        strcpy2(&probinfotmp.probeId, etmp.epi_prb_id_[j]);
-        probinfotmp.bp = etmp.epi_bp_[j];
-        probinfotmp.gd = etmp.epi_gd_[j];
-        strcpy2(&probinfotmp.genename, etmp.epi_gene_[j]);
-        probinfotmp.orien = etmp.epi_orien_[j];
-        probinfotmp.bfilepath = nullptr;
-        probinfotmp.esdpath = nullptr;
-        probinfotmp.ptr = new int[besds.size()];
+        probinfotmp.probechr_ = etmp.epi_chr_[j];
+        strcpy2(&probinfotmp.probe_id_, etmp.epi_prb_id_[j]);
+        probinfotmp.bp_ = etmp.epi_bp_[j];
+        probinfotmp.gd_ = etmp.epi_gd_[j];
+        strcpy2(&probinfotmp.genename_, etmp.epi_gene_[j]);
+        probinfotmp.orien_ = etmp.epi_orien_[j];
+        probinfotmp.bfilepath_ = nullptr;
+        probinfotmp.esdpath_ = nullptr;
+        probinfotmp.ptr_ = new int[besds.size()];
         for (int k = 0; k < besds.size(); k++) {
           if (i == k) {
-            probinfotmp.ptr[k] = j;
+            probinfotmp.ptr_[k] = j;
           } else {
-            probinfotmp.ptr[k] = -9;
+            probinfotmp.ptr_[k] = -9;
           }
         }
         probeinfo.push_back(probinfotmp);
@@ -97,7 +97,7 @@ void combine_epi(std::vector<smr_probeinfo>& probeinfo, std::vector<std::string>
       } else {
         iter = prb_map.find(etmp.epi_prb_id_[j]);
         if (iter != prb_map.end()) {
-          probeinfo[iter->second].ptr[i] = j;  // probeinfo with prb_map
+          probeinfo[iter->second].ptr_[i] = j;  // probeinfo with prb_map
         }
       }
     }
@@ -140,41 +140,41 @@ void combine_esi(std::vector<smr_snpinfo>& snpinfo, std::vector<std::string>& be
             std::pair<std::string, int>(etmp.esi_rs_[j].c_str(), snpinfo.size()));  // the second is snpinfo id
 
         smr_snpinfo snpinfotmp;
-        snpinfotmp.snpchr = etmp.esi_chr_[j];
-        strcpy2(&snpinfotmp.snprs, etmp.esi_rs_[j]);
-        snpinfotmp.bp = etmp.esi_bp_[j];
-        snpinfotmp.gd = etmp.esi_gd_[j];
-        strcpy2(&snpinfotmp.a1, etmp.esi_allele1_[j]);
-        strcpy2(&snpinfotmp.a2, etmp.esi_allele2_[j]);
-        snpinfotmp.freq = etmp.esi_freq_[j];
+        snpinfotmp.snpchr_ = etmp.esi_chr_[j];
+        strcpy2(&snpinfotmp.snprs_, etmp.esi_rs_[j]);
+        snpinfotmp.bp_ = etmp.esi_bp_[j];
+        snpinfotmp.gd_ = etmp.esi_gd_[j];
+        strcpy2(&snpinfotmp.a1_, etmp.esi_allele1_[j]);
+        strcpy2(&snpinfotmp.a2_, etmp.esi_allele2_[j]);
+        snpinfotmp.freq_ = etmp.esi_freq_[j];
 
-        snpinfotmp.rstr = new int[besds.size()];
-        snpinfotmp.revs = new bool[besds.size()];
+        snpinfotmp.rstr_ = new int[besds.size()];
+        snpinfotmp.revs_ = new bool[besds.size()];
         for (int k = 0; k < besds.size(); k++) {
           if (i == k) {
-            snpinfotmp.rstr[k] = j;
-            snpinfotmp.revs[k] = false;
+            snpinfotmp.rstr_[k] = j;
+            snpinfotmp.revs_[k] = false;
           } else {
-            snpinfotmp.rstr[k] = -9;
-            snpinfotmp.revs[k] = false;
+            snpinfotmp.rstr_[k] = -9;
+            snpinfotmp.revs_[k] = false;
           }
         }
         snpinfo.push_back(snpinfotmp);
       } else {
-        if ((snpinfo[iter->second].snpchr != etmp.esi_chr_[j]) || (snpinfo[iter->second].bp != etmp.esi_bp_[j])) {
+        if ((snpinfo[iter->second].snpchr_ != etmp.esi_chr_[j]) || (snpinfo[iter->second].bp_ != etmp.esi_bp_[j])) {
           printf("ERROR: inconsistent physical positions of the SNP %s in different .esi files.\n",
                  etmp.esi_rs_[j].c_str());
           exit(EXIT_FAILURE);
         }
         std::string a1 = etmp.esi_allele1_[j];
         std::string a2 = etmp.esi_allele2_[j];
-        std::string a3 = snpinfo[iter->second].a1;
-        std::string a4 = snpinfo[iter->second].a2;
+        std::string a3 = snpinfo[iter->second].a1_;
+        std::string a4 = snpinfo[iter->second].a2_;
         if (a1 == a3 && a2 == a4) {
-          snpinfo[iter->second].rstr[i] = j;
+          snpinfo[iter->second].rstr_[i] = j;
         } else if (a1 == a4 && a2 == a3) {
-          snpinfo[iter->second].rstr[i] = j;
-          snpinfo[iter->second].revs[i] = true;
+          snpinfo[iter->second].rstr_[i] = j;
+          snpinfo[iter->second].revs_[i] = true;
         } else {
           ex_snp.push_back(etmp.esi_rs_[j]);
           ex_map.insert(std::pair<std::string, int>(etmp.esi_rs_[j], ex_counter));
@@ -195,20 +195,20 @@ void combine_esi(std::vector<smr_snpinfo>& snpinfo, std::vector<std::string>& be
   snpinfo_adj.resize(in_map.size());
   int ids = 0;
   for (auto& i : snpinfo) {
-    iter = in_map.find(i.snprs);
+    iter = in_map.find(i.snprs_);
     if (iter != in_map.end()) {
       snpinfo_adj[ids++] = i;
     } else {
-      std::string snpstr = std::string(i.snprs) + '\n';
+      std::string snpstr = std::string(i.snprs_) + '\n';
       if (fputs_checked(snpstr.c_str(), failfptr)) {
         printf("ERROR: in writing file %s .\n", failName.c_str());
         exit(EXIT_FAILURE);
       }
-      if (i.a1) free2(&i.a1);
-      if (i.a2) free2(&i.a2);
-      if (i.snprs) free2(&i.snprs);
-      if (i.rstr) free2(&i.rstr);
-      if (i.revs) free2(&i.revs);
+      if (i.a1_) free2(&i.a1_);
+      if (i.a2_) free2(&i.a2_);
+      if (i.snprs_) free2(&i.snprs_);
+      if (i.rstr_) free2(&i.rstr_);
+      if (i.revs_) free2(&i.revs_);
     }
   }
   snpinfo.swap(snpinfo_adj);
@@ -467,12 +467,12 @@ void meta_per_prob(float* buffer_beta, float* buffer_se, long snpnum, long cohor
 }
 struct sort_snpinfo {
   inline bool operator()(const smr_snpinfo& a, const smr_snpinfo& b) {
-    return ((a.snpchr < b.snpchr) || ((a.snpchr == b.snpchr) && (a.bp < b.bp)));
+    return ((a.snpchr_ < b.snpchr_) || ((a.snpchr_ == b.snpchr_) && (a.bp_ < b.bp_)));
   }
 };
 struct sort_probeinfo {
   inline bool operator()(const smr_probeinfo& a, const smr_probeinfo& b) {
-    return ((a.probechr < b.probechr) || ((a.probechr == b.probechr) && (a.bp < b.bp)));
+    return ((a.probechr_ < b.probechr_) || ((a.probechr_ == b.probechr_) && (a.bp_ < b.bp_)));
   }
 };
 
@@ -554,12 +554,12 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
   if (efile == nullptr) exit(EXIT_FAILURE);
   for (auto& i : probeinfo) {
     std::string chrstr;
-    if (i.probechr == 23) chrstr = "X";
-    else if (i.probechr == 24) chrstr = "Y";
-    else chrstr = atosm(i.probechr);
+    if (i.probechr_ == 23) chrstr = "X";
+    else if (i.probechr_ == 24) chrstr = "Y";
+    else chrstr = atosm(i.probechr_);
 
-    std::string str = chrstr + '\t' + i.probeId + '\t' + atos(0) + '\t' + atosm(i.bp) + '\t' + i.genename + '\t' +
-                      (i.orien == '*' ? "NA" : atos(i.orien)) + '\n';
+    std::string str = chrstr + '\t' + i.probe_id_ + '\t' + atos(0) + '\t' + atosm(i.bp_) + '\t' + i.genename_ + '\t' +
+                      (i.orien_ == '*' ? "NA" : atos(i.orien_)) + '\n';
     if (fputs_checked(str.c_str(), efile)) {
       printf("ERROR: writing file %s failed.\n", epiName.c_str());
       exit(EXIT_FAILURE);
@@ -574,11 +574,11 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
   if (efile == nullptr) exit(EXIT_FAILURE);
   for (auto& i : snpinfo) {
     std::string chrstr;
-    if (i.snpchr == 23) chrstr = "X";
-    else if (i.snpchr == 24) chrstr = "Y";
-    else chrstr = atosm(i.snpchr);
-    std::string str = chrstr + '\t' + i.snprs + '\t' + atos(0) + '\t' + atosm(i.bp) + '\t' + i.a1 + '\t' + i.a2 + '\t' +
-                      (fabs(i.freq + 9) > 1e-6 ? atos(i.freq) : "NA") + '\n';
+    if (i.snpchr_ == 23) chrstr = "X";
+    else if (i.snpchr_ == 24) chrstr = "Y";
+    else chrstr = atosm(i.snpchr_);
+    std::string str = chrstr + '\t' + i.snprs_ + '\t' + atos(0) + '\t' + atosm(i.bp_) + '\t' + i.a1_ + '\t' + i.a2_ + '\t' +
+                      (fabs(i.freq_ + 9) > 1e-6 ? atos(i.freq_) : "NA") + '\n';
     if (fputs_checked(str.c_str(), efile)) {
       printf("ERROR: writing file %s failed.\n", esiName.c_str());
       exit(EXIT_FAILURE);
@@ -593,7 +593,7 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
     for (int& j : lookup[i]) j = -9;
   for (int i = 0; i < metaSNPnum; i++) {
     for (int j = 0; j < besdNum; j++) {
-      int tmpval = snpinfo[i].rstr[j];
+      int tmpval = snpinfo[i].rstr_[j];
       if (tmpval >= 0) {
         lookup[j][tmpval] = i;
       }
@@ -656,11 +656,11 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
 
     std::vector<float> betases;
     std::vector<std::uint32_t> row_ids;
-    int probebp = probeinfo[i].bp;
-    int probechr = probeinfo[i].probechr;
+    int probebp = probeinfo[i].bp_;
+    int probechr = probeinfo[i].probechr_;
     long cohortnum = 0;
     for (int j = 0; j < besds.size(); j++) {
-      int pid = probeinfo[i].ptr[j];
+      int pid = probeinfo[i].ptr_[j];
       betases.clear();
       row_ids.clear();
       if (pid >= 0) {
@@ -675,14 +675,14 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
             // align each cohort to the buffer. we don't have -9 of se from sparse.
             int idx = lookup[j][row_ids[k]];
             if (idx >= 0) {
-              int snpchr = snpinfo[idx].snpchr;
-              int snpbp = snpinfo[idx].bp;
+              int snpchr = snpinfo[idx].snpchr_;
+              int snpbp = snpinfo[idx].bp_;
               if (cis_flag) {
                 // extract cis if mecs
                 int startpos = (probebp - cis_itvl * 1000) > 0 ? (probebp - cis_itvl * 1000) : 0;
                 int endpos = probebp + cis_itvl * 1000;
                 if (snpchr == probechr && snpbp >= startpos && snpbp <= endpos) {
-                  if (snpinfo[idx].revs[j]) buffer_beta[cohortnum * metaSNPnum + idx] = -1.0 * betases[k];
+                  if (snpinfo[idx].revs_[j]) buffer_beta[cohortnum * metaSNPnum + idx] = -1.0 * betases[k];
                   else buffer_beta[cohortnum * metaSNPnum + idx] = betases[k];
                   buffer_se[cohortnum * metaSNPnum + idx] = betases[k + num];
                   alignnum++;
@@ -696,14 +696,14 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
           for (int k = 0; k < nsnp[j]; k++) {
             int idx = lookup[j][k];
             if (idx >= 0) {
-              int snpchr = snpinfo[idx].snpchr;
-              int snpbp = snpinfo[idx].bp;
+              int snpchr = snpinfo[idx].snpchr_;
+              int snpbp = snpinfo[idx].bp_;
               if (cis_flag) {
                 // extract cis if mecs
                 int startpos = (probebp - cis_itvl * 1000) > 0 ? (probebp - cis_itvl * 1000) : 0;
                 int endpos = probebp + cis_itvl * 1000;
                 if (snpchr == probechr && snpbp >= startpos && snpbp <= endpos) {
-                  if (snpinfo[idx].revs[j]) buffer_beta[cohortnum * metaSNPnum + idx] = -1.0 * betases[k];
+                  if (snpinfo[idx].revs_[j]) buffer_beta[cohortnum * metaSNPnum + idx] = -1.0 * betases[k];
                   else buffer_beta[cohortnum * metaSNPnum + idx] = betases[k];
                   buffer_se[cohortnum * metaSNPnum + idx] = betases[k + nsnp[j]];
                   alignnum++;
@@ -723,13 +723,13 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
         std::vector<int> noninvertible, negativedeno;
         bool mecsflag =
             mecs_per_prob(buffer_beta, buffer_se, metaSNPnum, cohortnum, pthresh, noninvertible, negativedeno, nmecs, num_threads);
-        if (!mecsflag) snpdeficent.emplace_back(probeinfo[i].probeId);
+        if (!mecsflag) snpdeficent.emplace_back(probeinfo[i].probe_id_);
         else {
           if (noninvertible.size() > 0) {
-            noninvtb_prbs.emplace_back(probeinfo[i].probeId);
+            noninvtb_prbs.emplace_back(probeinfo[i].probe_id_);
           }
           if (negativedeno.size() > 0) {
-            nega_prbs.emplace_back(probeinfo[i].probeId);
+            nega_prbs.emplace_back(probeinfo[i].probe_id_);
           }
         }
       } else {
@@ -805,18 +805,18 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
   }
 
   for (auto& i : probeinfo) {
-    if (i.genename) free2(&i.genename);
-    if (i.probeId) free2(&i.probeId);
-    if (i.ptr) free2(&i.ptr);
-    if (i.bfilepath) free2(&i.bfilepath);
-    if (i.esdpath) free2(&i.esdpath);
+    if (i.genename_) free2(&i.genename_);
+    if (i.probe_id_) free2(&i.probe_id_);
+    if (i.ptr_) free2(&i.ptr_);
+    if (i.bfilepath_) free2(&i.bfilepath_);
+    if (i.esdpath_) free2(&i.esdpath_);
   }
   for (auto& i : snpinfo) {
-    if (i.a1) free2(&i.a1);
-    if (i.a2) free2(&i.a2);
-    if (i.snprs) free2(&i.snprs);
-    if (i.rstr) free2(&i.rstr);
-    if (i.revs) free2(&i.revs);
+    if (i.a1_) free2(&i.a1_);
+    if (i.a2_) free2(&i.a2_);
+    if (i.snprs_) free2(&i.snprs_);
+    if (i.rstr_) free2(&i.rstr_);
+    if (i.revs_) free2(&i.revs_);
   }
   for (int i = 0; i < besds.size(); i++) {
     fclose(fptrs[i]);

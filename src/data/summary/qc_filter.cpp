@@ -32,14 +32,14 @@ namespace smr {
 bool is_na(const std::string& val);
 
 void free_gwas_data(GwasData* gdata) {
-  gdata->snpName.clear();
-  gdata->allele_1.clear();
-  gdata->allele_2.clear();
-  gdata->freq.clear();
-  gdata->byz.clear();
-  gdata->seyz.clear();
-  gdata->pvalue.clear();
-  gdata->splSize.clear();
+  gdata->snp_name_.clear();
+  gdata->allele_1_.clear();
+  gdata->allele_2_.clear();
+  gdata->freq_.clear();
+  gdata->byz_.clear();
+  gdata->seyz_.clear();
+  gdata->pvalue_.clear();
+  gdata->spl_size_.clear();
 }
 
 void read_snp_prb_list(std::string snpprblistfile, std::vector<std::string>& prblist,
@@ -572,17 +572,17 @@ void allele_check(BedData* bdata, GwasData* gdata, EqtlData* esdata) {
   if (bdata->include_.size() < bdata->snp_num_ || esdata->esi_include_.size() < esdata->snp_num_) {
     for (int i = 0; i < bdata->include_.size(); i++) bsnp.push_back(bdata->snp_name_[bdata->include_[i]]);
     for (int i = 0; i < esdata->esi_include_.size(); i++) essnp.push_back(esdata->esi_rs_[esdata->esi_include_[i]]);
-    string_utils::match_only(bsnp, gdata->snpName, edId);
+    string_utils::match_only(bsnp, gdata->snp_name_, edId);
     if (edId.empty()) throw std::runtime_error("Error: no SNPs in common between reference data and GWAS data.");
-    for (int i : edId) common_snps.push_back(gdata->snpName[i]);
+    for (int i : edId) common_snps.push_back(gdata->snp_name_[i]);
     string_utils::match_only(common_snps, essnp, edId);
     if (edId.empty()) throw std::runtime_error("Error: no SNPs in common.");
     for (int& i : edId) i = esdata->esi_include_[i];
     for (int i : edId) slctSNPs.push_back(esdata->esi_rs_[i]);
   } else {
-    string_utils::match_only(bdata->snp_name_, gdata->snpName, edId);
+    string_utils::match_only(bdata->snp_name_, gdata->snp_name_, edId);
     if (edId.empty()) throw std::runtime_error("Error: no SNPs in common  between reference data and GWAS data.");
-    for (int i : edId) common_snps.push_back(gdata->snpName[i]);
+    for (int i : edId) common_snps.push_back(gdata->snp_name_[i]);
     edId.clear();
     string_utils::match_only(common_snps, esdata->esi_rs_, edId);
     if (edId.empty()) throw std::runtime_error("Error: no SNPs in common.");
@@ -593,7 +593,7 @@ void allele_check(BedData* bdata, GwasData* gdata, EqtlData* esdata) {
 
   // alleles check
   string_utils::match(slctSNPs, bdata->snp_name_, bdId);
-  string_utils::match(slctSNPs, gdata->snpName, gdId);
+  string_utils::match(slctSNPs, gdata->snp_name_, gdId);
   common_snps.clear();
   bdata->include_.clear();
   gdata->include_.clear();
@@ -603,8 +603,8 @@ void allele_check(BedData* bdata, GwasData* gdata, EqtlData* esdata) {
     std::string a1, a2, ga1, ga2, ea1, ea2;
     a1 = bdata->allele1_[bdId[i]];
     a2 = bdata->allele2_[bdId[i]];
-    ga1 = gdata->allele_1[gdId[i]];
-    ga2 = gdata->allele_2[gdId[i]];
+    ga1 = gdata->allele_1_[gdId[i]];
+    ga2 = gdata->allele_2_[gdId[i]];
     ea1 = esdata->esi_allele1_[edId[i]];
     ea2 = esdata->esi_allele2_[edId[i]];
     // use the allele in eQTL summary data as the reference allele. so we won't get the whole besd into memroy
@@ -618,11 +618,11 @@ void allele_check(BedData* bdata, GwasData* gdata, EqtlData* esdata) {
         gdata->include_.push_back(gdId[i]);
         esdata->esi_include_.push_back(edId[i]);
 
-        gdata->byz[gdId[i]] = -gdata->byz[gdId[i]];
-        std::string tmpch = gdata->allele_1[gdId[i]];
-        gdata->allele_1[gdId[i]] = gdata->allele_2[gdId[i]];
-        gdata->allele_2[gdId[i]] = tmpch;
-        if (gdata->freq[gdId[i]] > 0) gdata->freq[gdId[i]] = 1 - gdata->freq[gdId[i]];
+        gdata->byz_[gdId[i]] = -gdata->byz_[gdId[i]];
+        std::string tmpch = gdata->allele_1_[gdId[i]];
+        gdata->allele_1_[gdId[i]] = gdata->allele_2_[gdId[i]];
+        gdata->allele_2_[gdId[i]] = tmpch;
+        if (gdata->freq_[gdId[i]] > 0) gdata->freq_[gdId[i]] = 1 - gdata->freq_[gdId[i]];
       }
     } else if (ea1 == a2 && ea2 == a1) {
       if (ea1 == ga1 && ea2 == ga2) {
@@ -639,11 +639,11 @@ void allele_check(BedData* bdata, GwasData* gdata, EqtlData* esdata) {
         gdata->include_.push_back(gdId[i]);
         esdata->esi_include_.push_back(edId[i]);
 
-        gdata->byz[gdId[i]] = -gdata->byz[gdId[i]];
-        std::string tmpch = gdata->allele_1[gdId[i]];
-        gdata->allele_1[gdId[i]] = gdata->allele_2[gdId[i]];
-        gdata->allele_2[gdId[i]] = tmpch;
-        if (gdata->freq[gdId[i]] > 0) gdata->freq[gdId[i]] = 1 - gdata->freq[gdId[i]];
+        gdata->byz_[gdId[i]] = -gdata->byz_[gdId[i]];
+        std::string tmpch = gdata->allele_1_[gdId[i]];
+        gdata->allele_1_[gdId[i]] = gdata->allele_2_[gdId[i]];
+        gdata->allele_2_[gdId[i]] = tmpch;
+        if (gdata->freq_[gdId[i]] > 0) gdata->freq_[gdId[i]] = 1 - gdata->freq_[gdId[i]];
 
         tmpch = bdata->ref_a_[bdId[i]];
         bdata->ref_a_[bdId[i]] = bdata->other_a_[bdId[i]];
@@ -702,9 +702,9 @@ void allele_check(LdData* ldinfo, GwasData* gdata, EqtlData* esdata, double maf,
       a1 = ldinfo->esi_allele1_[bid];
       a2 = ldinfo->esi_allele2_[bid];
       bfrq = ldinfo->esi_freq_[bid];
-      ga1 = gdata->allele_1[gid];
-      ga2 = gdata->allele_2[gid];
-      gfrq = gdata->freq[gid];
+      ga1 = gdata->allele_1_[gid];
+      ga2 = gdata->allele_2_[gid];
+      gfrq = gdata->freq_[gid];
       ea1 = esdata->esi_allele1_[eid];
       ea2 = esdata->esi_allele2_[eid];
       efrq = esdata->esi_freq_[eid];
@@ -737,9 +737,9 @@ void allele_check(LdData* ldinfo, GwasData* gdata, EqtlData* esdata, double maf,
           emap.emplace(rs, eid);
           gmap.emplace(rs, gid);
 
-          gdata->byz[gid] = -1.0 * gdata->byz[gid];
-          std::swap(gdata->allele_1[gid], gdata->allele_2[gid]);
-          if (gdata->freq[gid] > 0) gdata->freq[gid] = 1 - gdata->freq[gid];
+          gdata->byz_[gid] = -1.0 * gdata->byz_[gid];
+          std::swap(gdata->allele_1_[gid], gdata->allele_2_[gid]);
+          if (gdata->freq_[gid] > 0) gdata->freq_[gid] = 1 - gdata->freq_[gid];
         } else fail_allele++;
 
       } else if (ea1 == a2 && ea2 == a1) {
@@ -777,9 +777,9 @@ void allele_check(LdData* ldinfo, GwasData* gdata, EqtlData* esdata, double maf,
           std::swap(ldinfo->esi_allele1_[bid], ldinfo->esi_allele2_[bid]);
           if (ldinfo->esi_freq_[bid] > 0) ldinfo->esi_freq_[bid] = 1 - ldinfo->esi_freq_[bid];
 
-          gdata->byz[gid] = -1.0 * gdata->byz[gid];
-          std::swap(gdata->allele_1[gid], gdata->allele_2[gid]);
-          if (gdata->freq[gid] > 0) gdata->freq[gid] = 1 - gdata->freq[gid];
+          gdata->byz_[gid] = -1.0 * gdata->byz_[gid];
+          std::swap(gdata->allele_1_[gid], gdata->allele_2_[gid]);
+          if (gdata->freq_[gid] > 0) gdata->freq_[gid] = 1 - gdata->freq_[gid];
         } else fail_allele++;
       } else fail_allele++;
     }
@@ -818,13 +818,13 @@ void allele_check(GwasData* gdata, EqtlData* esdata) {
   std::vector<std::string> essnp;
   if (esdata->esi_include_.size() < esdata->snp_num_) {
     for (int i = 0; i < esdata->esi_include_.size(); i++) essnp.push_back(esdata->esi_rs_[esdata->esi_include_[i]]);
-    string_utils::match_only(essnp, gdata->snpName, gdId);
+    string_utils::match_only(essnp, gdata->snp_name_, gdId);
     if (gdId.empty()) throw std::runtime_error("Error: no SNPs in common.");
-    for (int i : gdId) slctSNPs.push_back(gdata->snpName[i]);
+    for (int i : gdId) slctSNPs.push_back(gdata->snp_name_[i]);
   } else {
-    string_utils::match_only(esdata->esi_rs_, gdata->snpName, gdId);
+    string_utils::match_only(esdata->esi_rs_, gdata->snp_name_, gdId);
     if (gdId.empty()) throw std::runtime_error("Error: no SNPs in common.");
-    for (int i : gdId) slctSNPs.push_back(gdata->snpName[i]);
+    for (int i : gdId) slctSNPs.push_back(gdata->snp_name_[i]);
   }
 
   // alleles check
@@ -836,8 +836,8 @@ void allele_check(GwasData* gdata, EqtlData* esdata) {
   for (int i = 0; i < edId.size(); i++) {
     std::string ga1, ga2, ea1, ea2;
 
-    ga1 = gdata->allele_1[gdId[i]];
-    ga2 = gdata->allele_2[gdId[i]];
+    ga1 = gdata->allele_1_[gdId[i]];
+    ga2 = gdata->allele_2_[gdId[i]];
     ea1 = esdata->esi_allele1_[edId[i]];
     ea2 = esdata->esi_allele2_[edId[i]];
     // use the allele in eQTL summary data as the reference allele. so we won't get the whole besd into memroy
@@ -848,11 +848,11 @@ void allele_check(GwasData* gdata, EqtlData* esdata) {
       gdata->include_.push_back(gdId[i]);
       esdata->esi_include_.push_back(edId[i]);
 
-      gdata->byz[gdId[i]] = -gdata->byz[gdId[i]];
-      std::string tmpch = gdata->allele_1[gdId[i]];
-      gdata->allele_1[gdId[i]] = gdata->allele_2[gdId[i]];
-      gdata->allele_2[gdId[i]] = tmpch;
-      if (gdata->freq[gdId[i]] > 0) gdata->freq[gdId[i]] = 1 - gdata->freq[gdId[i]];
+      gdata->byz_[gdId[i]] = -gdata->byz_[gdId[i]];
+      std::string tmpch = gdata->allele_1_[gdId[i]];
+      gdata->allele_1_[gdId[i]] = gdata->allele_2_[gdId[i]];
+      gdata->allele_2_[gdId[i]] = tmpch;
+      if (gdata->freq_[gdId[i]] > 0) gdata->freq_[gdId[i]] = 1 - gdata->freq_[gdId[i]];
     }
   }
   printf("%ld SNPs are included after allele check.\n", gdata->include_.size());
@@ -1075,7 +1075,7 @@ void allele_check(BedData* bdata, EqtlData* etrait, EqtlData* esdata) {
 
 void update_gwas(GwasData* gdata) {
   bool hasBP = false;
-  if (gdata->snpBp.size() > 0) hasBP = true;
+  if (gdata->snp_bp_.size() > 0) hasBP = true;
   std::vector<int> snpBp;
   if (hasBP) snpBp.resize(gdata->include_.size());
   std::vector<std::string> snpName(gdata->include_.size());
@@ -1087,41 +1087,41 @@ void update_gwas(GwasData* gdata) {
   std::vector<double> pvalue(gdata->include_.size());
   std::vector<std::uint32_t> splSize(gdata->include_.size());
 
-  gdata->snpNum = gdata->include_.size();
+  gdata->snp_num_ = gdata->include_.size();
   for (int i = 0; i < gdata->include_.size(); i++) {
-    snpName[i] = gdata->snpName[gdata->include_[i]];
-    allele_1[i] = gdata->allele_1[gdata->include_[i]];
-    allele_2[i] = gdata->allele_2[gdata->include_[i]];
-    freq[i] = gdata->freq[gdata->include_[i]];
-    byz[i] = gdata->byz[gdata->include_[i]];
-    seyz[i] = gdata->seyz[gdata->include_[i]];
-    pvalue[i] = gdata->pvalue[gdata->include_[i]];
-    if (!gdata->splSize.empty()) splSize[i] = gdata->splSize[gdata->include_[i]];
-    if (hasBP) snpBp[i] = gdata->snpBp[gdata->include_[i]];
+    snpName[i] = gdata->snp_name_[gdata->include_[i]];
+    allele_1[i] = gdata->allele_1_[gdata->include_[i]];
+    allele_2[i] = gdata->allele_2_[gdata->include_[i]];
+    freq[i] = gdata->freq_[gdata->include_[i]];
+    byz[i] = gdata->byz_[gdata->include_[i]];
+    seyz[i] = gdata->seyz_[gdata->include_[i]];
+    pvalue[i] = gdata->pvalue_[gdata->include_[i]];
+    if (!gdata->spl_size_.empty()) splSize[i] = gdata->spl_size_[gdata->include_[i]];
+    if (hasBP) snpBp[i] = gdata->snp_bp_[gdata->include_[i]];
   }
 
-  gdata->allele_1.clear();
-  gdata->allele_2.clear();
-  gdata->freq.clear();
-  gdata->byz.clear();
-  gdata->seyz.clear();
-  gdata->pvalue.clear();
-  gdata->splSize.clear();
+  gdata->allele_1_.clear();
+  gdata->allele_2_.clear();
+  gdata->freq_.clear();
+  gdata->byz_.clear();
+  gdata->seyz_.clear();
+  gdata->pvalue_.clear();
+  gdata->spl_size_.clear();
 
-  gdata->snpName.swap(snpName);
-  gdata->allele_1.swap(allele_1);
-  gdata->allele_2.swap(allele_2);
-  gdata->freq.swap(freq);
-  gdata->byz.swap(byz);
-  gdata->seyz.swap(seyz);
-  gdata->pvalue.swap(pvalue);
-  gdata->splSize.swap(splSize);
+  gdata->snp_name_.swap(snpName);
+  gdata->allele_1_.swap(allele_1);
+  gdata->allele_2_.swap(allele_2);
+  gdata->freq_.swap(freq);
+  gdata->byz_.swap(byz);
+  gdata->seyz_.swap(seyz);
+  gdata->pvalue_.swap(pvalue);
+  gdata->spl_size_.swap(splSize);
 
-  if (hasBP) gdata->snpBp = snpBp;
+  if (hasBP) gdata->snp_bp_ = snpBp;
   gdata->snp_name_map_.clear();
-  for (int i = 0; i < gdata->snpNum; i++) {
+  for (int i = 0; i < gdata->snp_num_; i++) {
     gdata->include_[i] = i;
-    gdata->snp_name_map_.emplace(gdata->snpName[i], i);
+    gdata->snp_name_map_.emplace(gdata->snp_name_[i], i);
   }
 }
 
@@ -1155,7 +1155,7 @@ double freq_check(BedData* bdata, GwasData* gdata, EqtlData* esdata, double& fre
   fputs(tmpstr.c_str(), tmpfile);
   for (int i = 0; i < bdata->include_.size(); i++) {
     double bfreq = bdata->mu_[bdata->include_[i]] / 2;
-    double gfreq = gdata->freq[gdata->include_[i]];
+    double gfreq = gdata->freq_[gdata->include_[i]];
     double efreq = esdata->esi_freq_[esdata->esi_include_[i]];
     if (gfreq < 0 && efreq > 0) {
       if (fabs(bfreq - efreq) > freqthresh) {
@@ -1238,7 +1238,7 @@ double freq_check(GwasData* gdata, EqtlData* esdata, double& freqthresh, double&
   std::string tmpstr = "SNP\tAllele\tGWAS\teQTL\n";
   fputs(tmpstr.c_str(), tmpfile);
   for (int i = 0; i < esdata->esi_include_.size(); i++) {
-    double gfreq = gdata->freq[gdata->include_[i]];
+    double gfreq = gdata->freq_[gdata->include_[i]];
     double efreq = esdata->esi_freq_[esdata->esi_include_[i]];
     if (gfreq > 0 && efreq > 0) {
       if (fabs(gfreq - efreq) > freqthresh) {

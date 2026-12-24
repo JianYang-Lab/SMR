@@ -54,14 +54,14 @@ void read_gwas_data(GwasData* gdata, char* gwasFileName, bool enableGwasComments
     exit(EXIT_FAILURE);
   }
   const std::size_t est_lines = estimate_lines_from_file(gwas_fp, 56);
-  gdata->snpName.reserve(est_lines);
-  gdata->allele_1.reserve(est_lines);
-  gdata->allele_2.reserve(est_lines);
-  gdata->freq.reserve(est_lines);
-  gdata->byz.reserve(est_lines);
-  gdata->seyz.reserve(est_lines);
-  gdata->pvalue.reserve(est_lines);
-  gdata->splSize.reserve(est_lines);
+  gdata->snp_name_.reserve(est_lines);
+  gdata->allele_1_.reserve(est_lines);
+  gdata->allele_2_.reserve(est_lines);
+  gdata->freq_.reserve(est_lines);
+  gdata->byz_.reserve(est_lines);
+  gdata->seyz_.reserve(est_lines);
+  gdata->pvalue_.reserve(est_lines);
+  gdata->spl_size_.reserve(est_lines);
   gdata->include_.reserve(est_lines);
   gdata->snp_name_map_.reserve(est_lines);
 
@@ -95,53 +95,53 @@ void read_gwas_data(GwasData* gdata, char* gwasFileName, bool enableGwasComments
       snp_id = std::move(renamed);
     }
     gdata->snp_name_map_.emplace(snp_id, lineNumNoComments);
-    gdata->snpName.push_back(std::move(snp_id));
+    gdata->snp_name_.push_back(std::move(snp_id));
     if (is_na_view(cols[1])) {
       std::fclose(gwas_fp);
       printf("ERROR: allele1 is 'NA' in row %d.\n", lineNumWithComments + 2);
       exit(EXIT_FAILURE);
     }
-    gdata->allele_1.push_back(to_upper_string(cols[1]));
+    gdata->allele_1_.push_back(to_upper_string(cols[1]));
 
     if (is_na_view(cols[2])) {
       std::fclose(gwas_fp);
       printf("ERROR: allele2 is 'NA' in row %d.\n", lineNumWithComments + 2);
       exit(EXIT_FAILURE);
     }
-    gdata->allele_2.push_back(to_upper_string(cols[2]));
+    gdata->allele_2_.push_back(to_upper_string(cols[2]));
 
     if (is_na_view(cols[3])) {
       if (!warnnullfreq) {
         warnnullfreq = true;
         printf("WARNING: frequency is 'NA' in one or more rows.\n");
       }
-      gdata->freq.push_back(-9);
+      gdata->freq_.push_back(-9);
 
     } else {
-      gdata->freq.push_back(parse_double_view(cols[3]));
+      gdata->freq_.push_back(parse_double_view(cols[3]));
     }
 
     if (is_na_view(cols[4])) {
       printf("WARNING: effect size is 'NA' in row %d.\n", lineNumWithComments + 2);
-      gdata->byz.push_back(0);
+      gdata->byz_.push_back(0);
     } else {
-      gdata->byz.push_back(parse_double_view(cols[4]));
+      gdata->byz_.push_back(parse_double_view(cols[4]));
     }
     if (is_na_view(cols[5])) {
       printf("WARNING: standard error is 'NA' in row %d.\n", lineNumWithComments + 2);
-      gdata->seyz.push_back(-9);
+      gdata->seyz_.push_back(-9);
     } else {
-      gdata->seyz.push_back(parse_double_view(cols[5]));
+      gdata->seyz_.push_back(parse_double_view(cols[5]));
     }
 
-    gdata->pvalue.push_back(parse_double_view(cols[6]));
-    gdata->splSize.push_back(parse_int_view(cols[7]));
+    gdata->pvalue_.push_back(parse_double_view(cols[6]));
+    gdata->spl_size_.push_back(parse_int_view(cols[7]));
     gdata->include_.push_back(lineNumNoComments);
     lineNumNoComments++;
     lineNumWithComments++;
   }
-  gdata->snpNum = gdata->include_.size();
-  fmt::print("GWAS summary data of {} SNPs to be included from [{}].\n", gdata->snpNum, gwasFileName);
+  gdata->snp_num_ = gdata->include_.size();
+  fmt::print("GWAS summary data of {} SNPs to be included from [{}].\n", gdata->snp_num_, gwasFileName);
   std::fclose(gwas_fp);
 }
 }  // namespace smr

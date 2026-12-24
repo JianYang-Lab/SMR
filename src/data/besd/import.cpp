@@ -182,16 +182,16 @@ int read_probeinfolst(std::vector<probeinfolst>& prbiflst, char* syllabusName) {
       if (vs_buf[0] == "X" || vs_buf[0] == "x") tmpchr = 23;
       else if (vs_buf[0] == "Y" || vs_buf[0] == "y") tmpchr = 24;
       else tmpchr = atoi(vs_buf[0].c_str());
-      tmpinfo.probechr = tmpchr;
-      strcpy2(&tmpinfo.probeId, vs_buf[1]);
-      tmpinfo.gd = atoi(vs_buf[2].c_str());
-      tmpinfo.bp = atoi(vs_buf[3].c_str());
-      strcpy2(&tmpinfo.genename, vs_buf[4]);
-      tmpinfo.orien = vs_buf[5].c_str()[0];
-      strcpy2(&tmpinfo.esdpath, vs_buf[6]);
+      tmpinfo.probechr_ = tmpchr;
+      strcpy2(&tmpinfo.probe_id_, vs_buf[1]);
+      tmpinfo.gd_ = atoi(vs_buf[2].c_str());
+      tmpinfo.bp_ = atoi(vs_buf[3].c_str());
+      strcpy2(&tmpinfo.genename_, vs_buf[4]);
+      tmpinfo.orien_ = vs_buf[5].c_str()[0];
+      strcpy2(&tmpinfo.esdpath_, vs_buf[6]);
       if (col_num == 8) {
-        strcpy2(&tmpinfo.bfilepath, vs_buf[7]);
-      } else tmpinfo.bfilepath = nullptr;
+        strcpy2(&tmpinfo.bfilepath_, vs_buf[7]);
+      } else tmpinfo.bfilepath_ = nullptr;
       prbiflst.push_back(tmpinfo);
       fcount++;
     }
@@ -362,41 +362,41 @@ void read_smr_sa(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
           printf("ERROR: the chromosome is \'NA\' in row %d.\n", lineNum + 2);
           exit(EXIT_FAILURE);
         }
-        if (vs_buf[0] == "X" || vs_buf[0] == "x") tmpesd.snpchr = 23;
-        else if (vs_buf[0] == "Y" || vs_buf[0] == "y") tmpesd.snpchr = 24;
-        else tmpesd.snpchr = atoi(vs_buf[0].c_str());
-        strcpy2(&tmpesd.snprs, vs_buf[1]);
+        if (vs_buf[0] == "X" || vs_buf[0] == "x") tmpesd.snpchr_ = 23;
+        else if (vs_buf[0] == "Y" || vs_buf[0] == "y") tmpesd.snpchr_ = 24;
+        else tmpesd.snpchr_ = atoi(vs_buf[0].c_str());
+        strcpy2(&tmpesd.snprs_, vs_buf[1]);
         if (vs_buf[2] == "NA" || vs_buf[2] == "na") {
           printf("ERROR: the SNP position is \'NA\' in row %d.\n", lineNum + 2);
           exit(EXIT_FAILURE);
         }
-        tmpesd.bp = atoi(vs_buf[2].c_str());
+        tmpesd.bp_ = atoi(vs_buf[2].c_str());
         to_upper(vs_buf[3]);
-        strcpy2(&tmpesd.a1, vs_buf[3]);
+        strcpy2(&tmpesd.a1_, vs_buf[3]);
         to_upper(vs_buf[4]);
-        strcpy2(&tmpesd.a2, vs_buf[4]);
+        strcpy2(&tmpesd.a2_, vs_buf[4]);
         if (vs_buf[5].compare("NA") && vs_buf[5].compare("na")) {
           float fq = atof(vs_buf[5].c_str());
           if (fq <= 0 || fq >= 1) {
             printf("ERROR: freq should be between 0 and 1 in row %d.\n", lineNum + 2);
             exit(EXIT_FAILURE);
           }
-          tmpesd.freq = fq;
+          tmpesd.freq_ = fq;
         } else {
-          tmpesd.freq = -9;
+          tmpesd.freq_ = -9;
         }
         to_upper(vs_buf[6]);
         to_upper(vs_buf[7]);
         to_upper(vs_buf[8]);
         if (vs_buf[6] != "NA" && vs_buf[7] != "NA") {
-          tmpesd.beta = atof(vs_buf[6].c_str());
-          tmpesd.se = atof(vs_buf[7].c_str());
+          tmpesd.beta_ = atof(vs_buf[6].c_str());
+          tmpesd.se_ = atof(vs_buf[7].c_str());
           snpinfo.push_back(tmpesd);
         } else {
           printf("WARNING: this row is omitted because beta or SE is missing (\"NA\").\n");
           printf("%s\n", buf);
-          tmpesd.beta = -9;
-          tmpesd.se = -9;
+          tmpesd.beta_ = -9;
+          tmpesd.se_ = -9;
         }
         lineNum++;
         currssize = currs_map.size();
@@ -599,27 +599,27 @@ void read_plink_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
         printf("ERROR: the SNP name is \'NA\' in row %d.\n", lineNum + 2);
         exit(EXIT_FAILURE);
       }
-      if (vs_buf[0] == "X" || vs_buf[0] == "x") tmpesd.snpchr = 23;
-      else if (vs_buf[0] == "Y" || vs_buf[0] == "y") tmpesd.snpchr = 24;
-      else tmpesd.snpchr = atoi(vs_buf[0].c_str());
-      strcpy2(&tmpesd.snprs, vs_buf[1]);
+      if (vs_buf[0] == "X" || vs_buf[0] == "x") tmpesd.snpchr_ = 23;
+      else if (vs_buf[0] == "Y" || vs_buf[0] == "y") tmpesd.snpchr_ = 24;
+      else tmpesd.snpchr_ = atoi(vs_buf[0].c_str());
+      strcpy2(&tmpesd.snprs_, vs_buf[1]);
       if (vs_buf[2] == "NA" || vs_buf[2] == "na") {
         printf("ERROR: the SNP position is \'NA\' in row %d.\n", lineNum + 2);
         exit(EXIT_FAILURE);
       }
-      tmpesd.bp = atoi(vs_buf[2].c_str());
+      tmpesd.bp_ = atoi(vs_buf[2].c_str());
       to_upper(vs_buf[4]);
       to_upper(vs_buf[5]);
       to_upper(vs_buf[8]);
       if (vs_buf[4] != "NA" && vs_buf[5] != "NA") {
-        tmpesd.beta = atof(vs_buf[4].c_str());
-        tmpesd.se = atof(vs_buf[5].c_str());
+        tmpesd.beta_ = atof(vs_buf[4].c_str());
+        tmpesd.se_ = atof(vs_buf[5].c_str());
         snpinfo.push_back(tmpesd);
       } else {
         printf("WARNING: this row is omitted because beta or SE is missing (\"NA\").\n");
         printf("%s\n", buf);
-        tmpesd.beta = -9;
-        tmpesd.se = -9;
+        tmpesd.beta_ = -9;
+        tmpesd.se_ = -9;
       }
       lineNum++;
     }
@@ -960,19 +960,19 @@ void read_gemma_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
         printf("ERROR: the SNP name is \'NA\' in row %d.\n", lineNum + 2);
         exit(EXIT_FAILURE);
       }
-      if (vs_buf[0] == "X" || vs_buf[0] == "x") tmpesd.snpchr = 23;
-      else if (vs_buf[0] == "Y" || vs_buf[0] == "y") tmpesd.snpchr = 24;
-      else tmpesd.snpchr = atoi(vs_buf[0].c_str());
-      strcpy2(&tmpesd.snprs, vs_buf[1]);
+      if (vs_buf[0] == "X" || vs_buf[0] == "x") tmpesd.snpchr_ = 23;
+      else if (vs_buf[0] == "Y" || vs_buf[0] == "y") tmpesd.snpchr_ = 24;
+      else tmpesd.snpchr_ = atoi(vs_buf[0].c_str());
+      strcpy2(&tmpesd.snprs_, vs_buf[1]);
       if (vs_buf[2] == "NA" || vs_buf[2] == "na") {
         printf("ERROR: the SNP position is \'NA\' in row %d.\n", lineNum + 2);
         exit(EXIT_FAILURE);
       }
-      tmpesd.bp = atoi(vs_buf[2].c_str());
+      tmpesd.bp_ = atoi(vs_buf[2].c_str());
       to_upper(vs_buf[4]);
-      strcpy2(&tmpesd.a1, vs_buf[4]);
+      strcpy2(&tmpesd.a1_, vs_buf[4]);
       to_upper(vs_buf[5]);
-      strcpy2(&tmpesd.a2, vs_buf[5]);
+      strcpy2(&tmpesd.a2_, vs_buf[5]);
       if (vs_buf[6].compare("NA") && vs_buf[6].compare("na")) {
         float fq = atof(vs_buf[6].c_str());
         if (fq <= 1e-8 || fq >= 1) {
@@ -980,22 +980,22 @@ void read_gemma_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
           exit(EXIT_FAILURE);
         }
 
-        tmpesd.freq = fq;
+        tmpesd.freq_ = fq;
       } else {
-        tmpesd.freq = -9;
+        tmpesd.freq_ = -9;
       }
       to_upper(vs_buf[7]);
       to_upper(vs_buf[8]);
       to_upper(vs_buf[10]);
       if (vs_buf[7] != "NA" && vs_buf[8] != "NA") {
-        tmpesd.beta = atof(vs_buf[7].c_str());
-        tmpesd.se = atof(vs_buf[8].c_str());
+        tmpesd.beta_ = atof(vs_buf[7].c_str());
+        tmpesd.se_ = atof(vs_buf[8].c_str());
         snpinfo.push_back(tmpesd);
       } else {
         printf("WARNING: this row is omitted because beta or SE is missing (\"NA\").\n");
         printf("%s\n", buf);
-        tmpesd.beta = -9;
-        tmpesd.se = -9;
+        tmpesd.beta_ = -9;
+        tmpesd.se_ = -9;
       }
       lineNum++;
     }
@@ -1061,17 +1061,17 @@ void read_bolt_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
       if (vs_buf[1] == "X" || vs_buf[1] == "x") tmpchr = 23;
       else if (vs_buf[1] == "Y" || vs_buf[1] == "y") tmpchr = 24;
       else tmpchr = atoi(vs_buf[1].c_str());
-      tmpesd.snpchr = tmpchr;
-      strcpy2(&tmpesd.snprs, vs_buf[0]);
+      tmpesd.snpchr_ = tmpchr;
+      strcpy2(&tmpesd.snprs_, vs_buf[0]);
       if (vs_buf[2] == "NA" || vs_buf[2] == "na") {
         printf("ERROR: the SNP position is \'NA\' in row %d.\n", lineNum + 2);
         exit(EXIT_FAILURE);
       }
-      tmpesd.bp = atoi(vs_buf[2].c_str());
+      tmpesd.bp_ = atoi(vs_buf[2].c_str());
       to_upper(vs_buf[4]);
-      strcpy2(&tmpesd.a1, vs_buf[4]);
+      strcpy2(&tmpesd.a1_, vs_buf[4]);
       to_upper(vs_buf[5]);
-      strcpy2(&tmpesd.a2, vs_buf[5]);
+      strcpy2(&tmpesd.a2_, vs_buf[5]);
       if (vs_buf[6].compare("NA") && vs_buf[6].compare("na")) {
         float fq = atof(vs_buf[6].c_str());
         if (fq <= 1e-8 || fq >= 1) {
@@ -1079,22 +1079,22 @@ void read_bolt_qassoc(std::vector<snpinfolst>& snpinfo, std::string esdpath) {
           exit(EXIT_FAILURE);
         }
 
-        tmpesd.freq = fq;
+        tmpesd.freq_ = fq;
       } else {
-        tmpesd.freq = -9;
+        tmpesd.freq_ = -9;
       }
       to_upper(vs_buf[8]);
       to_upper(vs_buf[9]);
       to_upper(vs_buf[11]);
       if (vs_buf[8] != "NA" && vs_buf[9] != "NA") {
-        tmpesd.beta = atof(vs_buf[8].c_str());
-        tmpesd.se = atof(vs_buf[9].c_str());
+        tmpesd.beta_ = atof(vs_buf[8].c_str());
+        tmpesd.se_ = atof(vs_buf[9].c_str());
         snpinfo.push_back(tmpesd);
       } else {
         printf("WARNING: this row is omitted because beta or SE is missing (\"NA\").\n");
         printf("%s\n", buf);
-        tmpesd.beta = -9;
-        tmpesd.se = -9;
+        tmpesd.beta_ = -9;
+        tmpesd.se_ = -9;
       }
       lineNum++;
     }
@@ -1161,7 +1161,7 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
   for (int j = 0; j < prb_num; j++) {
     progress(j, disp, prb_num);
 
-    std::string esdfilename = (locinfolst + j)->esdpath;
+    std::string esdfilename = (locinfolst + j)->esdpath_;
     gzFile gzfile = nullptr;
     std::ifstream flptr;
     bool gzflag = has_suffix(esdfilename, "gz");
@@ -1172,9 +1172,9 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
         exit(EXIT_FAILURE);
       }
     } else {
-      flptr.open((locinfolst + j)->esdpath);
+      flptr.open((locinfolst + j)->esdpath_);
       if (!flptr)
-        throw std::runtime_error("Error: can not open the file [" + std::string((locinfolst + j)->esdpath) +
+        throw std::runtime_error("Error: can not open the file [" + std::string((locinfolst + j)->esdpath_) +
                                  "] to read.");
     }
 
@@ -1236,17 +1236,17 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
             if (vs_buf[0] == "X" || vs_buf[0] == "x") tmpchr = 23;
             else if (vs_buf[0] == "Y" || vs_buf[0] == "y") tmpchr = 24;
             else tmpchr = atoi(vs_buf[0].c_str());
-            snptmp.snpchr = tmpchr;
-            strcpy2(&snptmp.snprs, vs_buf[1]);
-            snptmp.bp = atoi(vs_buf[2].c_str());
-            strcpy2(&snptmp.a1, vs_buf[3]);
-            strcpy2(&snptmp.a2, vs_buf[4]);
+            snptmp.snpchr_ = tmpchr;
+            strcpy2(&snptmp.snprs_, vs_buf[1]);
+            snptmp.bp_ = atoi(vs_buf[2].c_str());
+            strcpy2(&snptmp.a1_, vs_buf[3]);
+            strcpy2(&snptmp.a2_, vs_buf[4]);
             if (vs_buf[5] == "NA" || vs_buf[5] == "na") {
-              snptmp.freq = -9;
+              snptmp.freq_ = -9;
             } else {
-              snptmp.freq = atof(vs_buf[5].c_str());
+              snptmp.freq_ = atof(vs_buf[5].c_str());
             }
-            snptmp.gd = 0;
+            snptmp.gd_ = 0;
             snpinfo.push_back(snptmp);
           }
           lineNum++;
@@ -1254,7 +1254,7 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
       }
     } else if (fformat == 1) {
       BedData binfo;
-      std::string bimfname = std::string((locinfolst + j)->bfilepath) + ".bim";
+      std::string bimfname = std::string((locinfolst + j)->bfilepath_) + ".bim";
       read_bim_file(&binfo, bimfname);
 
       while (!flptr.eof() && !gzeof(gzfile)) {
@@ -1281,13 +1281,13 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
 
           if (tmpStr[0] != '\0') rs_map.insert(std::pair<std::string, int>(tmpStr.c_str(), tmpchr));
           if (size < rs_map.size()) {
-            snptmp.snpchr = tmpchr;
-            strcpy2(&snptmp.snprs, tmpStr);
+            snptmp.snpchr_ = tmpchr;
+            strcpy2(&snptmp.snprs_, tmpStr);
             std::unordered_map<std::string, int>::iterator iter;
             iter = binfo.snp_name_map_.find(tmpStr);
             if (iter != binfo.snp_name_map_.end()) {
-              strcpy2(&snptmp.a1, binfo.allele1_[iter->second]);
-              strcpy2(&snptmp.a2, binfo.allele2_[iter->second]);
+              strcpy2(&snptmp.a1_, binfo.allele1_[iter->second]);
+              strcpy2(&snptmp.a2_, binfo.allele2_[iter->second]);
             } else {
               printf("ERROR: can not find SNP %s in the bim file %s.\n", tmpStr.c_str(), bimfname.c_str());
               exit(EXIT_FAILURE);
@@ -1298,9 +1298,9 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
               exit(EXIT_FAILURE);
             }
 
-            snptmp.bp = atoi(tmpStr.c_str());
-            snptmp.gd = 0;
-            snptmp.freq = -9;
+            snptmp.bp_ = atoi(tmpStr.c_str());
+            snptmp.gd_ = 0;
+            snptmp.freq_ = -9;
             size = rs_map.size();
             snpinfo.push_back(snptmp);
           }
@@ -1330,28 +1330,28 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
           }
           if (tmpStr[0] != '\0') rs_map.insert(std::pair<std::string, int>(tmpStr.c_str(), tmpchr));
           if (size < rs_map.size()) {
-            snptmp.snpchr = tmpchr;
-            strcpy2(&snptmp.snprs, tmpStr);
+            snptmp.snpchr_ = tmpchr;
+            strcpy2(&snptmp.snprs_, tmpStr);
             iss >> tmpStr;  // BP
             if (tmpStr == "NA" || tmpStr == "na") {
               printf("ERROR: SNP position can't be \"NA\" in  file \"%s\"!\n", esdfilename.c_str());
               exit(EXIT_FAILURE);
             }
-            snptmp.bp = atoi(tmpStr.c_str());
+            snptmp.bp_ = atoi(tmpStr.c_str());
             iss >> tmpStr;  // n_miss
             iss >> tmpStr;  // A1 minor allele
             to_upper(tmpStr);
-            strcpy2(&snptmp.a1, tmpStr);
+            strcpy2(&snptmp.a1_, tmpStr);
             iss >> tmpStr;  // A0 major allele
             to_upper(tmpStr);
-            strcpy2(&snptmp.a2, tmpStr);
+            strcpy2(&snptmp.a2_, tmpStr);
             iss >> tmpStr;  // freq
             if (tmpStr == "NA" || tmpStr == "na") {
-              snptmp.freq = -9;
+              snptmp.freq_ = -9;
             } else {
-              snptmp.freq = atof(tmpStr.c_str());
+              snptmp.freq_ = atof(tmpStr.c_str());
             }
-            snptmp.gd = 0;
+            snptmp.gd_ = 0;
             size = rs_map.size();
             snpinfo.push_back(snptmp);
           }
@@ -1373,7 +1373,7 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
           }
           if (tmpStr[0] != '\0') rs_map.insert(std::pair<std::string, int>(tmpStr.c_str(), tmpchr));
           if (size < rs_map.size()) {
-            strcpy2(&snptmp.snprs, tmpStr);
+            strcpy2(&snptmp.snprs_, tmpStr);
             iss >> tmpStr;  // chr
             if (tmpStr == "NA" || tmpStr == "na") {
               printf("ERROR: chromosome can't be \"NA\" in  file \"%s\"!\n", esdfilename.c_str());
@@ -1382,27 +1382,27 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
             if (tmpStr == "X" || tmpStr == "x") tmpchr = 23;
             else if (tmpStr == "Y" || tmpStr == "y") tmpchr = 24;
             else tmpchr = atoi(tmpStr.c_str());
-            snptmp.snpchr = tmpchr;
+            snptmp.snpchr_ = tmpchr;
             iss >> tmpStr;  // BP
             if (tmpStr == "NA" || tmpStr == "na") {
               printf("ERROR: SNP position is \"NA\" in  file \"%s\"!\n", esdfilename.c_str());
               exit(EXIT_FAILURE);
             }
-            snptmp.bp = atoi(tmpStr.c_str());
+            snptmp.bp_ = atoi(tmpStr.c_str());
             iss >> tmpStr;  // genpos
             iss >> tmpStr;  // A0 minor allele
             to_upper(tmpStr);
-            strcpy2(&snptmp.a1, tmpStr);
+            strcpy2(&snptmp.a1_, tmpStr);
             iss >> tmpStr;  // A1 major allele
             to_upper(tmpStr);
-            strcpy2(&snptmp.a2, tmpStr);
+            strcpy2(&snptmp.a2_, tmpStr);
             iss >> tmpStr;  // freq
             if (tmpStr == "NA" || tmpStr == "na") {
-              snptmp.freq = -9;
+              snptmp.freq_ = -9;
             } else {
-              snptmp.freq = atof(tmpStr.c_str());
+              snptmp.freq_ = atof(tmpStr.c_str());
             }
-            snptmp.gd = 0;
+            snptmp.gd_ = 0;
             size = rs_map.size();
             snpinfo.push_back(snptmp);
           }
@@ -1411,7 +1411,7 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
     } else if (fformat == 4) {
       // NOTE: only for personal use with BSGS data.
       BedData binfo;
-      std::string bimfname = std::string((locinfolst + j)->bfilepath);
+      std::string bimfname = std::string((locinfolst + j)->bfilepath_);
       read_mapfile(&binfo, bimfname);
       while (!flptr.eof() && !gzeof(gzfile)) {
         if (!read_summary_line(gzfile, flptr, gzflag, buf)) break;
@@ -1454,20 +1454,20 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
 
           if (tmpStr[0] != '\0') rs_map.insert(std::pair<std::string, int>(tmpStr.c_str(), tmpchr));
           if (size < rs_map.size()) {
-            snptmp.snpchr = tmpchr;
-            strcpy2(&snptmp.snprs, tmpStr);
-            strcpy2(&snptmp.a1, a1);
-            strcpy2(&snptmp.a2, a2);
+            snptmp.snpchr_ = tmpchr;
+            strcpy2(&snptmp.snprs_, tmpStr);
+            strcpy2(&snptmp.a1_, a1);
+            strcpy2(&snptmp.a2_, a2);
             std::unordered_map<std::string, int>::iterator iter;
             iter = binfo.snp_name_map_.find(tmpStr);
             if (iter != binfo.snp_name_map_.end()) {
-              snptmp.bp = binfo.bp_[iter->second];
+              snptmp.bp_ = binfo.bp_[iter->second];
             } else {
               printf("ERROR: can not find SNP %s in the bim file %s.\n", tmpStr.c_str(), bimfname.c_str());
               exit(EXIT_FAILURE);
             }
-            snptmp.gd = 0;
-            snptmp.freq = frq;
+            snptmp.gd_ = 0;
+            snptmp.freq_ = frq;
             size = rs_map.size();
             snpinfo.push_back(snptmp);
           }
@@ -1514,7 +1514,7 @@ void save_txts_dbesd(char* outFileName, long esiNum, long epiNum, std::vector<in
   for (int j = 0; j < epiNum; j++) {
     progress(j, disp, static_cast<int>(epiNum));
     int esdnumcurprb = epi2esd[j + 1] - epi2esd[j];
-    printf("Reading the probe %s from %d text file(s).\n", prbiflst[epi2esd[j]].probeId, esdnumcurprb);
+    printf("Reading the probe %s from %d text file(s).\n", prbiflst[epi2esd[j]].probe_id_, esdnumcurprb);
     for (int k = 0; k < bsize; k++) buffer[k] = -9;  // init
     for (int k = epi2esd[j]; k < epi2esd[j + 1]; k++) {
       std::vector<std::string> _rs;
@@ -1525,24 +1525,24 @@ void save_txts_dbesd(char* outFileName, long esiNum, long epiNum, std::vector<in
       std::vector<std::string> _a2;
       std::vector<int> bp_;
       std::vector<float> _freq;
-      std::string zname = prbiflst[k].esdpath;
+      std::string zname = prbiflst[k].esdpath_;
       bool gzflag = has_suffix(zname, "gz");
       switch (fformat) {
         case 0:
-          read_smr_sa(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_smr_sa(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath_);
           break;
         case 1:
-          if (gzflag) read_plink_qassoc_gz(_rs, chr_, bp_, _beta, _se, prbiflst[k].esdpath);
-          else read_plink_qassoc(_rs, chr_, bp_, _beta, _se, prbiflst[k].esdpath);
+          if (gzflag) read_plink_qassoc_gz(_rs, chr_, bp_, _beta, _se, prbiflst[k].esdpath_);
+          else read_plink_qassoc(_rs, chr_, bp_, _beta, _se, prbiflst[k].esdpath_);
           break;
         case 2:
-          read_gemma_qassoc(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_gemma_qassoc(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath_);
           break;
         case 3:
-          read_bolt_qassoc(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_bolt_qassoc(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath_);
           break;
         case 4:
-          read_merlin_qassoc_gz(_rs, chr_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_merlin_qassoc_gz(_rs, chr_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath_);
           break;
       }
       // when users using --geno-uni, even the SNPs in each files are the same, but can't guarantee in the same order.
@@ -1626,7 +1626,7 @@ void save_full_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
   for (int j = 0; j < epiNum; j++) {
     progress(j, disp, static_cast<int>(epiNum));
     int esdnumcurprb = epi2esd[j + 1] - epi2esd[j];
-    printf("\nReading %d text file(s) of probe %s.\n", esdnumcurprb, prbiflst[epi2esd[j]].probeId);
+    printf("\nReading %d text file(s) of probe %s.\n", esdnumcurprb, prbiflst[epi2esd[j]].probe_id_);
 
     std::map<std::string, int> rsa_map;
     long rsNum = 0;
@@ -1642,24 +1642,24 @@ void save_full_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
       std::vector<std::string> _a2;
       std::vector<int> bp_;
       std::vector<float> _freq;
-      std::string zname = prbiflst[k].esdpath;
+      std::string zname = prbiflst[k].esdpath_;
       bool gzflag = has_suffix(zname, "gz");
       switch (fformat) {
         case 0:
-          read_smr_sa(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_smr_sa(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath_);
           break;
         case 1:
-          if (gzflag) read_plink_qassoc_gz(_rs, chr_, bp_, _beta, _se, prbiflst[k].esdpath);
-          else read_plink_qassoc(_rs, chr_, bp_, _beta, _se, prbiflst[k].esdpath);
+          if (gzflag) read_plink_qassoc_gz(_rs, chr_, bp_, _beta, _se, prbiflst[k].esdpath_);
+          else read_plink_qassoc(_rs, chr_, bp_, _beta, _se, prbiflst[k].esdpath_);
           break;
         case 2:
-          read_gemma_qassoc(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_gemma_qassoc(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath_);
           break;
         case 3:
-          read_bolt_qassoc(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_bolt_qassoc(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath_);
           break;
         case 4:
-          read_merlin_qassoc_gz(_rs, chr_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_merlin_qassoc_gz(_rs, chr_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath_);
           break;
       }
 
@@ -1699,7 +1699,7 @@ void save_full_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
             rsNum = rsa_map.size();
           } else {
             printf("WARNING: duplicated SNP ID %s for the probe %s. The duplicated entry is omitted.\n", _rs[l].c_str(),
-                   prbiflst[k].probeId);
+                   prbiflst[k].probe_id_);
           }
         } else {
           printf("WARNING: SNP %s  with \"NA\" value is found and skipped.\n", _rs[l].c_str());
@@ -1745,26 +1745,26 @@ void slct_sparse_per_prb(std::vector<int>& slct_idx, probeinfolst* prbifo, std::
   std::map<std::string, int> other_idx;
 
   // extract info
-  std::string probid = prbifo->probeId;
-  long probbp = prbifo->bp;
-  long probchr = prbifo->probechr;  // long type is too lager for chromosome
+  std::string probid = prbifo->probe_id_;
+  long probbp = prbifo->bp_;
+  long probchr = prbifo->probechr_;  // long type is too lager for chromosome
   long cisuperBounder = probbp + cis_itvl;
   long cislowerBounder = ((probbp - cis_itvl > 0) ? (probbp - cis_itvl) : 0);
 
   for (int l = 0; l < snpinfo.size(); l++) {
-    if (fabs(snpinfo[l].se + 9) > 1e-6) {
-      double zsxz = snpinfo[l].beta / snpinfo[l].se;
+    if (fabs(snpinfo[l].se_ + 9) > 1e-6) {
+      double zsxz = snpinfo[l].beta_ / snpinfo[l].se_;
       double pxz = pchisq(zsxz * zsxz, 1);
 
-      if (snpinfo[l].snpchr == probchr && snpinfo[l].bp <= cisuperBounder && snpinfo[l].bp >= cislowerBounder) {
+      if (snpinfo[l].snpchr_ == probchr && snpinfo[l].bp_ <= cisuperBounder && snpinfo[l].bp_ >= cislowerBounder) {
         if (techHit) {
-          double z = (snpinfo[l].beta / snpinfo[l].se);
+          double z = (snpinfo[l].beta_ / snpinfo[l].se_);
           double p = pchisq(z * z, 1);
-          std::string tmp = atos(snpinfo[l].snprs) + "\t" + atos(snpinfo[l].snpchr) + "\t" + atos(snpinfo[l].bp) +
-                            "\t" + atos(snpinfo[l].a1) + "\t" + atos(snpinfo[l].a2) + "\t" + atos(snpinfo[l].freq) +
-                            "\t" + atos(prbifo->probeId) + "\t" + atos(prbifo->probechr) + "\t" + atos(prbifo->bp) +
-                            "\t" + atos(prbifo->genename) + "\t" + atos(prbifo->orien) + "\t" + atos(snpinfo[l].beta) +
-                            "\t" + atos(snpinfo[l].se) + "\t" + dtos(p) + "\n";
+          std::string tmp = atos(snpinfo[l].snprs_) + "\t" + atos(snpinfo[l].snpchr_) + "\t" + atos(snpinfo[l].bp_) +
+                            "\t" + atos(snpinfo[l].a1_) + "\t" + atos(snpinfo[l].a2_) + "\t" + atos(snpinfo[l].freq_) +
+                            "\t" + atos(prbifo->probe_id_) + "\t" + atos(prbifo->probechr_) + "\t" + atos(prbifo->bp_) +
+                            "\t" + atos(prbifo->genename_) + "\t" + atos(prbifo->orien_) + "\t" + atos(snpinfo[l].beta_) +
+                            "\t" + atos(snpinfo[l].se_) + "\t" + dtos(p) + "\n";
           if (techeQTLfile) {
             fputs(tmp.c_str(), techeQTLfile);
             fflush(techeQTLfile);
@@ -1773,7 +1773,7 @@ void slct_sparse_per_prb(std::vector<int>& slct_idx, probeinfolst* prbifo, std::
           printf("%s\n", tmp.c_str());
 
         } else {
-          std::string chckstr = std::string(snpinfo[l].snprs);
+          std::string chckstr = std::string(snpinfo[l].snprs_);
           rsa_map.insert(std::pair<std::string, int>(chckstr, rsNum));
           if (rsNum < rsa_map.size()) {
             slct_idx.push_back(l);
@@ -1784,8 +1784,8 @@ void slct_sparse_per_prb(std::vector<int>& slct_idx, probeinfolst* prbifo, std::
 
       } else if (!extract_cis_only && pxz <= transThres) {
         std::uint64_t transNum = 0;
-        int curChr = snpinfo[l].snpchr;
-        std::string chckstr = std::string(snpinfo[l].snprs);
+        int curChr = snpinfo[l].snpchr_;
+        std::string chckstr = std::string(snpinfo[l].snprs_);
         rsa_map.insert(std::pair<std::string, int>(chckstr, rsNum));
         if (rsNum < rsa_map.size()) {
           slct_idx.push_back(l);
@@ -1793,29 +1793,29 @@ void slct_sparse_per_prb(std::vector<int>& slct_idx, probeinfolst* prbifo, std::
           transNum++;
         }
 
-        long transbp = snpinfo[l].bp;
+        long transbp = snpinfo[l].bp_;
         long translowerBounder = ((transbp - trans_itvl > 0) ? (transbp - trans_itvl) : 0);
         long transuperBounder = transbp + trans_itvl;
         bool extended = false;
         bool merged = false;
 
         int startptr = l - 1;
-        while (startptr >= 0 && curChr == snpinfo[startptr].snpchr && transbp - snpinfo[startptr].bp <= trans_itvl) {
-          if (fabs(snpinfo[startptr].se + 9) > 1e-6) {
-            translowerBounder = snpinfo[startptr].bp;
+        while (startptr >= 0 && curChr == snpinfo[startptr].snpchr_ && transbp - snpinfo[startptr].bp_ <= trans_itvl) {
+          if (fabs(snpinfo[startptr].se_ + 9) > 1e-6) {
+            translowerBounder = snpinfo[startptr].bp_;
             if (upperBp.size() > 0 && translowerBounder <= upperBp[upperBp.size() - 1] &&
-                tran_chr[upperBp.size() - 1] == snpinfo[startptr].snpchr)  // trans region merges
+                tran_chr[upperBp.size() - 1] == snpinfo[startptr].snpchr_)  // trans region merges
             {
               merged = true;
               transNum = transNum + nsnp[nsnp.size() - 1];
               break;
             }
-            if (snpinfo[startptr].snpchr == probchr && translowerBounder <= cisuperBounder &&
+            if (snpinfo[startptr].snpchr_ == probchr && translowerBounder <= cisuperBounder &&
                 translowerBounder >= cislowerBounder)  // trans touches cis region
             {
               break;
             }
-            std::string chckstr = std::string(snpinfo[startptr].snprs);
+            std::string chckstr = std::string(snpinfo[startptr].snprs_);
             iter = other_idx.find(chckstr);
             if (iter != other_idx.end())  // trans merges other eqtl
             {
@@ -1834,28 +1834,28 @@ void slct_sparse_per_prb(std::vector<int>& slct_idx, probeinfolst* prbifo, std::
           startptr--;
         }
         startptr = l + 1;
-        while (startptr < snpinfo.size() && curChr == snpinfo[startptr].snpchr &&
-               snpinfo[startptr].bp - transbp <= trans_itvl) {
-          if (fabs(snpinfo[startptr].se + 9) > 1e-6) {
-            transuperBounder = snpinfo[startptr].bp;
-            if (snpinfo[startptr].snpchr == probchr && transuperBounder >= cislowerBounder &&
+        while (startptr < snpinfo.size() && curChr == snpinfo[startptr].snpchr_ &&
+               snpinfo[startptr].bp_ - transbp <= trans_itvl) {
+          if (fabs(snpinfo[startptr].se_ + 9) > 1e-6) {
+            transuperBounder = snpinfo[startptr].bp_;
+            if (snpinfo[startptr].snpchr_ == probchr && transuperBounder >= cislowerBounder &&
                 transuperBounder <= cisuperBounder)  // trans touches cis region
             {
               break;
 
             } else {
-              std::string chckstr = std::string(snpinfo[startptr].snprs);
+              std::string chckstr = std::string(snpinfo[startptr].snprs_);
               rsa_map.insert(std::pair<std::string, int>(chckstr, rsNum));
               if (rsNum < rsa_map.size()) {
                 slct_idx.push_back(startptr);
                 rsNum = rsa_map.size();
                 transNum++;
-                double zsxz_tmp = snpinfo[startptr].beta / snpinfo[startptr].se;
+                double zsxz_tmp = snpinfo[startptr].beta_ / snpinfo[startptr].se_;
                 double pxz_tmp = pchisq(zsxz_tmp * zsxz_tmp, 1);
                 if (pxz_tmp < transThres)  // trans region extends
                 {
                   extended = true;
-                  transbp = snpinfo[startptr].bp;
+                  transbp = snpinfo[startptr].bp_;
                 }
                 l = startptr;
               }
@@ -1878,7 +1878,7 @@ void slct_sparse_per_prb(std::vector<int>& slct_idx, probeinfolst* prbifo, std::
         }
 
       } else if (!extract_cis_only && pxz < restThres) {
-        std::string chckstr = std::string(snpinfo[l].snprs);
+        std::string chckstr = std::string(snpinfo[l].snprs_);
         rsa_map.insert(std::pair<std::string, int>(chckstr, rsNum));
         if (rsNum < rsa_map.size()) {
           slct_idx.push_back(l);
@@ -1896,8 +1896,8 @@ void slct_sparse_per_prb(std::vector<int>& slct_idx, probeinfolst* prbifo, std::
   if (cis_idx.size() || nsnp.size() || other_idx.size()) {
     std::string logstr = "{" + probid + "," + atos(probchr) + "," + atos(probbp) + "}\t";
     if (cis_idx.size() > 0) {
-      logstr += "[" + atos(probchr) + "," + atos(snpinfo[cis_idx[0]].bp) + "," +
-                atos(snpinfo[cis_idx[cis_idx.size() - 1]].bp) + "," + atos(cis_idx.size()) + "]\t";
+      logstr += "[" + atos(probchr) + "," + atos(snpinfo[cis_idx[0]].bp_) + "," +
+                atos(snpinfo[cis_idx[cis_idx.size() - 1]].bp_) + "," + atos(cis_idx.size()) + "]\t";
     } else logstr += "[]\t";
     if (nsnp.size() > 0) {
       for (int h = 0; h < nsnp.size(); h++) {
@@ -1986,23 +1986,23 @@ void save_slct_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
     std::vector<std::uint32_t> tmprid;
     std::vector<float> tmpse;
     int esdnumcurprb = epi2esd[j + 1] - epi2esd[j];
-    printf("\nReading %d text file(s) of probe %s.\n", esdnumcurprb, prbiflst[epi2esd[j]].probeId);
+    printf("\nReading %d text file(s) of probe %s.\n", esdnumcurprb, prbiflst[epi2esd[j]].probe_id_);
     snpinfo.clear();
     for (int k = epi2esd[j]; k < epi2esd[j + 1]; k++) {
-      std::string zname = prbiflst[k].esdpath;
+      std::string zname = prbiflst[k].esdpath_;
       bool gzflag = has_suffix(zname, "gz");
       switch (fformat) {
         case 0:
-          read_smr_sa(snpinfo, prbiflst[k].esdpath);
+          read_smr_sa(snpinfo, prbiflst[k].esdpath_);
           break;
         case 1:
-          read_plink_qassoc(snpinfo, prbiflst[k].esdpath);
+          read_plink_qassoc(snpinfo, prbiflst[k].esdpath_);
           break;
         case 2:
-          read_gemma_qassoc(snpinfo, prbiflst[k].esdpath);
+          read_gemma_qassoc(snpinfo, prbiflst[k].esdpath_);
           break;
         case 3:
-          read_bolt_qassoc(snpinfo, prbiflst[k].esdpath);
+          read_bolt_qassoc(snpinfo, prbiflst[k].esdpath_);
           break;
         case 4: {
           std::vector<std::string> merlin_rs;
@@ -2013,27 +2013,27 @@ void save_slct_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
           std::vector<float> merlin_beta;
           std::vector<float> merlin_se;
           read_merlin_qassoc_gz(merlin_rs, merlin_chr, merlin_a1, merlin_a2, merlin_freq, merlin_beta, merlin_se,
-                                prbiflst[k].esdpath);
+                                prbiflst[k].esdpath_);
           BedData binfo;
-          read_mapfile(&binfo, prbiflst[k].bfilepath);
+          read_mapfile(&binfo, prbiflst[k].bfilepath_);
           for (std::size_t snp_index = 0; snp_index < merlin_rs.size(); ++snp_index) {
             if (fabs(merlin_se[snp_index] + 9) < 1e-6) continue;
             auto bim_iter = binfo.snp_name_map_.find(merlin_rs[snp_index]);
             if (bim_iter == binfo.snp_name_map_.end()) {
               printf("ERROR: can not find SNP %s in the bim file %s.\n", merlin_rs[snp_index].c_str(),
-                     prbiflst[k].bfilepath);
+                     prbiflst[k].bfilepath_);
               exit(EXIT_FAILURE);
             }
             snpinfolst snp_info;
-            snp_info.snpchr = merlin_chr[snp_index];
-            snp_info.bp = binfo.bp_[bim_iter->second];
-            snp_info.gd = 0;
-            snp_info.freq = merlin_freq[snp_index];
-            snp_info.beta = merlin_beta[snp_index];
-            snp_info.se = merlin_se[snp_index];
-            strcpy2(&snp_info.snprs, merlin_rs[snp_index]);
-            strcpy2(&snp_info.a1, merlin_a1[snp_index]);
-            strcpy2(&snp_info.a2, merlin_a2[snp_index]);
+            snp_info.snpchr_ = merlin_chr[snp_index];
+            snp_info.bp_ = binfo.bp_[bim_iter->second];
+            snp_info.gd_ = 0;
+            snp_info.freq_ = merlin_freq[snp_index];
+            snp_info.beta_ = merlin_beta[snp_index];
+            snp_info.se_ = merlin_se[snp_index];
+            strcpy2(&snp_info.snprs_, merlin_rs[snp_index]);
+            strcpy2(&snp_info.a1_, merlin_a1[snp_index]);
+            strcpy2(&snp_info.a2_, merlin_a2[snp_index]);
             snpinfo.push_back(snp_info);
           }
           break;
@@ -2054,11 +2054,11 @@ void save_slct_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
     std::vector<float> _beta(slct_idx.size()), _se(slct_idx.size());
 
     for (int l = 0; l < slct_idx.size(); l++) {
-      _rs[l] = snpinfo[slct_idx[l]].snprs;
-      if (fformat != 1) _a1[l] = snpinfo[slct_idx[l]].a1;
-      if (fformat != 1) _a2[l] = snpinfo[slct_idx[l]].a2;
-      _beta[l] = snpinfo[slct_idx[l]].beta;
-      _se[l] = snpinfo[slct_idx[l]].se;
+      _rs[l] = snpinfo[slct_idx[l]].snprs_;
+      if (fformat != 1) _a1[l] = snpinfo[slct_idx[l]].a1_;
+      if (fformat != 1) _a2[l] = snpinfo[slct_idx[l]].a2_;
+      _beta[l] = snpinfo[slct_idx[l]].beta_;
+      _se[l] = snpinfo[slct_idx[l]].se_;
     }
 
     // when using --geno-uni, rsid is not the same as slct_idx, if there are NA values in the raw files.
@@ -2109,9 +2109,9 @@ void save_slct_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
     cols[(j + 1) << 1] = (real_num << 1) + cols[j << 1];
 
     for (auto& k : snpinfo) {
-      if (fformat != 1) delete[] (k.a1);
-      if (fformat != 1) delete[] (k.a2);
-      delete[] (k.snprs);
+      if (fformat != 1) delete[] (k.a1_);
+      if (fformat != 1) delete[] (k.a2_);
+      delete[] (k.snprs_);
     }
   }
   std::uint64_t valNum = val.size();
@@ -2178,11 +2178,11 @@ void make_besd(char* outFileName, char* syllabusName, bool gctaflag, bool plinkf
   }
   std::vector<int> epi2esd;
   for (int j = 0; j < esdfileNum; j++) {
-    epi_map.insert(std::pair<std::string, int>(prbiflst[j].probeId, epiNum));
+    epi_map.insert(std::pair<std::string, int>(prbiflst[j].probe_id_, epiNum));
     if (epiNum < epi_map.size()) {
       epi2esd.push_back(j);
-      epi << prbiflst[j].probechr << '\t' << prbiflst[j].probeId << '\t' << 0 << '\t' << prbiflst[+j].bp << '\t'
-          << prbiflst[j].genename << '\t' << prbiflst[j].orien << '\n';
+      epi << prbiflst[j].probechr_ << '\t' << prbiflst[j].probe_id_ << '\t' << 0 << '\t' << prbiflst[+j].bp_ << '\t'
+          << prbiflst[j].genename_ << '\t' << prbiflst[j].orien_ << '\n';
       epiNum++;
     }
   }
@@ -2209,12 +2209,12 @@ void make_besd(char* outFileName, char* syllabusName, bool gctaflag, bool plinkf
   std::ofstream esi(esifile.c_str());
   if (!esi) throw std::runtime_error("ERROR: can not open the ESI file to save!");
   for (int j = 0; j < esiNum; j++) {
-    esi << snpinfo[j].snpchr << '\t' << snpinfo[j].snprs << '\t' << snpinfo[j].gd << '\t' << snpinfo[j].bp << '\t'
-        << snpinfo[j].a1 << '\t' << snpinfo[j].a2 << '\t'
-        << (fabs(snpinfo[j].freq + 9) > 1e-6 ? atos(snpinfo[j].freq) : "NA") << '\n';
-    esi_rs[j] = snpinfo[j].snprs;
-    esi_a1[j] = snpinfo[j].a1;
-    esi_a2[j] = snpinfo[j].a2;
+    esi << snpinfo[j].snpchr_ << '\t' << snpinfo[j].snprs_ << '\t' << snpinfo[j].gd_ << '\t' << snpinfo[j].bp_ << '\t'
+        << snpinfo[j].a1_ << '\t' << snpinfo[j].a2_ << '\t'
+        << (fabs(snpinfo[j].freq_ + 9) > 1e-6 ? atos(snpinfo[j].freq_) : "NA") << '\n';
+    esi_rs[j] = snpinfo[j].snprs_;
+    esi_a1[j] = snpinfo[j].a1_;
+    esi_a2[j] = snpinfo[j].a2_;
   }
   esi.close();
   std::cout << esiNum << " SNPs have been saved in the file [" + esifile + "]." << std::endl;
@@ -2778,10 +2778,10 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
     //  consistent with previous.
     if (iter != esi_map.end()) {
       int idx = iter->second;
-      std::string esi_a1 = std::string(snpiflst[idx].a1);
-      std::string esi_a2 = std::string(snpiflst[idx].a2);
-      int esi_bp = snpiflst[idx].bp;
-      int esi_chr = snpiflst[idx].snpchr;
+      std::string esi_a1 = std::string(snpiflst[idx].a1_);
+      std::string esi_a2 = std::string(snpiflst[idx].a2_);
+      int esi_bp = snpiflst[idx].bp_;
+      int esi_chr = snpiflst[idx].snpchr_;
       if (tmpchr != esi_chr) {
         printf(
             "ERROR: the same SNP ID %s on different \
@@ -2820,13 +2820,13 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
     } else {
       esi_map.insert(std::pair<std::string, int>(vs_buf[0].c_str(), esiNum));
       snpinfolst snptmp;
-      snptmp.snpchr = tmpchr;
-      strcpy2(&snptmp.snprs, vs_buf[0]);
-      snptmp.bp = parse_int(vs_buf[2]);
-      strcpy2(&snptmp.a1, vs_buf[3]);
-      strcpy2(&snptmp.a2, vs_buf[4]);
-      snptmp.gd = 0;
-      snptmp.freq = vs_buf[5] == "NA" ? -9 : parse_double(vs_buf[5]);
+      snptmp.snpchr_ = tmpchr;
+      strcpy2(&snptmp.snprs_, vs_buf[0]);
+      snptmp.bp_ = parse_int(vs_buf[2]);
+      strcpy2(&snptmp.a1_, vs_buf[3]);
+      strcpy2(&snptmp.a2_, vs_buf[4]);
+      snptmp.gd_ = 0;
+      snptmp.freq_ = vs_buf[5] == "NA" ? -9 : parse_double(vs_buf[5]);
       snpiflst.push_back(snptmp);
       esiNum++;
     }
@@ -2844,8 +2844,8 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
     iter = epi_map.find(vs_buf[6]);
     if (iter != epi_map.end()) {
       int idx = iter->second;
-      int epi_bp = prbiflst[idx].bp;
-      int epi_chr = prbiflst[idx].probechr;
+      int epi_bp = prbiflst[idx].bp_;
+      int epi_chr = prbiflst[idx].probechr_;
       if (epi_chr != prbchr) {
         printf(
             "ERROR: the same probe ID %s found on different"
@@ -2884,14 +2884,14 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
     } else {
       probeinfolst tmpprbinfo;
       epi_map.insert(std::pair<std::string, int>(vs_buf[6], epiNum));
-      strcpy2(&tmpprbinfo.probeId, vs_buf[6]);
-      tmpprbinfo.probechr = prbchr;
-      tmpprbinfo.bp = parse_int(vs_buf[8]);
-      strcpy2(&tmpprbinfo.genename, vs_buf[9]);
-      tmpprbinfo.orien = vs_buf[10][0];
-      tmpprbinfo.gd = 0;
-      tmpprbinfo.bfilepath = nullptr;
-      tmpprbinfo.esdpath = nullptr;
+      strcpy2(&tmpprbinfo.probe_id_, vs_buf[6]);
+      tmpprbinfo.probechr_ = prbchr;
+      tmpprbinfo.bp_ = parse_int(vs_buf[8]);
+      strcpy2(&tmpprbinfo.genename_, vs_buf[9]);
+      tmpprbinfo.orien_ = vs_buf[10][0];
+      tmpprbinfo.gd_ = 0;
+      tmpprbinfo.bfilepath_ = nullptr;
+      tmpprbinfo.esdpath_ = nullptr;
       prbiflst.push_back(tmpprbinfo);
 
       std::vector<std::string> rstmp;
@@ -2936,7 +2936,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
   // The qfile reading loop is end here, print some information and close FILE ptr.
 
   // record prob_infor list original index into gd field.
-  for (int j = 0; j < epiNum; j++) prbiflst[j].gd = j;
+  for (int j = 0; j < epiNum; j++) prbiflst[j].gd_ = j;
 
   printf("\nGenerating the .epi file...\n");
   probeinfolst* epiptr = &prbiflst[0];
@@ -2945,9 +2945,9 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
   std::ofstream epi(epifile.c_str());
   if (!epi) throw std::runtime_error("Error: can not open the EPI file " + epifile + " to save!");
   for (int j = 0; j < epiNum; j++) {
-    epi << (prbiflst[j].probechr == 0 ? "NA" : atos(prbiflst[j].probechr)) << '\t' << prbiflst[j].probeId << '\t' << 0
-        << '\t' << (prbiflst[j].bp == 0 ? "NA" : atos(prbiflst[j].bp)) << '\t' << prbiflst[j].genename << '\t'
-        << prbiflst[j].orien << '\n';
+    epi << (prbiflst[j].probechr_ == 0 ? "NA" : atos(prbiflst[j].probechr_)) << '\t' << prbiflst[j].probe_id_ << '\t' << 0
+        << '\t' << (prbiflst[j].bp_ == 0 ? "NA" : atos(prbiflst[j].bp_)) << '\t' << prbiflst[j].genename_ << '\t'
+        << prbiflst[j].orien_ << '\n';
   }
   epi.close();
   printf("%ld probes have been saved in the file %s.\n", epiNum, epifile.c_str());
@@ -2964,11 +2964,11 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
   std::ofstream esi(esifile.c_str());
   if (!esi) throw std::runtime_error("Error: can not open the ESI file to save!");
   for (int j = 0; j < esiNum; j++) {
-    esi << (snpiflst[j].snpchr == 0 ? "NA" : atos(snpiflst[j].snpchr)) << '\t' << snpiflst[j].snprs << '\t'
-        << snpiflst[j].gd << '\t' << (snpiflst[j].bp == 0 ? "NA" : atos(snpiflst[j].bp)) << '\t' << snpiflst[j].a1
-        << '\t' << snpiflst[j].a2 << '\t' << (snpiflst[j].freq + 9 > 1e-6 ? atos(snpiflst[j].freq) : "NA") << '\n';
+    esi << (snpiflst[j].snpchr_ == 0 ? "NA" : atos(snpiflst[j].snpchr_)) << '\t' << snpiflst[j].snprs_ << '\t'
+        << snpiflst[j].gd_ << '\t' << (snpiflst[j].bp_ == 0 ? "NA" : atos(snpiflst[j].bp_)) << '\t' << snpiflst[j].a1_
+        << '\t' << snpiflst[j].a2_ << '\t' << (snpiflst[j].freq_ + 9 > 1e-6 ? atos(snpiflst[j].freq_) : "NA") << '\n';
     // new esi_map order, which is as same as esi file, beside start which zero.
-    esi_map.insert(std::pair<std::string, int>(snpiflst[j].snprs, j));
+    esi_map.insert(std::pair<std::string, int>(snpiflst[j].snprs_, j));
   }
   esi.close();
   printf("%ld SNPs have been saved in the file %s.\n", esiNum, esifile.c_str());
@@ -3012,7 +3012,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
       for (int j = 0; j < epiNum; j++) {
         progress(j, disp, static_cast<int>(epiNum));  // show program progress, don't mind.
 
-        int pkey = prbiflst[j].gd;
+        int pkey = prbiflst[j].gd_;
 
         // init with -9
         for (int k = 0; k < bsize; k++) buffer[k] = -9;
@@ -3076,7 +3076,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
 
       std::unordered_map<std::string, int>::iterator iter;
       for (int j = 0; j < epiNum; j++) {
-        int pkey = prbiflst[j].gd;
+        int pkey = prbiflst[j].gd_;
         std::uint64_t real_num = _ttl_beta[pkey].size();
         cols[(j << 1) + 1] = real_num + cols[j << 1];
         cols[(j + 1) << 1] = (real_num << 1) + cols[j << 1];
@@ -3091,7 +3091,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
       for (int j = 0; j < epiNum; j++) {
         progress(j, disp, static_cast<int>(epiNum));
 
-        int pkey = prbiflst[j].gd;
+        int pkey = prbiflst[j].gd_;
         unsigned int snp_num_this_prob = _ttl_rs[pkey].size();
         std::vector<std::uint32_t> rowids(snp_num_this_prob);
         for (int l = 0; l < snp_num_this_prob; l++) {
@@ -3107,7 +3107,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
       for (int j = 0; j < epiNum; j++) {
         progress(j, disp, static_cast<int>(epiNum));
 
-        int pkey = prbiflst[j].gd;
+        int pkey = prbiflst[j].gd_;
         fwrite(&_ttl_beta[pkey][0], sizeof(float), _ttl_beta[pkey].size(), smr1);
         fwrite(&_ttl_se[pkey][0], sizeof(float), _ttl_se[pkey].size(), smr1);
       }
@@ -3174,7 +3174,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
       // print totall progress, don't matter to data process.
       progress(j, disp, static_cast<int>(epiNum));
 
-      int pkey = prbiflst[j].gd;
+      int pkey = prbiflst[j].gd_;
       std::vector<std::uint32_t> tmprid;
       std::vector<float> tmpse;
       snpinfoperprb.clear();
@@ -3183,13 +3183,13 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
       for (int k = 0; k < _ttl_beta[pkey].size(); k++) {
         snpinfolst tmpinfo;
 
-        strcpy2(&tmpinfo.snprs, _ttl_rs[pkey][k]);
-        strcpy2(&tmpinfo.a1, _ttl_a1[pkey][k]);
-        strcpy2(&tmpinfo.a2, _ttl_a2[pkey][k]);
-        tmpinfo.beta = _ttl_beta[pkey][k];
-        tmpinfo.se = _ttl_se[pkey][k];
-        tmpinfo.snpchr = _ttl_chr[pkey][k];
-        tmpinfo.bp = _ttl_bp[pkey][k];
+        strcpy2(&tmpinfo.snprs_, _ttl_rs[pkey][k]);
+        strcpy2(&tmpinfo.a1_, _ttl_a1[pkey][k]);
+        strcpy2(&tmpinfo.a2_, _ttl_a2[pkey][k]);
+        tmpinfo.beta_ = _ttl_beta[pkey][k];
+        tmpinfo.se_ = _ttl_se[pkey][k];
+        tmpinfo.snpchr_ = _ttl_chr[pkey][k];
+        tmpinfo.bp_ = _ttl_bp[pkey][k];
 
         snpinfoperprb.push_back(tmpinfo);
       }
@@ -3214,11 +3214,11 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
       // collect snp information of a prob, which was filter by slct_sparse_per_prb function
       // the index of pass filter is stored in slct_idx list.
       for (int l = 0; l < slct_idx.size(); l++) {
-        _rs[l] = snpinfoperprb[slct_idx[l]].snprs;
-        _a1[l] = snpinfoperprb[slct_idx[l]].a1;
-        _a2[l] = snpinfoperprb[slct_idx[l]].a2;
-        _beta[l] = snpinfoperprb[slct_idx[l]].beta;
-        _se[l] = snpinfoperprb[slct_idx[l]].se;
+        _rs[l] = snpinfoperprb[slct_idx[l]].snprs_;
+        _a1[l] = snpinfoperprb[slct_idx[l]].a1_;
+        _a2[l] = snpinfoperprb[slct_idx[l]].a2_;
+        _beta[l] = snpinfoperprb[slct_idx[l]].beta_;
+        _se[l] = snpinfoperprb[slct_idx[l]].se_;
       }
 
       // retrieve snp index of esi file

@@ -10,8 +10,8 @@
 
 namespace smr {
 struct F2Prb {
-  std::vector<int> pid;
-  std::string besdpath;
+  std::vector<int> pid_;
+  std::string besdpath_;
 };
 
 void combine_besd(char* eqtlsmaslstName, char* outFileName, bool save_dense_flag, int cis_itvl, int trans_itvl,

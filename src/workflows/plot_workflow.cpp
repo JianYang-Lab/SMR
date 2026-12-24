@@ -63,17 +63,17 @@ void psudoclone(EqtlData* eqtlinfo, EqtlData* eqtlinfo2) {
   eqtlinfo2->val_num_ = eqtlinfo->val_num_;
 }
 void psudoclone(GwasData* gdata, GwasData* gdata2) {
-  gdata2->snpName = gdata->snpName;
-  gdata2->snpBp = gdata->snpBp;
-  gdata2->allele_1 = gdata->allele_1;
-  gdata2->allele_2 = gdata->allele_2;
-  gdata2->freq = gdata->freq;
-  gdata2->byz = gdata->byz;
-  gdata2->seyz = gdata->seyz;
-  gdata2->pvalue = gdata->pvalue;
-  gdata2->splSize = gdata->splSize;
+  gdata2->snp_name_ = gdata->snp_name_;
+  gdata2->snp_bp_ = gdata->snp_bp_;
+  gdata2->allele_1_ = gdata->allele_1_;
+  gdata2->allele_2_ = gdata->allele_2_;
+  gdata2->freq_ = gdata->freq_;
+  gdata2->byz_ = gdata->byz_;
+  gdata2->seyz_ = gdata->seyz_;
+  gdata2->pvalue_ = gdata->pvalue_;
+  gdata2->spl_size_ = gdata->spl_size_;
   gdata2->include_ = gdata->include_;
-  gdata2->snpNum = gdata->snpNum;
+  gdata2->snp_num_ = gdata->snp_num_;
 }
 void psudoclone(BedData* bdata, BedData* bdata2) {
   bdata2->chr_ = bdata->chr_;
@@ -109,8 +109,8 @@ double heidi_test_new_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>
   MatrixXd _X;
   std::vector<int> sn_ids;
   double pthres = pchisq(threshold, 1);
-  for (int i = 0; i < smrwk->zxz.size(); i++) {
-    if (smrwk->zxz[i] * smrwk->zxz[i] - threshold > 1e-6) sn_ids.push_back(i);
+  for (int i = 0; i < smrwk->zxz_.size(); i++) {
+    if (smrwk->zxz_[i] * smrwk->zxz_[i] - threshold > 1e-6) sn_ids.push_back(i);
   }
   if (sn_ids.size() < m_hetero) {
     return -9;
@@ -119,14 +119,14 @@ double heidi_test_new_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>
 
   SmrWorkspace smrwk_heidi;
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
-  long maxid_heidi = max_abs_id(smrwk_heidi.zxz);
+  long maxid_heidi = max_abs_id(smrwk_heidi.zxz_);
 
-  make_x_mat(bdata, smrwk_heidi.curId, _X);
+  make_x_mat(bdata, smrwk_heidi.cur_id_, _X);
   ld_calc_o2m(ld_v, maxid_heidi, _X);
 
   if (fabs(ldr2_top - 1) > 1e-6 || ld_min > 0) {
     sn_ids.clear();
-    for (int i = 0; i < smrwk_heidi.zxz.size(); i++) {
+    for (int i = 0; i < smrwk_heidi.zxz_.size(); i++) {
       if (i != maxid_heidi) {
         double ldtmp = ld_v(i) * ld_v(i);
         if ((ldtmp - ldr2_top) < 1e-6 && (ldtmp > ld_min)) sn_ids.push_back(i);
@@ -139,8 +139,8 @@ double heidi_test_new_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>
     return -9;
   }
   update_smrwk_x(&smrwk_heidi, sn_ids, _X);
-  maxid_heidi = max_abs_id(smrwk_heidi.zxz);
-  int m = static_cast<int>(smrwk_heidi.bxz.size());
+  maxid_heidi = max_abs_id(smrwk_heidi.zxz_);
+  int m = static_cast<int>(smrwk_heidi.bxz_.size());
   std::vector<int> rm_ID1;
   MatrixXd C;
   cor_calc(C, _X, runtime.num_threads_);
@@ -179,18 +179,18 @@ double heidi_test_new_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>
   _zsxz.resize(sn_ids.size());
   #pragma omp parallel for
   for (int j = 0; j < sn_ids.size(); j++) {
-    _byz[j] = smrwk_heidi.byz[sn_ids[j]];
-    _seyz[j] = smrwk_heidi.seyz[sn_ids[j]];
-    bxz_[j] = smrwk_heidi.bxz[sn_ids[j]];
-    sexz_[j] = smrwk_heidi.sexz[sn_ids[j]];
-    _zsxz[j] = smrwk_heidi.zxz[sn_ids[j]];
+    _byz[j] = smrwk_heidi.byz_[sn_ids[j]];
+    _seyz[j] = smrwk_heidi.seyz_[sn_ids[j]];
+    bxz_[j] = smrwk_heidi.bxz_[sn_ids[j]];
+    sexz_[j] = smrwk_heidi.sexz_[sn_ids[j]];
+    _zsxz[j] = smrwk_heidi.zxz_[sn_ids[j]];
   }
 
   // out ld
   int id = 0;
-  double tmpVal, cmpVal = fabs(smrwk_heidi.zxz[sn_ids[0]]);
+  double tmpVal, cmpVal = fabs(smrwk_heidi.zxz_[sn_ids[0]]);
   for (int jj = 1; jj < sn_ids.size(); jj++) {
-    tmpVal = fabs(smrwk_heidi.zxz[sn_ids[jj]]);
+    tmpVal = fabs(smrwk_heidi.zxz_[sn_ids[jj]]);
     if (cmpVal - tmpVal < 1e-6) {
       cmpVal = tmpVal;
       id = jj;
@@ -206,7 +206,7 @@ double heidi_test_new_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>
     // if after pairwise LD pruning, the SNP number > 20, id should be 0. otherwise id should also recalulated
     ldnperprb.push_back(static_cast<int>(sn_ids.size()) + ldnperprb[ldnperprb.size() - 1]);
     for (int jj = 0; jj < sn_ids.size(); jj++) {
-      ldrs.push_back(smrwk_heidi.rs[sn_ids[jj]]);
+      ldrs.push_back(smrwk_heidi.rs_[sn_ids[jj]]);
       outld.push_back(C(id, jj));
     }
   }
@@ -219,12 +219,12 @@ double heidi_test_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>& ld
   VectorXd ld_v;
   MatrixXd _X;
   std::vector<int> sn_ids;
-  Map<VectorXd> ei_bxz(&smrwk->bxz[0], smrwk->bxz.size());
-  Map<VectorXd> ei_sexz(&smrwk->sexz[0], smrwk->sexz.size());
+  Map<VectorXd> ei_bxz(&smrwk->bxz_[0], smrwk->bxz_.size());
+  Map<VectorXd> ei_sexz(&smrwk->sexz_[0], smrwk->sexz_.size());
 
   VectorXd zsxz = ei_bxz.array() / ei_sexz.array();
 
-  make_x_mat(bdata, smrwk->curId, _X);
+  make_x_mat(bdata, smrwk->cur_id_, _X);
   ld_calc_o2m(ld_v, maxid, _X);
   if (fabs(ld_top - 1) < 1e-6) get_square_idxes(sn_ids, zsxz, threshold);
   else get_square_ldpruning_idxes(sn_ids, zsxz, threshold, ld_v, maxid, ld_top);
@@ -245,10 +245,10 @@ double heidi_test_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>& ld
 
   #pragma omp parallel for
   for (int j = 0; j < sn_ids.size(); j++) {
-    _byz[j] = smrwk->byz[sn_ids[j]];
-    _seyz[j] = smrwk->seyz[sn_ids[j]];
-    bxz_[j] = smrwk->bxz[sn_ids[j]];
-    sexz_[j] = smrwk->sexz[sn_ids[j]];
+    _byz[j] = smrwk->byz_[sn_ids[j]];
+    _seyz[j] = smrwk->seyz_[sn_ids[j]];
+    bxz_[j] = smrwk->bxz_[sn_ids[j]];
+    sexz_[j] = smrwk->sexz_[sn_ids[j]];
     _zsxz[j] = zsxz(sn_ids[j]);
     _X_heidi.col(j) = _X.col(sn_ids[j]);
   }
@@ -262,10 +262,10 @@ double heidi_test_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>& ld
 
   if (pdev >= threshpheidiest) {
     // out ld
-    long maxid_heidi = max_abs_id(smrwk->zxz);
+    long maxid_heidi = max_abs_id(smrwk->zxz_);
     ldnperprb.push_back(static_cast<int>(sn_ids.size()) + ldnperprb[ldnperprb.size() - 1]);
     for (int jj = 0; jj < sn_ids.size(); jj++) {
-      ldrs.push_back(smrwk->rs[sn_ids[jj]]);
+      ldrs.push_back(smrwk->rs_[sn_ids[jj]]);
       outld.push_back(_LD_heidi(maxid_heidi, jj));
     }
   }
@@ -307,19 +307,19 @@ void smr_heidi_plot(std::vector<SmrResult>& smrrlts, std::vector<int>& ldprbid, 
     char probeorien = esdata->epi_orien_[i];
 
     init_smr_wk(&smrwk);
-    smrwk.cur_prbidx = i;
-    smrwk.cur_chr = probechr;
+    smrwk.cur_prbidx_ = i;
+    smrwk.cur_chr_ = probechr;
     long maxid = fill_smr_wk(bdata, gdata, esdata, &smrwk, refSNP, cis_itvl, heidioffFlag);
 
     if (refSNP != nullptr && maxid == -9) {
       continue;
     }
-    if (smrwk.bxz.size() == 0) {
+    if (smrwk.bxz_.size() == 0) {
       continue;
     }
 
-    Map<VectorXd> ei_bxz(&smrwk.bxz[0], smrwk.bxz.size());
-    Map<VectorXd> ei_sexz(&smrwk.sexz[0], smrwk.sexz.size());
+    Map<VectorXd> ei_bxz(&smrwk.bxz_[0], smrwk.bxz_.size());
+    Map<VectorXd> ei_sexz(&smrwk.sexz_[0], smrwk.sexz_.size());
 
     zsxz = ei_bxz.array() / ei_sexz.array();
     if (refSNP == nullptr) maxid = max_abs_id(zsxz);
@@ -333,9 +333,9 @@ void smr_heidi_plot(std::vector<SmrResult>& smrrlts, std::vector<int>& ldprbid, 
       double z2mecs = qchisq(pmecs, 1);
       double zmecs = sqrt(z2mecs);
       std::vector<double> zxz, zyz;
-      for (int k = 0; k < smrwk.bxz.size(); k++) {
-        double z1 = smrwk.bxz[k] / smrwk.sexz[k];
-        double z2 = smrwk.byz[k] / smrwk.seyz[k];
+      for (int k = 0; k < smrwk.bxz_.size(); k++) {
+        double z1 = smrwk.bxz_[k] / smrwk.sexz_[k];
+        double z2 = smrwk.byz_[k] / smrwk.seyz_[k];
         if (fabs(z1) < zmecs && fabs(z2) < zmecs) {
           zxz.push_back(z1);
           zyz.push_back(z2);
@@ -349,7 +349,7 @@ void smr_heidi_plot(std::vector<SmrResult>& smrrlts, std::vector<int>& ldprbid, 
       }
     }
 
-    double byzt = smrwk.byz[maxid], bxzt = smrwk.bxz[maxid], seyzt = smrwk.seyz[maxid], sexzt = smrwk.sexz[maxid];
+    double byzt = smrwk.byz_[maxid], bxzt = smrwk.bxz_[maxid], seyzt = smrwk.seyz_[maxid], sexzt = smrwk.sexz_[maxid];
     double bxy_val = byzt / bxzt;
     double sexy_val = -9;
     if (sampleoverlap) {
@@ -364,26 +364,26 @@ void smr_heidi_plot(std::vector<SmrResult>& smrrlts, std::vector<int>& ldprbid, 
 
     SmrResult currlt;
 
-    currlt.ProbeID = probename;
-    currlt.ProbeChr = probechr;
-    currlt.Gene = probegene;
-    currlt.Probe_bp = probebp;
-    currlt.Orien = probeorien;
-    currlt.SNP = smrwk.rs[maxid];
-    currlt.SNP_Chr = smrwk.snpchrom[maxid];
-    currlt.SNP_bp = smrwk.bpsnp[maxid];
-    currlt.A1 = smrwk.allele1[maxid];
-    currlt.A2 = smrwk.allele2[maxid];
-    currlt.Freq = smrwk.freq[maxid];
-    currlt.b_GWAS = smrwk.byz[maxid];
-    currlt.se_GWAS = smrwk.seyz[maxid];
-    currlt.p_GWAS = smrwk.pyz[maxid];
-    currlt.b_eQTL = smrwk.bxz[maxid];
-    currlt.se_eQTL = smrwk.sexz[maxid];
-    currlt.p_eQTL = pxz_val;
-    currlt.b_SMR = bxy_val;
-    currlt.se_SMR = sexy_val;
-    currlt.p_SMR = pxy_val;
+    currlt.probe_id_ = probename;
+    currlt.probe_chr_ = probechr;
+    currlt.gene_ = probegene;
+    currlt.probe_bp_ = probebp;
+    currlt.orien_ = probeorien;
+    currlt.snp_ = smrwk.rs_[maxid];
+    currlt.snp_chr_ = smrwk.snpchrom_[maxid];
+    currlt.snp_bp_ = smrwk.bpsnp_[maxid];
+    currlt.a1_ = smrwk.allele1_[maxid];
+    currlt.a2_ = smrwk.allele2_[maxid];
+    currlt.freq_ = smrwk.freq_[maxid];
+    currlt.b_gwas_ = smrwk.byz_[maxid];
+    currlt.se_gwas_ = smrwk.seyz_[maxid];
+    currlt.p_gwas_ = smrwk.pyz_[maxid];
+    currlt.b_eqtl_ = smrwk.bxz_[maxid];
+    currlt.se_eqtl_ = smrwk.sexz_[maxid];
+    currlt.p_eqtl_ = pxz_val;
+    currlt.b_smr_ = bxy_val;
+    currlt.se_smr_ = sexy_val;
+    currlt.p_smr_ = pxy_val;
 
     if (heidioffFlag || pxy_val > threshpsmrest) {
       printf(
@@ -391,8 +391,8 @@ void smr_heidi_plot(std::vector<SmrResult>& smrrlts, std::vector<int>& ldprbid, 
           "p_SMR does not pass the %e threshold.\n",
           probename.c_str(), threshpsmrest);
 
-      currlt.p_HET = -9;
-      currlt.nsnp = -9;
+      currlt.p_het_ = -9;
+      currlt.nsnp_ = -9;
       smrrlts.push_back(std::move(currlt));
 
     } else {
@@ -411,8 +411,8 @@ void smr_heidi_plot(std::vector<SmrResult>& smrrlts, std::vector<int>& ldprbid, 
         }
       }
 
-      currlt.p_HET = pdev;
-      currlt.nsnp = static_cast<int>(nsnp);
+      currlt.p_het_ = pdev;
+      currlt.nsnp_ = static_cast<int>(nsnp);
       smrrlts.push_back(std::move(currlt));
     }
   }
@@ -421,28 +421,28 @@ void smr_heidi_plot(std::vector<SmrResult>& smrrlts, std::vector<int>& ldprbid, 
 }
 
 void get_eTrait(GwasData* gdata, EqtlData* edata, int eTraitIdx) {
-  gdata->allele_1.clear();
-  gdata->allele_2.clear();
-  gdata->byz.clear();
-  gdata->seyz.clear();
-  gdata->freq.clear();
-  gdata->pvalue.clear();
-  gdata->splSize.clear();
+  gdata->allele_1_.clear();
+  gdata->allele_2_.clear();
+  gdata->byz_.clear();
+  gdata->seyz_.clear();
+  gdata->freq_.clear();
+  gdata->pvalue_.clear();
+  gdata->spl_size_.clear();
   gdata->include_.clear();
-  gdata->snpName.clear();
-  gdata->snpBp.clear();
+  gdata->snp_name_.clear();
+  gdata->snp_bp_.clear();
   if (edata->rowid_.empty()) {
     for (int j = 0; j < edata->esi_include_.size(); j++) {
       if (fabs(edata->sexz_[eTraitIdx][edata->esi_include_[j]] + 9) > 1e-6) {
-        gdata->byz.push_back(edata->bxz_[eTraitIdx][edata->esi_include_[j]]);
-        gdata->seyz.push_back(edata->sexz_[eTraitIdx][edata->esi_include_[j]]);
+        gdata->byz_.push_back(edata->bxz_[eTraitIdx][edata->esi_include_[j]]);
+        gdata->seyz_.push_back(edata->sexz_[eTraitIdx][edata->esi_include_[j]]);
         double z = edata->bxz_[0][edata->esi_include_[j]] / edata->sexz_[eTraitIdx][edata->esi_include_[j]];
-        gdata->pvalue.push_back(pchisq(z * z, 1));
-        gdata->snpName.push_back(edata->esi_rs_[edata->esi_include_[j]]);
-        gdata->allele_1.push_back(edata->esi_allele1_[edata->esi_include_[j]]);
-        gdata->allele_2.push_back(edata->esi_allele2_[edata->esi_include_[j]]);
-        gdata->freq.push_back(edata->esi_freq_[edata->esi_include_[j]]);
-        gdata->snpBp.push_back(edata->esi_bp_[edata->esi_include_[j]]);
+        gdata->pvalue_.push_back(pchisq(z * z, 1));
+        gdata->snp_name_.push_back(edata->esi_rs_[edata->esi_include_[j]]);
+        gdata->allele_1_.push_back(edata->esi_allele1_[edata->esi_include_[j]]);
+        gdata->allele_2_.push_back(edata->esi_allele2_[edata->esi_include_[j]]);
+        gdata->freq_.push_back(edata->esi_freq_[edata->esi_include_[j]]);
+        gdata->snp_bp_.push_back(edata->esi_bp_[edata->esi_include_[j]]);
         gdata->include_.push_back(edata->esi_include_[j]);  // row id selected
       }
     }
@@ -454,20 +454,20 @@ void get_eTrait(GwasData* gdata, EqtlData* edata, int eTraitIdx) {
     for (int j = 0; j < numsnps; j++) {
       int ge_rowid = edata->rowid_[beta_start + j];
       if (std::binary_search(edata->esi_include_.begin(), edata->esi_include_.end(), ge_rowid)) {
-        gdata->byz.push_back(edata->val_[beta_start + j]);
-        gdata->seyz.push_back(edata->val_[se_start + j]);
+        gdata->byz_.push_back(edata->val_[beta_start + j]);
+        gdata->seyz_.push_back(edata->val_[se_start + j]);
         double z = edata->val_[beta_start + j] / edata->val_[se_start + j];
-        gdata->pvalue.push_back(pchisq(z * z, 1));
-        gdata->snpName.push_back(edata->esi_rs_[ge_rowid]);
-        gdata->allele_1.push_back(edata->esi_allele1_[ge_rowid]);
-        gdata->allele_2.push_back(edata->esi_allele2_[ge_rowid]);
-        gdata->freq.push_back(edata->esi_freq_[ge_rowid]);
-        gdata->snpBp.push_back(edata->esi_bp_[ge_rowid]);
+        gdata->pvalue_.push_back(pchisq(z * z, 1));
+        gdata->snp_name_.push_back(edata->esi_rs_[ge_rowid]);
+        gdata->allele_1_.push_back(edata->esi_allele1_[ge_rowid]);
+        gdata->allele_2_.push_back(edata->esi_allele2_[ge_rowid]);
+        gdata->freq_.push_back(edata->esi_freq_[ge_rowid]);
+        gdata->snp_bp_.push_back(edata->esi_bp_[ge_rowid]);
         gdata->include_.push_back(ge_rowid);
       }
     }
   }
-  gdata->snpNum = gdata->snpName.size();
+  gdata->snp_num_ = gdata->snp_name_.size();
 }
 void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* eqtlFileName, char* meqtlFileName,
                  double maf, char* indilstName, char* snplstName, double p_hetero, double ld_top, int m_hetero,
@@ -562,22 +562,22 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
 
   read_gwas_data(&gdata, gwasFileName);
   std::vector<int> idx1;
-  gdata.snpBp.clear();
-  gdata.snpBp.resize(gdata.snpName.size());
+  gdata.snp_bp_.clear();
+  gdata.snp_bp_.resize(gdata.snp_name_.size());
   gdata.include_.clear();
 
-  idx1.resize(gdata.snpName.size());
-  for (int l = 0; l < gdata.snpName.size(); l++) {
-    iter = bdata.snp_name_map_.find(gdata.snpName[l]);
+  idx1.resize(gdata.snp_name_.size());
+  for (int l = 0; l < gdata.snp_name_.size(); l++) {
+    iter = bdata.snp_name_map_.find(gdata.snp_name_[l]);
     if (iter != bdata.snp_name_map_.end()) idx1[l] = iter->second;
     else {
       idx1[l] = -9;
     }
   }
-  for (int i = 0; i < gdata.snpName.size(); i++) {
+  for (int i = 0; i < gdata.snp_name_.size(); i++) {
     if (idx1[i] != -9) {
       gdata.include_.push_back(i);
-      gdata.snpBp[i] = bdata.bp_[idx1[i]];
+      gdata.snp_bp_[i] = bdata.bp_[idx1[i]];
     }
   }
   printf("%ld SNPs are extracted from SNP BP: %d Kb to SNP BP: %d Kb of GWAS summary dataset.\n\n",
@@ -626,7 +626,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   std::vector<int> egstart;
   std::vector<int> egend;
   for (auto& smrrlt : smrrlts) {
-    iter = gene_anno_map.find(smrrlt.Gene);
+    iter = gene_anno_map.find(smrrlt.gene_);
     if (iter != gene_anno_map.end()) {
       egstart.push_back(gene_anno_start[iter->second]);
       egend.push_back(gene_anno_end[iter->second]);
@@ -673,7 +673,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   std::vector<int> mgstart;
   std::vector<int> mgend;
   for (auto& msmrrlt : msmrrlts) {
-    iter = gene_anno_map.find(msmrrlt.Gene.substr(0, msmrrlt.Gene.length() - 1));
+    iter = gene_anno_map.find(msmrrlt.gene_.substr(0, msmrrlt.gene_.length() - 1));
     if (iter != gene_anno_map.end()) {
       mgstart.push_back(gene_anno_start[iter->second]);
       mgend.push_back(gene_anno_end[iter->second]);
@@ -694,9 +694,9 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   }
   int eTraitIdx = 0;
   get_eTrait(&gdata_clone, &edata_clone, eTraitIdx);
-  if (gdata_clone.snpName.size() < m_hetero) {
+  if (gdata_clone.snp_name_.size() < m_hetero) {
     printf("ERROR: %ld  common SNPs (less than parameter m_hetero: %d are included from eTrait %s.\n",
-           gdata_clone.snpNum, m_hetero, prbname);
+           gdata_clone.snp_num_, m_hetero, prbname);
     exit(EXIT_FAILURE);
   }
   psudoclone(&mdata, &mdata_clone);
@@ -739,7 +739,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   std::vector<int> e2mgstart;
   std::vector<int> e2mgend;
   for (auto& e2msmrrlt : e2msmrrlts) {
-    iter = gene_anno_map.find(e2msmrrlt.Gene.substr(0, e2msmrrlt.Gene.length() - 1));
+    iter = gene_anno_map.find(e2msmrrlt.gene_.substr(0, e2msmrrlt.gene_.length() - 1));
     if (iter != gene_anno_map.end()) {
       e2mgstart.push_back(gene_anno_start[iter->second]);
       e2mgend.push_back(gene_anno_end[iter->second]);
@@ -768,19 +768,19 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   std::map<std::string, int> mprb_map;
   long mprbsize = 0;
   for (int i = 0; i < msmrrlts.size(); i++) {
-    if (msmrrlts[i].p_HET >= threshphet) {
-      mprb_map.insert(std::pair<std::string, int>(msmrrlts[i].ProbeID, i));
+    if (msmrrlts[i].p_het_ >= threshphet) {
+      mprb_map.insert(std::pair<std::string, int>(msmrrlts[i].probe_id_, i));
       if (mprbsize < mprb_map.size()) {
-        out_epi_name_m.push_back(msmrrlts[i].ProbeID);
+        out_epi_name_m.push_back(msmrrlts[i].probe_id_);
         mprbsize = mprb_map.size();
       }
     }
   }
   for (int i = 0; i < e2msmrrlts.size(); i++) {
-    if (e2msmrrlts[i].p_HET >= threshphet) {
-      mprb_map.insert(std::pair<std::string, int>(e2msmrrlts[i].ProbeID, i));
+    if (e2msmrrlts[i].p_het_ >= threshphet) {
+      mprb_map.insert(std::pair<std::string, int>(e2msmrrlts[i].probe_id_, i));
       if (mprbsize < mprb_map.size()) {
-        out_epi_name_m.push_back(e2msmrrlts[i].ProbeID);
+        out_epi_name_m.push_back(e2msmrrlts[i].probe_id_);
         mprbsize = mprb_map.size();
       }
     }
@@ -896,18 +896,18 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   std::vector<std::string> gwas_rs;
   std::vector<float> gwas_be;
   std::vector<float> gwas_se;
-  for (int i = 0; i < gdata.snpNum; i++) {
-    if (gdata.snpBp[i] >= plotfrombp && gdata.snpBp[i] <= plottobp) {
-      gwas_rs.push_back(gdata.snpName[i]);
-      gwas_be.push_back(gdata.byz[i]);
-      gwas_se.push_back(gdata.seyz[i]);
-      snp_name_map.insert(std::pair<std::string, int>(gdata.snpName[i], mapsize));
+  for (int i = 0; i < gdata.snp_num_; i++) {
+    if (gdata.snp_bp_[i] >= plotfrombp && gdata.snp_bp_[i] <= plottobp) {
+      gwas_rs.push_back(gdata.snp_name_[i]);
+      gwas_be.push_back(gdata.byz_[i]);
+      gwas_se.push_back(gdata.seyz_[i]);
+      snp_name_map.insert(std::pair<std::string, int>(gdata.snp_name_[i], mapsize));
       if (mapsize < snp_name_map.size()) {
-        out_rs.push_back(gdata.snpName[i]);
+        out_rs.push_back(gdata.snp_name_[i]);
         out_chr.push_back(curchr);
-        out_bp.push_back(gdata.snpBp[i]);
-        out_a1.push_back(gdata.allele_1[i]);
-        out_a2.push_back(gdata.allele_2[i]);
+        out_bp.push_back(gdata.snp_bp_[i]);
+        out_a1.push_back(gdata.allele_1_[i]);
+        out_a2.push_back(gdata.allele_2_[i]);
         mapsize = snp_name_map.size();
       }
     }
@@ -919,8 +919,8 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   printf("\nRetrieving eQTL summary information from plot region...\n");
   std::vector<std::string> out_epi_name;
   for (auto& smrrlt : smrrlts) {
-    if (smrrlt.p_HET >= threshphet) {
-      out_epi_name.push_back(smrrlt.ProbeID);
+    if (smrrlt.p_het_ >= threshphet) {
+      out_epi_name.push_back(smrrlt.probe_id_);
     }
   }
   printf(
@@ -1060,11 +1060,11 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   fputs_checked(outstr.c_str(), plotfile);
 
   for (int i = 0; i < smrrlts.size(); i++) {
-    outstr = smrrlts[i].ProbeID + ' ' + atos(smrrlts[i].ProbeChr) + ' ' + atos(smrrlts[i].Probe_bp) + ' ' +
-             smrrlts[i].Gene + ' ' + (egstart[i] == -9 ? "NA" : atos(egstart[i])) + ' ' +
-             (egend[i] == -9 ? "NA" : atos(egend[i])) + ' ' + smrrlts[i].Orien + ' ' +
-             (smrrlts[i].p_SMR + 9 < 1e-6 ? "NA" : dtos(smrrlts[i].p_SMR)) + ' ' +
-             (smrrlts[i].p_HET + 9 < 1e-6 ? "NA" : dtos(smrrlts[i].p_HET)) + '\n';
+    outstr = smrrlts[i].probe_id_ + ' ' + atos(smrrlts[i].probe_chr_) + ' ' + atos(smrrlts[i].probe_bp_) + ' ' +
+             smrrlts[i].gene_ + ' ' + (egstart[i] == -9 ? "NA" : atos(egstart[i])) + ' ' +
+             (egend[i] == -9 ? "NA" : atos(egend[i])) + ' ' + smrrlts[i].orien_ + ' ' +
+             (smrrlts[i].p_smr_ + 9 < 1e-6 ? "NA" : dtos(smrrlts[i].p_smr_)) + ' ' +
+             (smrrlts[i].p_het_ + 9 < 1e-6 ? "NA" : dtos(smrrlts[i].p_het_)) + '\n';
     if (fputs_checked(outstr.c_str(), plotfile)) {
       printf("ERROR: in writing file %s .\n", plot_path.c_str());
       exit(EXIT_FAILURE);
@@ -1077,11 +1077,11 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   }
 
   for (int i = 0; i < msmrrlts.size(); i++) {
-    outstr = msmrrlts[i].ProbeID + ' ' + atos(msmrrlts[i].ProbeChr) + ' ' + atos(msmrrlts[i].Probe_bp) + ' ' +
-             msmrrlts[i].Gene + ' ' + (mgstart[i] == -9 ? "NA" : atos(mgstart[i])) + ' ' +
-             (mgend[i] == -9 ? "NA" : atos(mgend[i])) + ' ' + msmrrlts[i].Orien + ' ' +
-             (msmrrlts[i].p_SMR + 9 < 1e-6 ? "NA" : dtos(msmrrlts[i].p_SMR)) + ' ' +
-             (msmrrlts[i].p_HET + 9 < 1e-6 ? "NA" : dtos(msmrrlts[i].p_HET)) + '\n';
+    outstr = msmrrlts[i].probe_id_ + ' ' + atos(msmrrlts[i].probe_chr_) + ' ' + atos(msmrrlts[i].probe_bp_) + ' ' +
+             msmrrlts[i].gene_ + ' ' + (mgstart[i] == -9 ? "NA" : atos(mgstart[i])) + ' ' +
+             (mgend[i] == -9 ? "NA" : atos(mgend[i])) + ' ' + msmrrlts[i].orien_ + ' ' +
+             (msmrrlts[i].p_smr_ + 9 < 1e-6 ? "NA" : dtos(msmrrlts[i].p_smr_)) + ' ' +
+             (msmrrlts[i].p_het_ + 9 < 1e-6 ? "NA" : dtos(msmrrlts[i].p_het_)) + '\n';
     if (fputs_checked(outstr.c_str(), plotfile)) {
       printf("ERROR: in writing file %s .\n", plot_path.c_str());
       exit(EXIT_FAILURE);
@@ -1094,11 +1094,11 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   }
 
   for (int i = 0; i < e2msmrrlts.size(); i++) {
-    outstr = e2msmrrlts[i].ProbeID + ' ' + atos(e2msmrrlts[i].ProbeChr) + ' ' + atos(e2msmrrlts[i].Probe_bp) + ' ' +
-             e2msmrrlts[i].Gene + ' ' + (e2mgstart[i] == -9 ? "NA" : atos(e2mgstart[i])) + ' ' +
-             (e2mgend[i] == -9 ? "NA" : atos(e2mgend[i])) + ' ' + e2msmrrlts[i].Orien + ' ' +
-             (e2msmrrlts[i].p_SMR + 9 < 1e-6 ? "NA" : dtos(e2msmrrlts[i].p_SMR)) + ' ' +
-             (e2msmrrlts[i].p_HET + 9 < 1e-6 ? "NA" : dtos(e2msmrrlts[i].p_HET)) + '\n';
+    outstr = e2msmrrlts[i].probe_id_ + ' ' + atos(e2msmrrlts[i].probe_chr_) + ' ' + atos(e2msmrrlts[i].probe_bp_) + ' ' +
+             e2msmrrlts[i].gene_ + ' ' + (e2mgstart[i] == -9 ? "NA" : atos(e2mgstart[i])) + ' ' +
+             (e2mgend[i] == -9 ? "NA" : atos(e2mgend[i])) + ' ' + e2msmrrlts[i].orien_ + ' ' +
+             (e2msmrrlts[i].p_smr_ + 9 < 1e-6 ? "NA" : dtos(e2msmrrlts[i].p_smr_)) + ' ' +
+             (e2msmrrlts[i].p_het_ + 9 < 1e-6 ? "NA" : dtos(e2msmrrlts[i].p_het_)) + '\n';
     if (fputs_checked(outstr.c_str(), plotfile)) {
       printf("ERROR: in writing file %s .\n", plot_path.c_str());
       exit(EXIT_FAILURE);
@@ -1265,22 +1265,22 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
 
   read_gwas_data(&gdata, gwasFileName);
   std::vector<int> idx1;
-  gdata.snpBp.clear();
-  gdata.snpBp.resize(gdata.snpName.size());
+  gdata.snp_bp_.clear();
+  gdata.snp_bp_.resize(gdata.snp_name_.size());
   gdata.include_.clear();
 
-  idx1.resize(gdata.snpName.size());
-  for (int l = 0; l < gdata.snpName.size(); l++) {
-    iter = bdata.snp_name_map_.find(gdata.snpName[l]);
+  idx1.resize(gdata.snp_name_.size());
+  for (int l = 0; l < gdata.snp_name_.size(); l++) {
+    iter = bdata.snp_name_map_.find(gdata.snp_name_[l]);
     if (iter != bdata.snp_name_map_.end()) idx1[l] = iter->second;
     else {
       idx1[l] = -9;
     }
   }
-  for (int i = 0; i < gdata.snpName.size(); i++) {
+  for (int i = 0; i < gdata.snp_name_.size(); i++) {
     if (idx1[i] != -9) {
       gdata.include_.push_back(i);
-      gdata.snpBp[i] = bdata.bp_[idx1[i]];
+      gdata.snp_bp_[i] = bdata.bp_[idx1[i]];
     }
   }
   printf("%ld SNPs are extracted from SNP BP: %d Kb to SNP BP: %d Kb of GWAS summary dataset.\n\n",
@@ -1335,7 +1335,7 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
   std::vector<int> egstart;
   std::vector<int> egend;
   for (auto& smrrlt : smrrlts) {
-    iter = gene_anno_map.find(smrrlt.Gene);
+    iter = gene_anno_map.find(smrrlt.gene_);
     if (iter != gene_anno_map.end()) {
       egstart.push_back(gene_anno_start[iter->second]);
       egend.push_back(gene_anno_end[iter->second]);
@@ -1363,8 +1363,8 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
   std::vector<std::string> out_epi_name;
   for (auto& smrrlt : smrrlts) {
     // output all the eQTL that passed a threshold.
-    if (threshphet == 0 || smrrlt.p_HET - threshphet >= 0) {
-      out_epi_name.push_back(smrrlt.ProbeID);
+    if (threshphet == 0 || smrrlt.p_het_ - threshphet >= 0) {
+      out_epi_name.push_back(smrrlt.probe_id_);
     }
   }
   printf(
@@ -1469,18 +1469,18 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
   std::vector<std::string> gwas_rs;
   std::vector<float> gwas_be;
   std::vector<float> gwas_se;
-  for (int i = 0; i < gdata.snpNum; i++) {
-    if (gdata.snpBp[i] >= plotfrombp && gdata.snpBp[i] <= plottobp) {
-      gwas_rs.push_back(gdata.snpName[i]);
-      gwas_be.push_back(gdata.byz[i]);
-      gwas_se.push_back(gdata.seyz[i]);
-      snp_name_map.insert(std::pair<std::string, int>(gdata.snpName[i], mapsize));
+  for (int i = 0; i < gdata.snp_num_; i++) {
+    if (gdata.snp_bp_[i] >= plotfrombp && gdata.snp_bp_[i] <= plottobp) {
+      gwas_rs.push_back(gdata.snp_name_[i]);
+      gwas_be.push_back(gdata.byz_[i]);
+      gwas_se.push_back(gdata.seyz_[i]);
+      snp_name_map.insert(std::pair<std::string, int>(gdata.snp_name_[i], mapsize));
       if (mapsize < snp_name_map.size()) {
-        out_rs.push_back(gdata.snpName[i]);
+        out_rs.push_back(gdata.snp_name_[i]);
         out_chr.push_back(curchr);
-        out_bp.push_back(gdata.snpBp[i]);
-        out_a1.push_back(gdata.allele_1[i]);
-        out_a2.push_back(gdata.allele_2[i]);
+        out_bp.push_back(gdata.snp_bp_[i]);
+        out_a1.push_back(gdata.allele_1_[i]);
+        out_a2.push_back(gdata.allele_2_[i]);
         mapsize = snp_name_map.size();
       }
     }
@@ -1538,11 +1538,11 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
   fputs_checked(outstr.c_str(), plotfile);
 
   for (int i = 0; i < smrrlts.size(); i++) {
-    outstr = smrrlts[i].ProbeID + ' ' + atos(smrrlts[i].ProbeChr) + ' ' + atos(smrrlts[i].Probe_bp) + ' ' +
-             smrrlts[i].Gene + ' ' + (egstart[i] == -9 ? "NA" : atos(egstart[i])) + ' ' +
-             (egend[i] == -9 ? "NA" : atos(egend[i])) + ' ' + smrrlts[i].Orien + ' ' +
-             (smrrlts[i].p_SMR + 9 < 1e-6 ? "NA" : dtos(smrrlts[i].p_SMR)) + ' ' +
-             (smrrlts[i].p_HET + 9 < 1e-6 ? "NA" : dtos(smrrlts[i].p_HET)) + '\n';
+    outstr = smrrlts[i].probe_id_ + ' ' + atos(smrrlts[i].probe_chr_) + ' ' + atos(smrrlts[i].probe_bp_) + ' ' +
+             smrrlts[i].gene_ + ' ' + (egstart[i] == -9 ? "NA" : atos(egstart[i])) + ' ' +
+             (egend[i] == -9 ? "NA" : atos(egend[i])) + ' ' + smrrlts[i].orien_ + ' ' +
+             (smrrlts[i].p_smr_ + 9 < 1e-6 ? "NA" : dtos(smrrlts[i].p_smr_)) + ' ' +
+             (smrrlts[i].p_het_ + 9 < 1e-6 ? "NA" : dtos(smrrlts[i].p_het_)) + '\n';
     if (fputs_checked(outstr.c_str(), plotfile)) {
       printf("ERROR: in writing file %s .\n", plot_path.c_str());
       exit(EXIT_FAILURE);
@@ -1780,29 +1780,29 @@ void count_trans(char* outFileName, char* eqtlFileName, double transThres, long 
   for (int ii = 0; ii < probNum; ii++) {
     int i = eqtlinfo.include_[ii];
     probeinfolst prbifo;
-    prbifo.bp = eqtlinfo.epi_bp_[i];
-    prbifo.probechr = eqtlinfo.epi_chr_[i];
-    strcpy2(&prbifo.probeId, eqtlinfo.epi_prb_id_[i]);
-    strcpy2(&prbifo.genename, eqtlinfo.epi_gene_[i]);
-    prbifo.orien = eqtlinfo.epi_orien_[i];
+    prbifo.bp_ = eqtlinfo.epi_bp_[i];
+    prbifo.probechr_ = eqtlinfo.epi_chr_[i];
+    strcpy2(&prbifo.probe_id_, eqtlinfo.epi_prb_id_[i]);
+    strcpy2(&prbifo.genename_, eqtlinfo.epi_gene_[i]);
+    prbifo.orien_ = eqtlinfo.epi_orien_[i];
 
     snpinfo.clear();
 
     if (eqtlinfo.rowid_.empty()) {
       for (int j = 0; j < eqtlinfo.esi_include_.size(); j++) {
         if (fabs(eqtlinfo.sexz_[i][j] + 9) > 1e-6) {
-          if ((eqtlinfo.esi_chr_[j] != prbifo.probechr ||
-               (eqtlinfo.esi_chr_[j] == prbifo.probechr && ABS(prbifo.bp - eqtlinfo.esi_bp_[j]) > cis_itvl))) {
+          if ((eqtlinfo.esi_chr_[j] != prbifo.probechr_ ||
+               (eqtlinfo.esi_chr_[j] == prbifo.probechr_ && ABS(prbifo.bp_ - eqtlinfo.esi_bp_[j]) > cis_itvl))) {
             info4trans snpinfotmp;
-            strcpy2(&snpinfotmp.snprs, eqtlinfo.esi_rs_[j]);
-            snpinfotmp.snpchr = eqtlinfo.esi_chr_[j];
-            snpinfotmp.bp = eqtlinfo.esi_bp_[j];
-            snpinfotmp.gd = j;
-            strcpy2(&snpinfotmp.a1, eqtlinfo.esi_allele1_[j]);
-            strcpy2(&snpinfotmp.a2, eqtlinfo.esi_allele2_[j]);
-            snpinfotmp.freq = eqtlinfo.esi_freq_[j];
-            snpinfotmp.beta = eqtlinfo.bxz_[i][j];
-            snpinfotmp.se = eqtlinfo.sexz_[i][j];
+            strcpy2(&snpinfotmp.snprs_, eqtlinfo.esi_rs_[j]);
+            snpinfotmp.snpchr_ = eqtlinfo.esi_chr_[j];
+            snpinfotmp.bp_ = eqtlinfo.esi_bp_[j];
+            snpinfotmp.gd_ = j;
+            strcpy2(&snpinfotmp.a1_, eqtlinfo.esi_allele1_[j]);
+            strcpy2(&snpinfotmp.a2_, eqtlinfo.esi_allele2_[j]);
+            snpinfotmp.freq_ = eqtlinfo.esi_freq_[j];
+            snpinfotmp.beta_ = eqtlinfo.bxz_[i][j];
+            snpinfotmp.se_ = eqtlinfo.sexz_[i][j];
 
             snpinfo.push_back(snpinfotmp);
           }
@@ -1815,19 +1815,19 @@ void count_trans(char* outFileName, char* eqtlFileName, double transThres, long 
       std::uint64_t numsnps = se_start - beta_start;
       for (int j = 0; j < numsnps; j++) {
         int ge_rowid = eqtlinfo.rowid_[beta_start + j];
-        if ((eqtlinfo.esi_chr_[ge_rowid] != prbifo.probechr ||
-             (eqtlinfo.esi_chr_[ge_rowid] == prbifo.probechr &&
-              ABS(prbifo.bp - eqtlinfo.esi_bp_[ge_rowid]) > cis_itvl))) {
+        if ((eqtlinfo.esi_chr_[ge_rowid] != prbifo.probechr_ ||
+             (eqtlinfo.esi_chr_[ge_rowid] == prbifo.probechr_ &&
+              ABS(prbifo.bp_ - eqtlinfo.esi_bp_[ge_rowid]) > cis_itvl))) {
           info4trans snpinfotmp;
-          snpinfotmp.beta = eqtlinfo.val_[beta_start + j];
-          snpinfotmp.se = eqtlinfo.val_[se_start + j];
-          strcpy2(&snpinfotmp.snprs, eqtlinfo.esi_rs_[ge_rowid]);
-          snpinfotmp.snpchr = eqtlinfo.esi_chr_[ge_rowid];
-          snpinfotmp.bp = eqtlinfo.esi_bp_[ge_rowid];
-          snpinfotmp.gd = ge_rowid;  // save snp id of the raw datastruct
-          strcpy2(&snpinfotmp.a1, eqtlinfo.esi_allele1_[ge_rowid]);
-          strcpy2(&snpinfotmp.a2, eqtlinfo.esi_allele2_[ge_rowid]);
-          snpinfotmp.freq = eqtlinfo.esi_freq_[ge_rowid];
+          snpinfotmp.beta_ = eqtlinfo.val_[beta_start + j];
+          snpinfotmp.se_ = eqtlinfo.val_[se_start + j];
+          strcpy2(&snpinfotmp.snprs_, eqtlinfo.esi_rs_[ge_rowid]);
+          snpinfotmp.snpchr_ = eqtlinfo.esi_chr_[ge_rowid];
+          snpinfotmp.bp_ = eqtlinfo.esi_bp_[ge_rowid];
+          snpinfotmp.gd_ = ge_rowid;  // save snp id of the raw datastruct
+          strcpy2(&snpinfotmp.a1_, eqtlinfo.esi_allele1_[ge_rowid]);
+          strcpy2(&snpinfotmp.a2_, eqtlinfo.esi_allele2_[ge_rowid]);
+          snpinfotmp.freq_ = eqtlinfo.esi_freq_[ge_rowid];
 
           snpinfo.push_back(snpinfotmp);
         }
@@ -1852,8 +1852,8 @@ void count_trans(char* outFileName, char* eqtlFileName, double transThres, long 
       double topz2 = 0;
       for (int k = 0; k < snpNumPerRegion[jj]; k++) {
         int idx = statidx + k;
-        double beta = snpinfo[slct_idx[idx]].beta;
-        double se = snpinfo[slct_idx[idx]].se;
+        double beta = snpinfo[slct_idx[idx]].beta_;
+        double se = snpinfo[slct_idx[idx]].se_;
         double z2 = beta / se;
         z2 *= z2;
         if (z2 > topz2) {
@@ -1863,16 +1863,16 @@ void count_trans(char* outFileName, char* eqtlFileName, double transThres, long 
       }
       smr << eqtlinfo.epi_prb_id_[i] << '\t' << eqtlinfo.epi_chr_[i] << '\t' << eqtlinfo.epi_bp_[i] << '\t'
           << eqtlinfo.epi_gene_[i] << '\t' << eqtlinfo.epi_orien_[i] << '\t' << regionChr[jj] << '\t' << leftbound[jj]
-          << '\t' << rightbound[jj] << '\t' << snpinfo[topid].snprs << '\t' << snpinfo[topid].snpchr << '\t'
-          << snpinfo[topid].bp << '\t' << snpinfo[topid].a1 << '\t' << snpinfo[topid].a2 << '\t'
-          << ((snpinfo[topid].freq + 9 > 1e-6) ? atos(snpinfo[topid].freq) : "NA") << '\t' << snpinfo[topid].beta
-          << '\t' << snpinfo[topid].se << '\t' << pchisq(topz2, 1) << '\n';
+          << '\t' << rightbound[jj] << '\t' << snpinfo[topid].snprs_ << '\t' << snpinfo[topid].snpchr_ << '\t'
+          << snpinfo[topid].bp_ << '\t' << snpinfo[topid].a1_ << '\t' << snpinfo[topid].a2_ << '\t'
+          << ((snpinfo[topid].freq_ + 9 > 1e-6) ? atos(snpinfo[topid].freq_) : "NA") << '\t' << snpinfo[topid].beta_
+          << '\t' << snpinfo[topid].se_ << '\t' << pchisq(topz2, 1) << '\n';
       writc++;
       statidx += snpNumPerRegion[jj];
     }
 
-    free2(&prbifo.genename);
-    free2(&prbifo.probeId);
+    free2(&prbifo.genename_);
+    free2(&prbifo.probe_id_);
   }
   free_snplist(snpinfo);
 

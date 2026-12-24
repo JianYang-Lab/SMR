@@ -203,15 +203,15 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
   }
   const std::size_t num_outcome_snps = etrait.esi_include_.size();
   GwasData gdata;
-  gdata.allele_1.resize(num_outcome_snps);
-  gdata.allele_2.resize(num_outcome_snps);
-  gdata.byz.resize(num_outcome_snps);
-  gdata.seyz.resize(num_outcome_snps);
-  gdata.freq.resize(num_outcome_snps);
-  gdata.pvalue.resize(num_outcome_snps);
-  gdata.splSize.resize(num_outcome_snps);
-  gdata.snpName.resize(num_outcome_snps);
-  gdata.snpNum = num_outcome_snps;
+  gdata.allele_1_.resize(num_outcome_snps);
+  gdata.allele_2_.resize(num_outcome_snps);
+  gdata.byz_.resize(num_outcome_snps);
+  gdata.seyz_.resize(num_outcome_snps);
+  gdata.freq_.resize(num_outcome_snps);
+  gdata.pvalue_.resize(num_outcome_snps);
+  gdata.spl_size_.resize(num_outcome_snps);
+  gdata.snp_name_.resize(num_outcome_snps);
+  gdata.snp_num_ = num_outcome_snps;
 
   int outcome_probe_wind = op_wind * 1000;
   double disp = 0.0;
@@ -219,15 +219,15 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
   inner_runtime.mute_ = true;
   for (int ii = 0; ii < etrait.prob_num_; ii++) {
     progress(ii, disp, static_cast<int>(etrait.prob_num_));
-    gdata.allele_1.resize(num_outcome_snps);
-    gdata.allele_2.resize(num_outcome_snps);
-    gdata.byz.resize(num_outcome_snps);
-    gdata.seyz.assign(num_outcome_snps, -9.0);
-    gdata.freq.resize(num_outcome_snps);
-    gdata.pvalue.assign(num_outcome_snps, -9.0);
-    gdata.splSize.resize(num_outcome_snps);
-    gdata.snpName.resize(num_outcome_snps);
-    gdata.snpNum = num_outcome_snps;
+    gdata.allele_1_.resize(num_outcome_snps);
+    gdata.allele_2_.resize(num_outcome_snps);
+    gdata.byz_.resize(num_outcome_snps);
+    gdata.seyz_.assign(num_outcome_snps, -9.0);
+    gdata.freq_.resize(num_outcome_snps);
+    gdata.pvalue_.assign(num_outcome_snps, -9.0);
+    gdata.spl_size_.resize(num_outcome_snps);
+    gdata.snp_name_.resize(num_outcome_snps);
+    gdata.snp_num_ = num_outcome_snps;
     gdata.include_.clear();
 
     std::string traitname = etrait.epi_prb_id_[ii];
@@ -238,14 +238,14 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
       for (std::size_t j = 0; j < num_outcome_snps; ++j) {
         const int raw_snp = etrait.esi_include_[j];
         if (fabs(etrait.sexz_[ii][raw_snp] + 9) > 1e-6) {
-          gdata.byz[j] = etrait.bxz_[ii][raw_snp];
-          gdata.seyz[j] = etrait.sexz_[ii][raw_snp];
+          gdata.byz_[j] = etrait.bxz_[ii][raw_snp];
+          gdata.seyz_[j] = etrait.sexz_[ii][raw_snp];
           double z = etrait.bxz_[ii][raw_snp] / etrait.sexz_[ii][raw_snp];
           double p = pchisq(z * z, 1);
-          gdata.pvalue[j] = p;
-          gdata.snpName[j] = etrait.esi_rs_[raw_snp];
-          gdata.allele_1[j] = etrait.esi_allele1_[raw_snp];
-          gdata.allele_2[j] = etrait.esi_allele2_[raw_snp];
+          gdata.pvalue_[j] = p;
+          gdata.snp_name_[j] = etrait.esi_rs_[raw_snp];
+          gdata.allele_1_[j] = etrait.esi_allele1_[raw_snp];
+          gdata.allele_2_[j] = etrait.esi_allele2_[raw_snp];
           gdata.include_.push_back(raw_snp);  // row id selected
         }
       }
@@ -257,19 +257,19 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
         const int ge_rowid = etrait.rowid_[beta_start + j];
         const int idx = outcome_snp_to_filtered[ge_rowid];
         if (idx >= 0) {
-          gdata.byz[idx] = etrait.val_[beta_start + j];
-          gdata.seyz[idx] = etrait.val_[se_start + j];
+          gdata.byz_[idx] = etrait.val_[beta_start + j];
+          gdata.seyz_[idx] = etrait.val_[se_start + j];
           double z = etrait.val_[beta_start + j] / etrait.val_[se_start + j];
           double p = pchisq(z * z, 1);
-          gdata.pvalue[idx] = p;
-          gdata.snpName[idx] = etrait.esi_rs_[ge_rowid];
-          gdata.allele_1[idx] = etrait.esi_allele1_[ge_rowid];
-          gdata.allele_2[idx] = etrait.esi_allele2_[ge_rowid];
+          gdata.pvalue_[idx] = p;
+          gdata.snp_name_[idx] = etrait.esi_rs_[ge_rowid];
+          gdata.allele_1_[idx] = etrait.esi_allele1_[ge_rowid];
+          gdata.allele_2_[idx] = etrait.esi_allele2_[ge_rowid];
           gdata.include_.push_back(idx);
         }
       }
     }
-    if (gdata.snpName.size() < m_hetero) {
+    if (gdata.snp_name_.size() < m_hetero) {
       continue;
     }
     if (cis2all) {
@@ -298,19 +298,19 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
       itemcount += smrrlts.size();
     }
     for (auto& smrrlt : smrrlts) {
-      outstr = smrrlt.ProbeID + '\t' + atos(smrrlt.ProbeChr) + '\t' + smrrlt.Gene + '\t' + atos(smrrlt.Probe_bp) +
-               '\t' + traitname + '\t' + atos(traitchr) + '\t' + traitgene + '\t' + atos(traitbp) + '\t' + smrrlt.SNP +
-               '\t' + atos(smrrlt.SNP_Chr) + '\t' + atos(smrrlt.SNP_bp) + '\t' + smrrlt.A1 + '\t' + smrrlt.A2 + '\t' +
-               atos(smrrlt.Freq) + '\t' + atos(smrrlt.b_GWAS) + '\t' + atos(smrrlt.se_GWAS) + '\t' +
-               dtos(smrrlt.p_GWAS) + '\t' + atos(smrrlt.b_eQTL) + '\t' + atos(smrrlt.se_eQTL) + '\t' +
-               dtos(smrrlt.p_eQTL) + '\t' + atos(smrrlt.b_SMR) + '\t' + atos(smrrlt.se_SMR) + '\t' +
-               dtos(smrrlt.p_SMR) + '\t';
+      outstr = smrrlt.probe_id_ + '\t' + atos(smrrlt.probe_chr_) + '\t' + smrrlt.gene_ + '\t' + atos(smrrlt.probe_bp_) +
+               '\t' + traitname + '\t' + atos(traitchr) + '\t' + traitgene + '\t' + atos(traitbp) + '\t' + smrrlt.snp_ +
+               '\t' + atos(smrrlt.snp_chr_) + '\t' + atos(smrrlt.snp_bp_) + '\t' + smrrlt.a1_ + '\t' + smrrlt.a2_ + '\t' +
+               atos(smrrlt.freq_) + '\t' + atos(smrrlt.b_gwas_) + '\t' + atos(smrrlt.se_gwas_) + '\t' +
+               dtos(smrrlt.p_gwas_) + '\t' + atos(smrrlt.b_eqtl_) + '\t' + atos(smrrlt.se_eqtl_) + '\t' +
+               dtos(smrrlt.p_eqtl_) + '\t' + atos(smrrlt.b_smr_) + '\t' + atos(smrrlt.se_smr_) + '\t' +
+               dtos(smrrlt.p_smr_) + '\t';
       if (ssmrflag)
-        outstr += dtos(smrrlt.p_SSMR) + '\t' + (smrrlt.p_HET >= 0 ? dtos(smrrlt.p_HET) : "NA") + '\t' +
-                  (smrrlt.nsnp > 0 ? atos(smrrlt.nsnp + 1) : "NA") + '\n';
+        outstr += dtos(smrrlt.p_ssmr_) + '\t' + (smrrlt.p_het_ >= 0 ? dtos(smrrlt.p_het_) : "NA") + '\t' +
+                  (smrrlt.nsnp_ > 0 ? atos(smrrlt.nsnp_ + 1) : "NA") + '\n';
       else
-        outstr += (smrrlt.p_HET >= 0 ? dtos(smrrlt.p_HET) : "NA") + '\t' +
-                  (smrrlt.nsnp > 0 ? atos(smrrlt.nsnp + 1) : "NA") + '\n';
+        outstr += (smrrlt.p_het_ >= 0 ? dtos(smrrlt.p_het_) : "NA") + '\t' +
+                  (smrrlt.nsnp_ > 0 ? atos(smrrlt.nsnp_ + 1) : "NA") + '\n';
       if (fputs_checked(outstr.c_str(), smr)) {
         printf("ERROR: in writing file %s .\n", smrfile.c_str());
         exit(EXIT_FAILURE);

@@ -330,7 +330,7 @@ void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData
     std::string probegene = esdata->epi_gene_[i];
     char probeorien = esdata->epi_orien_[i];
     init_smr_wk(&smrwk);
-    smrwk.cur_prbidx = i;
+    smrwk.cur_prbidx_ = i;
     /* step1: get cis-eQTLs */
     printf("\nInitiating the workspace of probe %s for multi-SNP SMR analysis....\n", probename.c_str());
     long maxid = fill_smr_wk(bdata, gdata, esdata, &smrwk, refSNP, cis_itvl, heidioffFlag);
@@ -338,24 +338,24 @@ void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData
       printf("WARNING: can't find target SNP %s for probe %s.\n", refSNP, probename.c_str());
       continue;
     }  // ref heidi SNP is not in selected SNPs
-    if (smrwk.bxz.size() == 0) {
+    if (smrwk.bxz_.size() == 0) {
       printf("WARNING: no SNP fetched for probe %s.\n", probename.c_str());
       continue;
     }
-    printf("%ld SNPs are included from the cis-region of the probe %s.\n", smrwk.bxz.size(), probename.c_str());
+    printf("%ld SNPs are included from the cis-region of the probe %s.\n", smrwk.bxz_.size(), probename.c_str());
     // now if you sepcify reference SNP, maxid point to this SNP, otherwise maxid is -9
     /* step2: get top-SNP */
     printf("Checking the top-SNP in the region....\n");
-    Map<VectorXd> ei_bxz(&smrwk.bxz[0], smrwk.bxz.size());
-    Map<VectorXd> ei_sexz(&smrwk.sexz[0], smrwk.sexz.size());
+    Map<VectorXd> ei_bxz(&smrwk.bxz_[0], smrwk.bxz_.size());
+    Map<VectorXd> ei_sexz(&smrwk.sexz_[0], smrwk.sexz_.size());
     if (sampleoverlap) {
       printf("Estimating the correlation ...\n");
       double z2mecs = qchisq(pmecs, 1);
       double zmecs = sqrt(z2mecs);
       std::vector<double> zxz, zyz;
-      for (int k = 0; k < smrwk.bxz.size(); k++) {
-        double z1 = smrwk.bxz[k] / smrwk.sexz[k];
-        double z2 = smrwk.byz[k] / smrwk.seyz[k];
+      for (int k = 0; k < smrwk.bxz_.size(); k++) {
+        double z1 = smrwk.bxz_[k] / smrwk.sexz_[k];
+        double z2 = smrwk.byz_[k] / smrwk.seyz_[k];
         if (fabs(z1) < zmecs && fabs(z2) < zmecs) {
           zxz.push_back(z1);
           zyz.push_back(z2);
@@ -378,7 +378,7 @@ void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData
     if (refSNP == nullptr)
       maxid = max_abs_id(zsxz);  // now maxid point to the sig eQTL SNP or ref SNP in the new datastruct(not the raw).
     double pxz_val = pchisq(zsxz[maxid] * zsxz[maxid], 1);
-    std::string topsnpname = smrwk.rs[maxid];
+    std::string topsnpname = smrwk.rs_[maxid];
     printf("The top SNP of probe %s is %s with p-value %e.\n", probename.c_str(), topsnpname.c_str(), pxz_val);
     if (refSNP == nullptr && pxz_val > p_smr) {
       printf("WARNING: no SNP passed the p-value threshold %e for Multiple-SNP SMR analysis for probe %s.\n", p_smr,
@@ -398,43 +398,43 @@ void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData
     long slct_maxid = -9;
     if (expanWind != -9) {
       for (int j = 0; j < zsxz.size(); j++) {
-        int maxid_bp = smrwk.bpsnp[maxid];
+        int maxid_bp = smrwk.bpsnp_[maxid];
         int tmplower = maxid_bp - expanWind > 0 ? maxid_bp - expanWind : 0;
         int tmpupper = maxid_bp + expanWind;
-        if (smrwk.bpsnp[j] >= tmplower && smrwk.bpsnp[j] <= tmpupper) {
-          slctId.push_back(smrwk.curId[j]);  // for get X
-          slct_bxz.push_back(smrwk.bxz[j]);
-          slct_sexz.push_back(smrwk.sexz[j]);
-          slct_byz.push_back(smrwk.byz[j]);
-          slct_seyz.push_back(smrwk.seyz[j]);
+        if (smrwk.bpsnp_[j] >= tmplower && smrwk.bpsnp_[j] <= tmpupper) {
+          slctId.push_back(smrwk.cur_id_[j]);  // for get X
+          slct_bxz.push_back(smrwk.bxz_[j]);
+          slct_sexz.push_back(smrwk.sexz_[j]);
+          slct_byz.push_back(smrwk.byz_[j]);
+          slct_seyz.push_back(smrwk.seyz_[j]);
           slct_zsxz.push_back(zsxz(j));
-          slct_snpName.push_back(smrwk.rs[j]);
+          slct_snpName.push_back(smrwk.rs_[j]);
           if (j == maxid) slct_maxid = slctId.size() - 1;
-          slct_zxz.push_back(smrwk.zxz[j]);
-          slct_pyz.push_back(smrwk.pyz[j]);
-          slct_bpsnp.push_back(smrwk.bpsnp[j]);
-          slct_snpchr.push_back(smrwk.snpchrom[j]);
-          slct_a1.push_back(smrwk.allele1[j]);
-          slct_a2.push_back(smrwk.allele2[j]);
-          slct_freq.push_back(smrwk.freq[j]);
+          slct_zxz.push_back(smrwk.zxz_[j]);
+          slct_pyz.push_back(smrwk.pyz_[j]);
+          slct_bpsnp.push_back(smrwk.bpsnp_[j]);
+          slct_snpchr.push_back(smrwk.snpchrom_[j]);
+          slct_a1.push_back(smrwk.allele1_[j]);
+          slct_a2.push_back(smrwk.allele2_[j]);
+          slct_freq.push_back(smrwk.freq_[j]);
         }
       }
     } else {
-      slctId.swap(smrwk.curId);
-      slct_bxz.swap(smrwk.bxz);
-      slct_sexz.swap(smrwk.sexz);
-      slct_byz.swap(smrwk.byz);
-      slct_seyz.swap(smrwk.seyz);
-      slct_snpName.swap(smrwk.rs);
+      slctId.swap(smrwk.cur_id_);
+      slct_bxz.swap(smrwk.bxz_);
+      slct_sexz.swap(smrwk.sexz_);
+      slct_byz.swap(smrwk.byz_);
+      slct_seyz.swap(smrwk.seyz_);
+      slct_snpName.swap(smrwk.rs_);
       slct_maxid = maxid;
       for (int j = 0; j < slct_bxz.size(); j++) slct_zsxz.push_back(zsxz(j));
-      slct_zxz.swap(smrwk.zxz);
-      slct_pyz.swap(smrwk.pyz);
-      slct_bpsnp.swap(smrwk.bpsnp);
-      slct_snpchr.swap(smrwk.snpchrom);
-      slct_a1.swap(smrwk.allele1);
-      slct_a2.swap(smrwk.allele2);
-      slct_freq.swap(smrwk.freq);
+      slct_zxz.swap(smrwk.zxz_);
+      slct_pyz.swap(smrwk.pyz_);
+      slct_bpsnp.swap(smrwk.bpsnp_);
+      slct_snpchr.swap(smrwk.snpchrom_);
+      slct_a1.swap(smrwk.allele1_);
+      slct_a2.swap(smrwk.allele2_);
+      slct_freq.swap(smrwk.freq_);
     }
 
     int out_raw_id = slctId[slct_maxid];
@@ -464,19 +464,19 @@ void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData
     /* step6: HEIDI test */
     long nsnp = -9;
     double pdev = -9;
-    smrwk.curId.swap(slctId);
-    smrwk.bxz.swap(slct_bxz);
-    smrwk.sexz.swap(slct_sexz);
-    smrwk.byz.swap(slct_byz);
-    smrwk.seyz.swap(slct_seyz);
-    smrwk.rs.swap(slct_snpName);
-    smrwk.zxz.swap(slct_zsxz);
-    smrwk.allele1.swap(slct_a1);
-    smrwk.allele2.swap(slct_a2);
-    smrwk.pyz.swap(slct_pyz);
-    smrwk.bpsnp.swap(slct_bpsnp);
-    smrwk.snpchrom.swap(slct_snpchr);
-    smrwk.freq.swap(slct_freq);
+    smrwk.cur_id_.swap(slctId);
+    smrwk.bxz_.swap(slct_bxz);
+    smrwk.sexz_.swap(slct_sexz);
+    smrwk.byz_.swap(slct_byz);
+    smrwk.seyz_.swap(slct_seyz);
+    smrwk.rs_.swap(slct_snpName);
+    smrwk.zxz_.swap(slct_zsxz);
+    smrwk.allele1_.swap(slct_a1);
+    smrwk.allele2_.swap(slct_a2);
+    smrwk.pyz_.swap(slct_pyz);
+    smrwk.bpsnp_.swap(slct_bpsnp);
+    smrwk.snpchrom_.swap(slct_snpchr);
+    smrwk.freq_.swap(slct_freq);
 
     if (!heidioffFlag && pxy_max < heidiskipthresh) {
       printf("Conducting HEIDI test...\n");
@@ -487,29 +487,29 @@ void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData
       printf("skip HEIDI test for probe %s\n", probename.c_str());
     }
     SmrResult currlt;
-    currlt.ProbeID = probename;
-    currlt.ProbeChr = probechr;
-    currlt.Gene = probegene;
-    currlt.Probe_bp = probebp;
-    currlt.Orien = probeorien;
-    currlt.SNP = topsnpname;
-    currlt.SNP_Chr = esdata->esi_chr_[out_raw_id];
-    currlt.SNP_bp = esdata->esi_bp_[out_raw_id];
-    currlt.A1 = esdata->esi_allele1_[out_raw_id];
-    currlt.A2 = esdata->esi_allele2_[out_raw_id];
-    currlt.Freq = bdata->mu_[bdata->include_[out_raw_id]] / 2;
-    currlt.b_GWAS = byz_max;
-    currlt.se_GWAS = seyz_max;
-    currlt.p_GWAS = pyz_max;
-    currlt.b_eQTL = bxz_max;
-    currlt.se_eQTL = sexz_max;
-    currlt.p_eQTL = pxz_val;
-    currlt.b_SMR = bxy_max;
-    currlt.se_SMR = sexy_max;
-    currlt.p_SMR = pxy_max;
-    currlt.p_SSMR = set_pval_smr;
-    currlt.p_HET = pdev;
-    currlt.nsnp = static_cast<int>(nsnp);
+    currlt.probe_id_ = probename;
+    currlt.probe_chr_ = probechr;
+    currlt.gene_ = probegene;
+    currlt.probe_bp_ = probebp;
+    currlt.orien_ = probeorien;
+    currlt.snp_ = topsnpname;
+    currlt.snp_chr_ = esdata->esi_chr_[out_raw_id];
+    currlt.snp_bp_ = esdata->esi_bp_[out_raw_id];
+    currlt.a1_ = esdata->esi_allele1_[out_raw_id];
+    currlt.a2_ = esdata->esi_allele2_[out_raw_id];
+    currlt.freq_ = bdata->mu_[bdata->include_[out_raw_id]] / 2;
+    currlt.b_gwas_ = byz_max;
+    currlt.se_gwas_ = seyz_max;
+    currlt.p_gwas_ = pyz_max;
+    currlt.b_eqtl_ = bxz_max;
+    currlt.se_eqtl_ = sexz_max;
+    currlt.p_eqtl_ = pxz_val;
+    currlt.b_smr_ = bxy_max;
+    currlt.se_smr_ = sexy_max;
+    currlt.p_smr_ = pxy_max;
+    currlt.p_ssmr_ = set_pval_smr;
+    currlt.p_het_ = pdev;
+    currlt.nsnp_ = static_cast<int>(nsnp);
     smrrlts.push_back(std::move(currlt));
   }
   free_gwas_data(gdata);
@@ -920,14 +920,14 @@ static void smr_multiple_snp_core(
         printf("%s is not found in BESD file.\n", set_name[ii].c_str());
         continue;
       } else {
-        smrwk.cur_prbidx = iter->second;
+        smrwk.cur_prbidx_ = iter->second;
         if (gene_chr[ii] != esdata.epi_chr_[iter->second]) {
           printf("Error: Inconsistency of probe chromosome of probe %s in the BESD file and the set file.\n",
                  set_name[ii].c_str());
           printf("Currently this software only supports multi-SNP SMR analysis for the cis-region.\n");
           exit(EXIT_FAILURE);
         } else {
-          smrwk.cur_chr = gene_chr[ii];
+          smrwk.cur_chr_ = gene_chr[ii];
           probebp = esdata.epi_bp_[iter->second];
           probegene = esdata.epi_gene_[iter->second];
         }
@@ -943,7 +943,7 @@ static void smr_multiple_snp_core(
       }
 
       if (refSNP != nullptr && maxid == -9) continue;  // heidi SNP is not in selected SNPs
-      if (smrwk.bxz.size() == 0) continue;
+      if (smrwk.bxz_.size() == 0) continue;
 
       std::vector<std::uint32_t> slctId;
       std::vector<int> slct_bpsnp, slct_snpchr;
@@ -953,40 +953,40 @@ static void smr_multiple_snp_core(
       long slct_maxid;
       if (snpset.size() == 0) {
         // gene list
-        slctId.swap(smrwk.curId);
-        slct_bxz.swap(smrwk.bxz);
-        slct_sexz.swap(smrwk.sexz);
-        slct_byz.swap(smrwk.byz);
-        slct_seyz.swap(smrwk.seyz);
-        slct_snpName.swap(smrwk.rs);
-        slct_bpsnp.swap(smrwk.bpsnp);
-        slct_snpchr.swap(smrwk.snpchrom);
-        slct_a1.swap(smrwk.allele1);
-        slct_a2.swap(smrwk.allele2);
-        slct_freq.swap(smrwk.freq);
-        slct_zxz.swap(smrwk.zxz);
-        slct_pyz.swap(smrwk.pyz);
+        slctId.swap(smrwk.cur_id_);
+        slct_bxz.swap(smrwk.bxz_);
+        slct_sexz.swap(smrwk.sexz_);
+        slct_byz.swap(smrwk.byz_);
+        slct_seyz.swap(smrwk.seyz_);
+        slct_snpName.swap(smrwk.rs_);
+        slct_bpsnp.swap(smrwk.bpsnp_);
+        slct_snpchr.swap(smrwk.snpchrom_);
+        slct_a1.swap(smrwk.allele1_);
+        slct_a2.swap(smrwk.allele2_);
+        slct_freq.swap(smrwk.freq_);
+        slct_zxz.swap(smrwk.zxz_);
+        slct_pyz.swap(smrwk.pyz_);
 
       } else {
         // set list
         std::vector<int> matchidx;
-        match_only(snpset[ii], smrwk.rs, matchidx);
+        match_only(snpset[ii], smrwk.rs_, matchidx);
         if (refSNP != nullptr && std::find(matchidx.begin(), matchidx.end(), maxid) == matchidx.end()) continue;
 
         for (int j : matchidx) {
-          slctId.push_back(smrwk.curId[j]);
-          slct_bxz.push_back(smrwk.bxz[j]);
-          slct_sexz.push_back(smrwk.sexz[j]);
-          slct_byz.push_back(smrwk.byz[j]);
-          slct_seyz.push_back(smrwk.seyz[j]);
-          slct_snpName.push_back(smrwk.rs[j]);
-          slct_pyz.push_back(smrwk.pyz[j]);
-          slct_zxz.push_back(smrwk.zxz[j]);
-          slct_bpsnp.push_back(smrwk.bpsnp[j]);
-          slct_snpchr.push_back(smrwk.snpchrom[j]);
-          slct_a1.push_back(smrwk.allele1[j]);
-          slct_a2.push_back(smrwk.allele2[j]);
-          slct_freq.push_back(smrwk.freq[j]);
+          slctId.push_back(smrwk.cur_id_[j]);
+          slct_bxz.push_back(smrwk.bxz_[j]);
+          slct_sexz.push_back(smrwk.sexz_[j]);
+          slct_byz.push_back(smrwk.byz_[j]);
+          slct_seyz.push_back(smrwk.seyz_[j]);
+          slct_snpName.push_back(smrwk.rs_[j]);
+          slct_pyz.push_back(smrwk.pyz_[j]);
+          slct_zxz.push_back(smrwk.zxz_[j]);
+          slct_bpsnp.push_back(smrwk.bpsnp_[j]);
+          slct_snpchr.push_back(smrwk.snpchrom_[j]);
+          slct_a1.push_back(smrwk.allele1_[j]);
+          slct_a2.push_back(smrwk.allele2_[j]);
+          slct_freq.push_back(smrwk.freq_[j]);
         }
         if (refSNP != nullptr) {
           auto ref_position = std::find(matchidx.begin(), matchidx.end(), maxid);
@@ -1057,19 +1057,19 @@ static void smr_multiple_snp_core(
 
       long nsnp = -9;
       double pdev = -9;
-      smrwk.curId.swap(slctId);
-      smrwk.bxz.swap(slct_bxz);
-      smrwk.sexz.swap(slct_sexz);
-      smrwk.byz.swap(slct_byz);
-      smrwk.seyz.swap(slct_seyz);
-      smrwk.rs.swap(slct_snpName);
-      smrwk.allele1.swap(slct_a1);
-      smrwk.allele2.swap(slct_a2);
-      smrwk.pyz.swap(slct_pyz);
-      smrwk.zxz.swap(slct_zxz);
-      smrwk.bpsnp.swap(slct_bpsnp);
-      smrwk.snpchrom.swap(slct_snpchr);
-      smrwk.freq.swap(slct_freq);
+      smrwk.cur_id_.swap(slctId);
+      smrwk.bxz_.swap(slct_bxz);
+      smrwk.sexz_.swap(slct_sexz);
+      smrwk.byz_.swap(slct_byz);
+      smrwk.seyz_.swap(slct_seyz);
+      smrwk.rs_.swap(slct_snpName);
+      smrwk.allele1_.swap(slct_a1);
+      smrwk.allele2_.swap(slct_a2);
+      smrwk.pyz_.swap(slct_pyz);
+      smrwk.zxz_.swap(slct_zxz);
+      smrwk.bpsnp_.swap(slct_bpsnp);
+      smrwk.snpchrom_.swap(slct_snpchr);
+      smrwk.freq_.swap(slct_freq);
 
       if (!heidioffFlag && pxy_max < heidiskipthresh) {
         printf("Conducting HEIDI test...\n");
@@ -1087,7 +1087,7 @@ static void smr_multiple_snp_core(
       outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + topsnpname + '\t' +
                atos(esdata.esi_chr_[out_raw_id]) + '\t' + atos(esdata.esi_bp_[out_raw_id]) + '\t' +
                esdata.esi_allele1_[out_raw_id] + '\t' + esdata.esi_allele2_[out_raw_id] + '\t' +
-               atos(bFileName ? bdata.mu_[bdata.include_[out_raw_id]] / 2 : smrwk.freq[slct_maxid]) + '\t';
+               atos(bFileName ? bdata.mu_[bdata.include_[out_raw_id]] / 2 : smrwk.freq_[slct_maxid]) + '\t';
       outstr += atos(byz_max) + '\t' + atos(seyz_max) + '\t' + dtos(pyz_max) + '\t';
       outstr += atos(bxz_max) + '\t' + atos(sexz_max) + '\t' + dtos(pxz_max) + '\t';
       outstr += atos(bxy_max) + '\t' + atos(sexy_max) + '\t' + dtos(pxy_max) + '\t' + dtos(set_pval_smr) + '\t' +
@@ -1116,7 +1116,7 @@ static void smr_multiple_snp_core(
       std::string probegene = esdata.epi_gene_[i];
 
       init_smr_wk(&smrwk);
-      smrwk.cur_prbidx = i;
+      smrwk.cur_prbidx_ = i;
       // step1: get cis-eQTLs
 
       long maxid;
@@ -1132,14 +1132,14 @@ static void smr_multiple_snp_core(
         printf("WARNING: can't find target SNP %s for probe %s.\n", refSNP, probename.c_str());
         continue;
       }  // ref heidi SNP is not in selected SNPs
-      if (smrwk.bxz.size() == 0) {
+      if (smrwk.bxz_.size() == 0) {
         continue;
       }
       // now if you sepcify reference SNP, maxid point to this SNP, otherwise maxid is -9
 
       // step2: get top-SNP
-      Map<VectorXd> ei_bxz(&smrwk.bxz[0], smrwk.bxz.size());
-      Map<VectorXd> ei_sexz(&smrwk.sexz[0], smrwk.sexz.size());
+      Map<VectorXd> ei_bxz(&smrwk.bxz_[0], smrwk.bxz_.size());
+      Map<VectorXd> ei_sexz(&smrwk.sexz_[0], smrwk.sexz_.size());
       VectorXd zsxz;
       zsxz = ei_bxz.array() / ei_sexz.array();
       if (refSNP == nullptr)
@@ -1147,12 +1147,12 @@ static void smr_multiple_snp_core(
       double pxz_val = pchisq(zsxz[maxid] * zsxz[maxid], 1);
       // double computing, consistency should be checked
       for (int tid = 0; tid < zsxz.size(); tid++) {
-        if (fabs(zsxz(tid) - smrwk.zxz[tid]) > 1e-3) {
-          printf("ERROR: zxz not consistent %f vs %f. please report this.\n", zsxz(tid), smrwk.zxz[tid]);
+        if (fabs(zsxz(tid) - smrwk.zxz_[tid]) > 1e-3) {
+          printf("ERROR: zxz not consistent %f vs %f. please report this.\n", zsxz(tid), smrwk.zxz_[tid]);
           exit(EXIT_FAILURE);
         }
       }
-      std::string topsnpname = smrwk.rs[maxid];
+      std::string topsnpname = smrwk.rs_[maxid];
       if (refSNP == nullptr && pxz_val > p_smr) {
         continue;
       } else {
@@ -1167,43 +1167,43 @@ static void smr_multiple_snp_core(
       long slct_maxid = -9;
       if (expanWind != -9) {
         for (int j = 0; j < zsxz.size(); j++) {
-          int maxid_bp = smrwk.bpsnp[maxid];
+          int maxid_bp = smrwk.bpsnp_[maxid];
           int tmplower = maxid_bp - expanWind > 0 ? maxid_bp - expanWind : 0;
           int tmpupper = maxid_bp + expanWind;
-          if (smrwk.bpsnp[j] >= tmplower && smrwk.bpsnp[j] <= tmpupper) {
-            slctId.push_back(smrwk.curId[j]);  // for get X
-            slct_bxz.push_back(smrwk.bxz[j]);
-            slct_sexz.push_back(smrwk.sexz[j]);
-            slct_byz.push_back(smrwk.byz[j]);
-            slct_seyz.push_back(smrwk.seyz[j]);
+          if (smrwk.bpsnp_[j] >= tmplower && smrwk.bpsnp_[j] <= tmpupper) {
+            slctId.push_back(smrwk.cur_id_[j]);  // for get X
+            slct_bxz.push_back(smrwk.bxz_[j]);
+            slct_sexz.push_back(smrwk.sexz_[j]);
+            slct_byz.push_back(smrwk.byz_[j]);
+            slct_seyz.push_back(smrwk.seyz_[j]);
             slct_zsxz.push_back(zsxz(j));
-            slct_snpName.push_back(smrwk.rs[j]);
+            slct_snpName.push_back(smrwk.rs_[j]);
             if (j == maxid) slct_maxid = slctId.size() - 1;
-            slct_zxz.push_back(smrwk.zxz[j]);
-            slct_pyz.push_back(smrwk.pyz[j]);
-            slct_bpsnp.push_back(smrwk.bpsnp[j]);
-            slct_snpchr.push_back(smrwk.snpchrom[j]);
-            slct_a1.push_back(smrwk.allele1[j]);
-            slct_a2.push_back(smrwk.allele2[j]);
-            slct_freq.push_back(smrwk.freq[j]);
+            slct_zxz.push_back(smrwk.zxz_[j]);
+            slct_pyz.push_back(smrwk.pyz_[j]);
+            slct_bpsnp.push_back(smrwk.bpsnp_[j]);
+            slct_snpchr.push_back(smrwk.snpchrom_[j]);
+            slct_a1.push_back(smrwk.allele1_[j]);
+            slct_a2.push_back(smrwk.allele2_[j]);
+            slct_freq.push_back(smrwk.freq_[j]);
           }
         }
       } else {
-        slctId.swap(smrwk.curId);
-        slct_bxz.swap(smrwk.bxz);
-        slct_sexz.swap(smrwk.sexz);
-        slct_byz.swap(smrwk.byz);
-        slct_seyz.swap(smrwk.seyz);
-        slct_snpName.swap(smrwk.rs);
+        slctId.swap(smrwk.cur_id_);
+        slct_bxz.swap(smrwk.bxz_);
+        slct_sexz.swap(smrwk.sexz_);
+        slct_byz.swap(smrwk.byz_);
+        slct_seyz.swap(smrwk.seyz_);
+        slct_snpName.swap(smrwk.rs_);
         slct_maxid = maxid;
         for (int j = 0; j < slct_bxz.size(); j++) slct_zsxz.push_back(zsxz(j));
-        slct_zxz.swap(smrwk.zxz);
-        slct_pyz.swap(smrwk.pyz);
-        slct_bpsnp.swap(smrwk.bpsnp);
-        slct_snpchr.swap(smrwk.snpchrom);
-        slct_a1.swap(smrwk.allele1);
-        slct_a2.swap(smrwk.allele2);
-        slct_freq.swap(smrwk.freq);
+        slct_zxz.swap(smrwk.zxz_);
+        slct_pyz.swap(smrwk.pyz_);
+        slct_bpsnp.swap(smrwk.bpsnp_);
+        slct_snpchr.swap(smrwk.snpchrom_);
+        slct_a1.swap(smrwk.allele1_);
+        slct_a2.swap(smrwk.allele2_);
+        slct_freq.swap(smrwk.freq_);
       }
 
       int out_raw_id = slctId[slct_maxid];
@@ -1270,19 +1270,19 @@ static void smr_multiple_snp_core(
       // step6: HEIDI test
       long nsnp = -9;
       double pdev = -9;
-      smrwk.curId.swap(slctId);
-      smrwk.bxz.swap(slct_bxz);
-      smrwk.sexz.swap(slct_sexz);
-      smrwk.byz.swap(slct_byz);
-      smrwk.seyz.swap(slct_seyz);
-      smrwk.rs.swap(slct_snpName);
-      smrwk.zxz.swap(slct_zsxz);
-      smrwk.allele1.swap(slct_a1);
-      smrwk.allele2.swap(slct_a2);
-      smrwk.pyz.swap(slct_pyz);
-      smrwk.bpsnp.swap(slct_bpsnp);
-      smrwk.snpchrom.swap(slct_snpchr);
-      smrwk.freq.swap(slct_freq);
+      smrwk.cur_id_.swap(slctId);
+      smrwk.bxz_.swap(slct_bxz);
+      smrwk.sexz_.swap(slct_sexz);
+      smrwk.byz_.swap(slct_byz);
+      smrwk.seyz_.swap(slct_seyz);
+      smrwk.rs_.swap(slct_snpName);
+      smrwk.zxz_.swap(slct_zsxz);
+      smrwk.allele1_.swap(slct_a1);
+      smrwk.allele2_.swap(slct_a2);
+      smrwk.pyz_.swap(slct_pyz);
+      smrwk.bpsnp_.swap(slct_bpsnp);
+      smrwk.snpchrom_.swap(slct_snpchr);
+      smrwk.freq_.swap(slct_freq);
 
       if (!heidioffFlag && pxy_max < heidiskipthresh) {
         if (bFileName) {
@@ -1306,7 +1306,7 @@ static void smr_multiple_snp_core(
         outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + topsnpname +
                  '\t' + atos(esdata.esi_chr_[out_raw_id]) + '\t' + atos(esdata.esi_bp_[out_raw_id]) + '\t' +
                  esdata.esi_allele1_[out_raw_id] + '\t' + esdata.esi_allele2_[out_raw_id] + '\t' +
-                 atos(smrwk.freq[slct_maxid]) + '\t';
+                 atos(smrwk.freq_[slct_maxid]) + '\t';
       }
 
       outstr += atos(byz_max) + '\t' + atos(seyz_max) + '\t' + dtos(pyz_max) + '\t';

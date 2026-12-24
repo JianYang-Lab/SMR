@@ -236,12 +236,12 @@ double heidi_test(BedData* bdata, SmrWorkspace* smrwk, long maxid, double ld_top
   VectorXd ld_v;
   MatrixXd _X;
   std::vector<int> sn_ids;
-  Map<VectorXd> ei_bxz(&smrwk->bxz[0], smrwk->bxz.size());
-  Map<VectorXd> ei_sexz(&smrwk->sexz[0], smrwk->sexz.size());
+  Map<VectorXd> ei_bxz(&smrwk->bxz_[0], smrwk->bxz_.size());
+  Map<VectorXd> ei_sexz(&smrwk->sexz_[0], smrwk->sexz_.size());
 
   VectorXd zsxz = ei_bxz.array() / ei_sexz.array();
 
-  make_x_mat(bdata, smrwk->curId, _X);
+  make_x_mat(bdata, smrwk->cur_id_, _X);
   ld_calc_o2m(ld_v, maxid, _X);
   if (fabs(ld_top - 1) < 1e-6) get_square_idxes(sn_ids, zsxz, threshold);
   else get_square_ldpruning_idxes(sn_ids, zsxz, threshold, ld_v, maxid, ld_top);
@@ -261,10 +261,10 @@ double heidi_test(BedData* bdata, SmrWorkspace* smrwk, long maxid, double ld_top
   _X_heidi.resize(_X.rows(), sn_ids.size());
 
   for (int j = 0; j < sn_ids.size(); j++) {
-    _byz[j] = smrwk->byz[sn_ids[j]];
-    _seyz[j] = smrwk->seyz[sn_ids[j]];
-    bxz_[j] = smrwk->bxz[sn_ids[j]];
-    sexz_[j] = smrwk->sexz[sn_ids[j]];
+    _byz[j] = smrwk->byz_[sn_ids[j]];
+    _seyz[j] = smrwk->seyz_[sn_ids[j]];
+    bxz_[j] = smrwk->bxz_[sn_ids[j]];
+    sexz_[j] = smrwk->sexz_[sn_ids[j]];
     _zsxz[j] = zsxz(sn_ids[j]);
     _X_heidi.col(j) = _X.col(sn_ids[j]);
   }
@@ -280,28 +280,28 @@ double heidi_test(BedData* bdata, SmrWorkspace* smrwk, long maxid, double ld_top
 }
 void update_snidx(SmrWorkspace* smrwk, std::vector<int>& sn_ids, int max_snp_slct, std::string forwhat) {
   if (sn_ids.size() > max_snp_slct) {
-    auto cmp = [&](int a, int b) { return fabs(smrwk->zxz[a]) > fabs(smrwk->zxz[b]); };
+    auto cmp = [&](int a, int b) { return fabs(smrwk->zxz_[a]) > fabs(smrwk->zxz_[b]); };
     std::nth_element(sn_ids.begin(), sn_ids.begin() + max_snp_slct, sn_ids.end(), cmp);
     sn_ids.resize(max_snp_slct);
     std::sort(sn_ids.begin(), sn_ids.end(), cmp);
   }
 }
 void extract_smrwk(SmrWorkspace* smrwk, std::vector<int>& sn_ids, SmrWorkspace* smrwk2) {
-  smrwk2->init(smrwk->cur_chr, smrwk->cur_prbidx, sn_ids.size());
+  smrwk2->init(smrwk->cur_chr_, smrwk->cur_prbidx_, sn_ids.size());
   for (int sn_id : sn_ids) {
-    smrwk2->bxz.push_back(smrwk->bxz[sn_id]);
-    smrwk2->sexz.push_back(smrwk->sexz[sn_id]);
-    smrwk2->freq.push_back(smrwk->freq[sn_id]);
-    smrwk2->byz.push_back(smrwk->byz[sn_id]);
-    smrwk2->seyz.push_back(smrwk->seyz[sn_id]);
-    smrwk2->pyz.push_back(smrwk->pyz[sn_id]);
-    smrwk2->zxz.push_back(smrwk->zxz[sn_id]);
-    smrwk2->curId.push_back(smrwk->curId[sn_id]);
-    smrwk2->bpsnp.push_back(smrwk->bpsnp[sn_id]);
-    smrwk2->snpchrom.push_back(smrwk->snpchrom[sn_id]);
-    smrwk2->rs.push_back(smrwk->rs[sn_id]);
-    smrwk2->allele1.push_back(smrwk->allele1[sn_id]);
-    smrwk2->allele2.push_back(smrwk->allele2[sn_id]);
+    smrwk2->bxz_.push_back(smrwk->bxz_[sn_id]);
+    smrwk2->sexz_.push_back(smrwk->sexz_[sn_id]);
+    smrwk2->freq_.push_back(smrwk->freq_[sn_id]);
+    smrwk2->byz_.push_back(smrwk->byz_[sn_id]);
+    smrwk2->seyz_.push_back(smrwk->seyz_[sn_id]);
+    smrwk2->pyz_.push_back(smrwk->pyz_[sn_id]);
+    smrwk2->zxz_.push_back(smrwk->zxz_[sn_id]);
+    smrwk2->cur_id_.push_back(smrwk->cur_id_[sn_id]);
+    smrwk2->bpsnp_.push_back(smrwk->bpsnp_[sn_id]);
+    smrwk2->snpchrom_.push_back(smrwk->snpchrom_[sn_id]);
+    smrwk2->rs_.push_back(smrwk->rs_[sn_id]);
+    smrwk2->allele1_.push_back(smrwk->allele1_[sn_id]);
+    smrwk2->allele2_.push_back(smrwk->allele2_[sn_id]);
   }
 }
 void rm_cor_sbat(const MatrixXd& R, double R_cutoff, int m, std::vector<int>& rm_ID1) {
@@ -364,33 +364,33 @@ void update_smrwk(SmrWorkspace* smrwk, std::vector<int>& sn_ids) {
   allele2.resize(sn_ids.size());
 
   for (size_t j = 0; j < sn_ids.size(); j++) {
-    byz[j] = smrwk->byz[sn_ids[j]];
-    seyz[j] = smrwk->seyz[sn_ids[j]];
-    bxz[j] = smrwk->bxz[sn_ids[j]];
-    sexz[j] = smrwk->sexz[sn_ids[j]];
-    zxz[j] = smrwk->zxz[sn_ids[j]];
-    freq[j] = smrwk->freq[sn_ids[j]];
-    pyz[j] = smrwk->pyz[sn_ids[j]];
-    curId[j] = smrwk->curId[sn_ids[j]];
-    bpsnp[j] = smrwk->bpsnp[sn_ids[j]];
-    snpchrom[j] = smrwk->snpchrom[sn_ids[j]];
-    rs[j] = smrwk->rs[sn_ids[j]];
-    allele1[j] = smrwk->allele1[sn_ids[j]];
-    allele2[j] = smrwk->allele2[sn_ids[j]];
+    byz[j] = smrwk->byz_[sn_ids[j]];
+    seyz[j] = smrwk->seyz_[sn_ids[j]];
+    bxz[j] = smrwk->bxz_[sn_ids[j]];
+    sexz[j] = smrwk->sexz_[sn_ids[j]];
+    zxz[j] = smrwk->zxz_[sn_ids[j]];
+    freq[j] = smrwk->freq_[sn_ids[j]];
+    pyz[j] = smrwk->pyz_[sn_ids[j]];
+    curId[j] = smrwk->cur_id_[sn_ids[j]];
+    bpsnp[j] = smrwk->bpsnp_[sn_ids[j]];
+    snpchrom[j] = smrwk->snpchrom_[sn_ids[j]];
+    rs[j] = smrwk->rs_[sn_ids[j]];
+    allele1[j] = smrwk->allele1_[sn_ids[j]];
+    allele2[j] = smrwk->allele2_[sn_ids[j]];
   }
-  smrwk->bxz.swap(bxz);
-  smrwk->sexz.swap(sexz);
-  smrwk->freq.swap(freq);
-  smrwk->byz.swap(byz);
-  smrwk->seyz.swap(seyz);
-  smrwk->pyz.swap(pyz);
-  smrwk->zxz.swap(zxz);
-  smrwk->curId.swap(curId);
-  smrwk->bpsnp.swap(bpsnp);
-  smrwk->snpchrom.swap(snpchrom);
-  smrwk->rs.swap(rs);
-  smrwk->allele1.swap(allele1);
-  smrwk->allele2.swap(allele2);
+  smrwk->bxz_.swap(bxz);
+  smrwk->sexz_.swap(sexz);
+  smrwk->freq_.swap(freq);
+  smrwk->byz_.swap(byz);
+  smrwk->seyz_.swap(seyz);
+  smrwk->pyz_.swap(pyz);
+  smrwk->zxz_.swap(zxz);
+  smrwk->cur_id_.swap(curId);
+  smrwk->bpsnp_.swap(bpsnp);
+  smrwk->snpchrom_.swap(snpchrom);
+  smrwk->rs_.swap(rs);
+  smrwk->allele1_.swap(allele1);
+  smrwk->allele2_.swap(allele2);
 }
 void update_smrwk_x(SmrWorkspace* smrwk, std::vector<int>& sn_ids, MatrixXd& X) {
   std::vector<double> byz, seyz, bxz, sexz, zxz, freq, pyz;
@@ -414,34 +414,34 @@ void update_smrwk_x(SmrWorkspace* smrwk, std::vector<int>& sn_ids, MatrixXd& X) 
   _X.resize(X.rows(), sn_ids.size());
 
   for (size_t j = 0; j < sn_ids.size(); j++) {
-    byz[j] = smrwk->byz[sn_ids[j]];
-    seyz[j] = smrwk->seyz[sn_ids[j]];
-    bxz[j] = smrwk->bxz[sn_ids[j]];
-    sexz[j] = smrwk->sexz[sn_ids[j]];
-    zxz[j] = smrwk->zxz[sn_ids[j]];
-    freq[j] = smrwk->freq[sn_ids[j]];
-    pyz[j] = smrwk->pyz[sn_ids[j]];
-    curId[j] = smrwk->curId[sn_ids[j]];
-    bpsnp[j] = smrwk->bpsnp[sn_ids[j]];
-    snpchrom[j] = smrwk->snpchrom[sn_ids[j]];
-    rs[j] = smrwk->rs[sn_ids[j]];
-    allele1[j] = smrwk->allele1[sn_ids[j]];
-    allele2[j] = smrwk->allele2[sn_ids[j]];
+    byz[j] = smrwk->byz_[sn_ids[j]];
+    seyz[j] = smrwk->seyz_[sn_ids[j]];
+    bxz[j] = smrwk->bxz_[sn_ids[j]];
+    sexz[j] = smrwk->sexz_[sn_ids[j]];
+    zxz[j] = smrwk->zxz_[sn_ids[j]];
+    freq[j] = smrwk->freq_[sn_ids[j]];
+    pyz[j] = smrwk->pyz_[sn_ids[j]];
+    curId[j] = smrwk->cur_id_[sn_ids[j]];
+    bpsnp[j] = smrwk->bpsnp_[sn_ids[j]];
+    snpchrom[j] = smrwk->snpchrom_[sn_ids[j]];
+    rs[j] = smrwk->rs_[sn_ids[j]];
+    allele1[j] = smrwk->allele1_[sn_ids[j]];
+    allele2[j] = smrwk->allele2_[sn_ids[j]];
     _X.col(j) = X.col(sn_ids[j]);
   }
-  smrwk->bxz.swap(bxz);
-  smrwk->sexz.swap(sexz);
-  smrwk->freq.swap(freq);
-  smrwk->byz.swap(byz);
-  smrwk->seyz.swap(seyz);
-  smrwk->pyz.swap(pyz);
-  smrwk->zxz.swap(zxz);
-  smrwk->curId.swap(curId);
-  smrwk->bpsnp.swap(bpsnp);
-  smrwk->snpchrom.swap(snpchrom);
-  smrwk->rs.swap(rs);
-  smrwk->allele1.swap(allele1);
-  smrwk->allele2.swap(allele2);
+  smrwk->bxz_.swap(bxz);
+  smrwk->sexz_.swap(sexz);
+  smrwk->freq_.swap(freq);
+  smrwk->byz_.swap(byz);
+  smrwk->seyz_.swap(seyz);
+  smrwk->pyz_.swap(pyz);
+  smrwk->zxz_.swap(zxz);
+  smrwk->cur_id_.swap(curId);
+  smrwk->bpsnp_.swap(bpsnp);
+  smrwk->snpchrom_.swap(snpchrom);
+  smrwk->rs_.swap(rs);
+  smrwk->allele1_.swap(allele1);
+  smrwk->allele2_.swap(allele2);
   X.swap(_X);
 }
 // New HEIDI procedure (default, --heidi-mtd 1): select SNPs by eQTL threshold,
@@ -454,8 +454,8 @@ double heidi_test_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, doub
   MatrixXd _X;
   std::vector<int> sn_ids;
   double pthres = pchisq(threshold, 1);
-  for (int i = 0; i < smrwk->zxz.size(); i++) {
-    if (smrwk->zxz[i] * smrwk->zxz[i] - threshold > 1e-6) sn_ids.push_back(i);
+  for (int i = 0; i < smrwk->zxz_.size(); i++) {
+    if (smrwk->zxz_[i] * smrwk->zxz_[i] - threshold > 1e-6) sn_ids.push_back(i);
   }
   if (sn_ids.size() < m_hetero) {
     return -9;
@@ -464,16 +464,16 @@ double heidi_test_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, doub
 
   SmrWorkspace smrwk_heidi;
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
-  long maxid_heidi = max_abs_id(smrwk_heidi.zxz);
+  long maxid_heidi = max_abs_id(smrwk_heidi.zxz_);
 
-  make_x_mat(bdata, smrwk_heidi.curId, _X);
+  make_x_mat(bdata, smrwk_heidi.cur_id_, _X);
   spdlog::debug("Removing SNPs with LD r-squared between top-SNP {:<11} > {} or < {}...",
-                smrwk_heidi.rs[maxid_heidi].c_str(), ldr2_top, ld_min);
+                smrwk_heidi.rs_[maxid_heidi].c_str(), ldr2_top, ld_min);
   ld_calc_o2m(ld_v, maxid_heidi, _X);
 
   if (fabs(ldr2_top - 1) > 1e-6 || ld_min > 0) {
     sn_ids.clear();
-    for (int i = 0; i < smrwk_heidi.zxz.size(); i++) {
+    for (int i = 0; i < smrwk_heidi.zxz_.size(); i++) {
       if (i != maxid_heidi) {
         double ldr2tmp = ld_v(i) * ld_v(i);
         if ((ldr2tmp < ldr2_top) && (ldr2tmp > ld_min)) sn_ids.push_back(i);
@@ -482,16 +482,16 @@ double heidi_test_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, doub
       }
     }
   }
-  spdlog::debug("{:3d} SNPs are removed and {:3d} SNPs are retained.", smrwk_heidi.zxz.size() - sn_ids.size(),
+  spdlog::debug("{:3d} SNPs are removed and {:3d} SNPs are retained.", smrwk_heidi.zxz_.size() - sn_ids.size(),
                 sn_ids.size());
   if (sn_ids.size() < m_hetero) {
     return -9;
   }
 
   update_smrwk_x(&smrwk_heidi, sn_ids, _X);
-  maxid_heidi = max_abs_id(smrwk_heidi.zxz);
+  maxid_heidi = max_abs_id(smrwk_heidi.zxz_);
 
-  int m = static_cast<int>(smrwk_heidi.bxz.size());
+  int m = static_cast<int>(smrwk_heidi.bxz_.size());
   std::vector<int> rm_ID1;
   MatrixXd C;
   cor_calc(C, _X, num_threads);
@@ -532,11 +532,11 @@ double heidi_test_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, doub
   _zsxz.resize(sn_ids.size());
 
   for (int j = 0; j < sn_ids.size(); j++) {
-    _byz[j] = smrwk_heidi.byz[sn_ids[j]];
-    _seyz[j] = smrwk_heidi.seyz[sn_ids[j]];
-    bxz_[j] = smrwk_heidi.bxz[sn_ids[j]];
-    sexz_[j] = smrwk_heidi.sexz[sn_ids[j]];
-    _zsxz[j] = smrwk_heidi.zxz[sn_ids[j]];
+    _byz[j] = smrwk_heidi.byz_[sn_ids[j]];
+    _seyz[j] = smrwk_heidi.seyz_[sn_ids[j]];
+    bxz_[j] = smrwk_heidi.bxz_[sn_ids[j]];
+    sexz_[j] = smrwk_heidi.sexz_[sn_ids[j]];
+    _zsxz[j] = smrwk_heidi.zxz_[sn_ids[j]];
   }
   nsnp = sn_ids.size();
   double pdev = -9;
@@ -551,10 +551,10 @@ double heidi_test_ref_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, 
   VectorXd ld_v;
   MatrixXd _X;
   std::vector<int> sn_ids;
-  std::string refrs = smrwk->rs[refid];
+  std::string refrs = smrwk->rs_[refid];
   double pthres = pchisq(threshold, 1);
-  for (int i = 0; i < smrwk->zxz.size(); i++) {
-    if (i == refid || smrwk->zxz[i] * smrwk->zxz[i] - threshold > 1e-6) sn_ids.push_back(i);
+  for (int i = 0; i < smrwk->zxz_.size(); i++) {
+    if (i == refid || smrwk->zxz_[i] * smrwk->zxz_[i] - threshold > 1e-6) sn_ids.push_back(i);
   }
   if (sn_ids.size() < m_hetero) {
     return -9;
@@ -564,14 +564,14 @@ double heidi_test_ref_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, 
   if (std::find(sn_ids.begin(), sn_ids.end(), refid) == sn_ids.end()) sn_ids.push_back(refid);
   SmrWorkspace smrwk_heidi;
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
-  long refid_heidi = std::find(smrwk_heidi.rs.begin(), smrwk_heidi.rs.end(), refrs) - smrwk_heidi.rs.begin();
+  long refid_heidi = std::find(smrwk_heidi.rs_.begin(), smrwk_heidi.rs_.end(), refrs) - smrwk_heidi.rs_.begin();
 
-  make_x_mat(bdata, smrwk_heidi.curId, _X);
+  make_x_mat(bdata, smrwk_heidi.cur_id_, _X);
   ld_calc_o2m(ld_v, refid_heidi, _X);
 
   if (fabs(ldr2_top - 1) > 1e-6 || ld_min > 0) {
     sn_ids.clear();
-    for (int i = 0; i < smrwk_heidi.zxz.size(); i++) {
+    for (int i = 0; i < smrwk_heidi.zxz_.size(); i++) {
       if (i != refid_heidi) {
         double ldtmp = ld_v(i) * ld_v(i);
         if ((ldtmp - ldr2_top) < 1e-6 && (ldtmp > ld_min)) sn_ids.push_back(i);
@@ -584,8 +584,8 @@ double heidi_test_ref_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, 
     return -9;
   }
   update_smrwk_x(&smrwk_heidi, sn_ids, _X);
-  refid_heidi = std::find(smrwk_heidi.rs.begin(), smrwk_heidi.rs.end(), refrs) - smrwk_heidi.rs.begin();
-  int m = static_cast<int>(smrwk_heidi.bxz.size());
+  refid_heidi = std::find(smrwk_heidi.rs_.begin(), smrwk_heidi.rs_.end(), refrs) - smrwk_heidi.rs_.begin();
+  int m = static_cast<int>(smrwk_heidi.bxz_.size());
   std::vector<int> rm_ID1;
   MatrixXd C;
   cor_calc(C, _X, num_threads);
@@ -627,11 +627,11 @@ double heidi_test_ref_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, 
   _zsxz.resize(sn_ids.size());
 
   for (int j = 0; j < sn_ids.size(); j++) {
-    _byz[j] = smrwk_heidi.byz[sn_ids[j]];
-    _seyz[j] = smrwk_heidi.seyz[sn_ids[j]];
-    bxz_[j] = smrwk_heidi.bxz[sn_ids[j]];
-    sexz_[j] = smrwk_heidi.sexz[sn_ids[j]];
-    _zsxz[j] = smrwk_heidi.zxz[sn_ids[j]];
+    _byz[j] = smrwk_heidi.byz_[sn_ids[j]];
+    _seyz[j] = smrwk_heidi.seyz_[sn_ids[j]];
+    bxz_[j] = smrwk_heidi.bxz_[sn_ids[j]];
+    sexz_[j] = smrwk_heidi.sexz_[sn_ids[j]];
+    _zsxz[j] = smrwk_heidi.zxz_[sn_ids[j]];
   }
 
   nsnp = sn_ids.size();
@@ -644,11 +644,11 @@ double heidi_test_ref_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, 
 double heidi_test_ref_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, double ldr2_top, double threshold, int m_hetero,
                           long& nsnp, int refid, double ld_min, int opt_hetero, bool sampleoverlap, double theta, int num_threads, int max_num_ld) {
   std::vector<int> sn_ids;
-  std::string refrs = smrwk->rs[refid];
+  std::string refrs = smrwk->rs_[refid];
 
   double pthres = pchisq(threshold, 1);
-  for (int i = 0; i < smrwk->zxz.size(); i++) {
-    if (i == refid || smrwk->zxz[i] * smrwk->zxz[i] - threshold > 1e-6) sn_ids.push_back(i);
+  for (int i = 0; i < smrwk->zxz_.size(); i++) {
+    if (i == refid || smrwk->zxz_[i] * smrwk->zxz_[i] - threshold > 1e-6) sn_ids.push_back(i);
   }
   if (sn_ids.size() < m_hetero) {
     return -9;
@@ -658,15 +658,15 @@ double heidi_test_ref_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, dou
 
   SmrWorkspace smrwk_heidi;
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
-  long refid_heidi = std::find(smrwk_heidi.rs.begin(), smrwk_heidi.rs.end(), refrs) - smrwk_heidi.rs.begin();
+  long refid_heidi = std::find(smrwk_heidi.rs_.begin(), smrwk_heidi.rs_.end(), refrs) - smrwk_heidi.rs_.begin();
 
   fseek(ldfptr, 0L, SEEK_SET);
   int indicator = readint(ldfptr);
   std::vector<float> ld;
-  fetch_ld_by_id(ldinfo, ldfptr, smrwk_heidi.curId, static_cast<int>(refid_heidi), ld);
+  fetch_ld_by_id(ldinfo, ldfptr, smrwk_heidi.cur_id_, static_cast<int>(refid_heidi), ld);
   if (fabs(ldr2_top - 1) > 1e-6 || ld_min > 0) {
     sn_ids.clear();
-    for (int i = 0; i < smrwk_heidi.zxz.size(); i++) {
+    for (int i = 0; i < smrwk_heidi.zxz_.size(); i++) {
       if (i != refid_heidi) {
         double ldtmp = ld[i];
         if (!indicator) ldtmp *= ldtmp;
@@ -681,12 +681,12 @@ double heidi_test_ref_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, dou
   }
 
   update_smrwk(&smrwk_heidi, sn_ids);
-  refid_heidi = std::find(smrwk_heidi.rs.begin(), smrwk_heidi.rs.end(), refrs) - smrwk_heidi.rs.begin();
+  refid_heidi = std::find(smrwk_heidi.rs_.begin(), smrwk_heidi.rs_.end(), refrs) - smrwk_heidi.rs_.begin();
 
-  int m = static_cast<int>(smrwk_heidi.bxz.size());
+  int m = static_cast<int>(smrwk_heidi.bxz_.size());
   std::vector<int> rm_ID1;
   MatrixXd C;
-  cor_calc(C, ldinfo, ldfptr, smrwk_heidi.curId, indicator);
+  cor_calc(C, ldinfo, ldfptr, smrwk_heidi.cur_id_, indicator);
   double ld_top = sqrt(ldr2_top);
   if (ld_top < 1) rm_cor_sbat(C, ld_top, m, rm_ID1);
   if (m - rm_ID1.size() < m_hetero) return -9;
@@ -724,11 +724,11 @@ double heidi_test_ref_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, dou
   _zsxz.resize(sn_ids.size());
 
   for (int j = 0; j < sn_ids.size(); j++) {
-    _byz[j] = smrwk_heidi.byz[sn_ids[j]];
-    _seyz[j] = smrwk_heidi.seyz[sn_ids[j]];
-    bxz_[j] = smrwk_heidi.bxz[sn_ids[j]];
-    sexz_[j] = smrwk_heidi.sexz[sn_ids[j]];
-    _zsxz[j] = smrwk_heidi.zxz[sn_ids[j]];
+    _byz[j] = smrwk_heidi.byz_[sn_ids[j]];
+    _seyz[j] = smrwk_heidi.seyz_[sn_ids[j]];
+    bxz_[j] = smrwk_heidi.bxz_[sn_ids[j]];
+    sexz_[j] = smrwk_heidi.sexz_[sn_ids[j]];
+    _zsxz[j] = smrwk_heidi.zxz_[sn_ids[j]];
   }
   nsnp = sn_ids.size();
   double pdev = -9;
@@ -740,8 +740,8 @@ double heidi_test_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, double 
                       long& nsnp, double ld_min, int opt_hetero, bool sampleoverlap, double theta, int num_threads, int max_num_ld) {
   std::vector<int> sn_ids;
   double pthres = pchisq(threshold, 1);
-  for (int i = 0; i < smrwk->zxz.size(); i++) {
-    if (smrwk->zxz[i] * smrwk->zxz[i] - threshold > 1e-6) sn_ids.push_back(i);
+  for (int i = 0; i < smrwk->zxz_.size(); i++) {
+    if (smrwk->zxz_[i] * smrwk->zxz_[i] - threshold > 1e-6) sn_ids.push_back(i);
   }
   if (sn_ids.size() < m_hetero) {
     return -9;
@@ -750,16 +750,16 @@ double heidi_test_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, double 
 
   SmrWorkspace smrwk_heidi;
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
-  long maxid_heidi = max_abs_id(smrwk_heidi.zxz);
+  long maxid_heidi = max_abs_id(smrwk_heidi.zxz_);
 
   fseek(ldfptr, 0L, SEEK_SET);
   int indicator = readint(ldfptr);
   std::vector<float> ld;
-  fetch_ld_by_id(ldinfo, ldfptr, smrwk_heidi.curId, static_cast<int>(maxid_heidi), ld);
+  fetch_ld_by_id(ldinfo, ldfptr, smrwk_heidi.cur_id_, static_cast<int>(maxid_heidi), ld);
 
   if (fabs(ldr2_top - 1) > 1e-6 || ld_min > 0) {
     sn_ids.clear();
-    for (int i = 0; i < smrwk_heidi.zxz.size(); i++) {
+    for (int i = 0; i < smrwk_heidi.zxz_.size(); i++) {
       if (i != maxid_heidi) {
         double ldtmp = ld[i];
         if (!indicator) ldtmp *= ldtmp;
@@ -774,12 +774,12 @@ double heidi_test_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, double 
   }
 
   update_smrwk(&smrwk_heidi, sn_ids);
-  maxid_heidi = max_abs_id(smrwk_heidi.zxz);
+  maxid_heidi = max_abs_id(smrwk_heidi.zxz_);
 
-  int m = static_cast<int>(smrwk_heidi.bxz.size());
+  int m = static_cast<int>(smrwk_heidi.bxz_.size());
   std::vector<int> rm_ID1;
   MatrixXd C;
-  cor_calc(C, ldinfo, ldfptr, smrwk_heidi.curId, indicator);
+  cor_calc(C, ldinfo, ldfptr, smrwk_heidi.cur_id_, indicator);
 
   double ld_top = sqrt(ldr2_top);
   if (ld_top < 1) rm_cor_sbat(C, ld_top, m, rm_ID1);
@@ -815,11 +815,11 @@ double heidi_test_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, double 
   _zsxz.resize(sn_ids.size());
 
   for (int j = 0; j < sn_ids.size(); j++) {
-    _byz[j] = smrwk_heidi.byz[sn_ids[j]];
-    _seyz[j] = smrwk_heidi.seyz[sn_ids[j]];
-    bxz_[j] = smrwk_heidi.bxz[sn_ids[j]];
-    sexz_[j] = smrwk_heidi.sexz[sn_ids[j]];
-    _zsxz[j] = smrwk_heidi.zxz[sn_ids[j]];
+    _byz[j] = smrwk_heidi.byz_[sn_ids[j]];
+    _seyz[j] = smrwk_heidi.seyz_[sn_ids[j]];
+    bxz_[j] = smrwk_heidi.bxz_[sn_ids[j]];
+    sexz_[j] = smrwk_heidi.sexz_[sn_ids[j]];
+    _zsxz[j] = smrwk_heidi.zxz_[sn_ids[j]];
   }
   nsnp = sn_ids.size();
   double pdev = -9;

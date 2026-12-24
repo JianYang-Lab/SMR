@@ -871,78 +871,78 @@ void make_full_besd(char* outFileName, char* eqtlFileName, char* snplstName, cha
 
 // sort in ascend order
 int comp(const void* a, const void* b) {
-  if ((*reinterpret_cast<const probeinfolst*>(a)).probechr != (*reinterpret_cast<const probeinfolst*>(b)).probechr)
-    return ((*reinterpret_cast<const probeinfolst*>(a)).probechr > (*reinterpret_cast<const probeinfolst*>(b)).probechr)
+  if ((*reinterpret_cast<const probeinfolst*>(a)).probechr_ != (*reinterpret_cast<const probeinfolst*>(b)).probechr_)
+    return ((*reinterpret_cast<const probeinfolst*>(a)).probechr_ > (*reinterpret_cast<const probeinfolst*>(b)).probechr_)
                ? 1
                : -1;
-  if ((*reinterpret_cast<const probeinfolst*>(a)).bp != (*reinterpret_cast<const probeinfolst*>(b)).bp)
-    return ((*reinterpret_cast<const probeinfolst*>(a)).bp > (*reinterpret_cast<const probeinfolst*>(b)).bp) ? 1 : -1;
+  if ((*reinterpret_cast<const probeinfolst*>(a)).bp_ != (*reinterpret_cast<const probeinfolst*>(b)).bp_)
+    return ((*reinterpret_cast<const probeinfolst*>(a)).bp_ > (*reinterpret_cast<const probeinfolst*>(b)).bp_) ? 1 : -1;
   return 0;
 }
 
 int comp2(const void* a, const void* b) {
-  if ((*reinterpret_cast<const probeinfolst2*>(a)).probechr != (*reinterpret_cast<const probeinfolst2*>(b)).probechr)
-    return ((*reinterpret_cast<const probeinfolst2*>(a)).probechr >
-            (*reinterpret_cast<const probeinfolst2*>(b)).probechr)
+  if ((*reinterpret_cast<const probeinfolst2*>(a)).probechr_ != (*reinterpret_cast<const probeinfolst2*>(b)).probechr_)
+    return ((*reinterpret_cast<const probeinfolst2*>(a)).probechr_ >
+            (*reinterpret_cast<const probeinfolst2*>(b)).probechr_)
                ? 1
                : -1;
-  if ((*reinterpret_cast<const probeinfolst2*>(a)).bp != (*reinterpret_cast<const probeinfolst2*>(b)).bp)
-    return ((*reinterpret_cast<const probeinfolst2*>(a)).bp > (*reinterpret_cast<const probeinfolst2*>(b)).bp) ? 1 : -1;
+  if ((*reinterpret_cast<const probeinfolst2*>(a)).bp_ != (*reinterpret_cast<const probeinfolst2*>(b)).bp_)
+    return ((*reinterpret_cast<const probeinfolst2*>(a)).bp_ > (*reinterpret_cast<const probeinfolst2*>(b)).bp_) ? 1 : -1;
   return 0;
 }
 
 int comp_esi(const void* a, const void* b) {
-  if ((*reinterpret_cast<const snpinfolst*>(a)).snpchr != (*reinterpret_cast<const snpinfolst*>(b)).snpchr)
-    return ((*reinterpret_cast<const snpinfolst*>(a)).snpchr > (*reinterpret_cast<const snpinfolst*>(b)).snpchr) ? 1
+  if ((*reinterpret_cast<const snpinfolst*>(a)).snpchr_ != (*reinterpret_cast<const snpinfolst*>(b)).snpchr_)
+    return ((*reinterpret_cast<const snpinfolst*>(a)).snpchr_ > (*reinterpret_cast<const snpinfolst*>(b)).snpchr_) ? 1
                                                                                                                  : -1;
-  if ((*reinterpret_cast<const snpinfolst*>(a)).bp != (*reinterpret_cast<const snpinfolst*>(b)).bp)
-    return ((*reinterpret_cast<const snpinfolst*>(a)).bp > (*reinterpret_cast<const snpinfolst*>(b)).bp) ? 1 : -1;
+  if ((*reinterpret_cast<const snpinfolst*>(a)).bp_ != (*reinterpret_cast<const snpinfolst*>(b)).bp_)
+    return ((*reinterpret_cast<const snpinfolst*>(a)).bp_ > (*reinterpret_cast<const snpinfolst*>(b)).bp_) ? 1 : -1;
   return 0;
 }
 
 int comp_i4tran(const void* a, const void* b) {
-  if ((*reinterpret_cast<const info4trans*>(a)).snpchr != (*reinterpret_cast<const info4trans*>(b)).snpchr)
-    return ((*reinterpret_cast<const info4trans*>(a)).snpchr > (*reinterpret_cast<const info4trans*>(b)).snpchr) ? 1
+  if ((*reinterpret_cast<const info4trans*>(a)).snpchr_ != (*reinterpret_cast<const info4trans*>(b)).snpchr_)
+    return ((*reinterpret_cast<const info4trans*>(a)).snpchr_ > (*reinterpret_cast<const info4trans*>(b)).snpchr_) ? 1
                                                                                                                  : -1;
-  if ((*reinterpret_cast<const info4trans*>(a)).bp != (*reinterpret_cast<const info4trans*>(b)).bp)
-    return ((*reinterpret_cast<const info4trans*>(a)).bp > (*reinterpret_cast<const info4trans*>(b)).bp) ? 1 : -1;
+  if ((*reinterpret_cast<const info4trans*>(a)).bp_ != (*reinterpret_cast<const info4trans*>(b)).bp_)
+    return ((*reinterpret_cast<const info4trans*>(a)).bp_ > (*reinterpret_cast<const info4trans*>(b)).bp_) ? 1 : -1;
   return 0;
 }
 
 int comp_estn(const void* a, const void* b) {
-  if ((*reinterpret_cast<const snpinfolst*>(a)).estn == (*reinterpret_cast<const snpinfolst*>(b)).estn) return 0;
-  return ((*reinterpret_cast<const snpinfolst*>(a)).estn > (*reinterpret_cast<const snpinfolst*>(b)).estn) ? 1 : -1;
+  if ((*reinterpret_cast<const snpinfolst*>(a)).estn_ == (*reinterpret_cast<const snpinfolst*>(b)).estn_) return 0;
+  return ((*reinterpret_cast<const snpinfolst*>(a)).estn_ > (*reinterpret_cast<const snpinfolst*>(b)).estn_) ? 1 : -1;
 }
 
 void free_snplist(std::vector<snpinfolst>& a) {
   for (auto& i : a) {
-    if (i.snprs) free2(&i.snprs);
-    if (i.a1) free2(&i.a1);
-    if (i.a2) free2(&i.a2);
+    if (i.snprs_) free2(&i.snprs_);
+    if (i.a1_) free2(&i.a1_);
+    if (i.a2_) free2(&i.a2_);
   }
 }
 
 void free_probelist(std::vector<probeinfolst>& a) {
   for (auto& i : a) {
-    if (i.probeId) free2(&i.probeId);
-    if (i.genename) free2(&i.genename);
-    if (i.esdpath) free2(&i.esdpath);
-    if (i.bfilepath) free2(&i.bfilepath);
+    if (i.probe_id_) free2(&i.probe_id_);
+    if (i.genename_) free2(&i.genename_);
+    if (i.esdpath_) free2(&i.esdpath_);
+    if (i.bfilepath_) free2(&i.bfilepath_);
   }
 }
 
 void free_snplist(std::vector<info4trans>& a) {
   for (auto& i : a) {
-    if (i.snprs) free2(&i.snprs);
-    if (i.a1) free2(&i.a1);
-    if (i.a2) free2(&i.a2);
+    if (i.snprs_) free2(&i.snprs_);
+    if (i.a1_) free2(&i.a1_);
+    if (i.a2_) free2(&i.a2_);
   }
 }
 
 void free_probelist(std::vector<probeinfolst2>& a) {
   for (auto& i : a) {
-    if (i.probeId) free2(&i.probeId);
-    if (i.genename) free2(&i.genename);
+    if (i.probe_id_) free2(&i.probe_id_);
+    if (i.genename_) free2(&i.genename_);
   }
 }
 

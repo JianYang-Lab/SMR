@@ -44,6 +44,83 @@ using namespace string_utils;
 
 namespace smr {
 
+namespace {
+
+struct SetBasedCandidates {
+  std::vector<std::uint32_t> ids_;
+  std::vector<double> bxz_;
+  std::vector<double> sexz_;
+  std::vector<double> byz_;
+  std::vector<double> seyz_;
+  std::vector<double> zxz_;
+  std::vector<double> zyz_;
+};
+
+struct SetBasedChisq {
+  double smr_ = 0;
+  double gwas_ = 0;
+  double eqtl_ = 0;
+};
+
+struct SetBasedPValues {
+  double smr_;
+  double gwas_;
+  double eqtl_;
+};
+
+SetBasedCandidates select_setbased_candidates(const std::vector<std::uint32_t>& slctId,
+                                              const std::vector<double>& slct_bxz,
+                                              const std::vector<double>& slct_sexz,
+                                              const std::vector<double>& slct_byz,
+                                              const std::vector<double>& slct_seyz, double p_smr) {
+  SetBasedCandidates candidates;
+  const double z_smr = sqrt(qchisq(p_smr, 1));
+  for (int j = 0; j < slctId.size(); j++) {
+    const double ztmp = fabs(slct_bxz[j] / slct_sexz[j]);
+    if (ztmp >= z_smr) {
+      candidates.ids_.push_back(slctId[j]);
+      candidates.bxz_.push_back(slct_bxz[j]);
+      candidates.sexz_.push_back(slct_sexz[j]);
+      candidates.zxz_.push_back(slct_bxz[j] / slct_sexz[j]);
+      candidates.byz_.push_back(slct_byz[j]);
+      candidates.seyz_.push_back(slct_seyz[j]);
+      candidates.zyz_.push_back(slct_byz[j] / slct_seyz[j]);
+    }
+  }
+  return candidates;
+}
+
+SetBasedChisq compute_setbased_chisq(const SetBasedCandidates& candidates, const std::vector<int>& sub_indx) {
+  SetBasedChisq chisq;
+  std::vector<double> zsxysq_slct(sub_indx.size());
+  for (int j = 0; j < sub_indx.size(); j++) {
+    const double z1 = candidates.byz_[sub_indx[j]] / candidates.seyz_[sub_indx[j]];
+    const double z2 = candidates.bxz_[sub_indx[j]] / candidates.sexz_[sub_indx[j]];
+    chisq.gwas_ += z1 * z1;
+    chisq.eqtl_ += z2 * z2;
+    zsxysq_slct[j] = z1 * z1 * z2 * z2 / (z1 * z1 + z2 * z2);
+  }
+  for (double value : zsxysq_slct) chisq.smr_ += value;
+  return chisq;
+}
+
+SetBasedPValues compute_setbased_pvalues(const SetBasedChisq& chisq, std::size_t retained_count,
+                                         const VectorXd& eigenval) {
+  SetBasedPValues pvalues;
+  if (retained_count == 1) {
+    pvalues.smr_ = pchisq(chisq.smr_, 1.0);
+    pvalues.gwas_ = pchisq(chisq.gwas_, 1.0);
+    pvalues.eqtl_ = pchisq(chisq.eqtl_, 1.0);
+  } else {
+    pvalues.smr_ = chisq.smr_ < 1e-8 ? 1 : pchisqsum(chisq.smr_, eigenval);
+    pvalues.gwas_ = chisq.gwas_ < 1e-8 ? 1 : pchisqsum(chisq.gwas_, eigenval);
+    pvalues.eqtl_ = chisq.eqtl_ < 1e-8 ? 1 : pchisqsum(chisq.eqtl_, eigenval);
+  }
+  return pvalues;
+}
+
+}  // namespace
+
 int maxabsid(std::vector<double>& zsxz, std::vector<int>& ids) {
   int id = ids[0];
   double tmpVal, cmpVal = fabs(zsxz[ids[0]]);
@@ -161,29 +238,10 @@ int smr_setbased_test(BedData* bdata, std::vector<std::uint32_t>& slctId, std::v
                       std::vector<std::string>& snp4msmr, int num_threads) {
   /* step4: Filter out the SNPs with p-smr threshold and ld-pruning */
   printf("Conducting multi-SNP SMR test...\n");
-  std::vector<std::uint32_t> Id4smr;
-  std::vector<double> bxz4smr;
-  std::vector<double> sexz4smr;
-  std::vector<double> byz4smr;
-  std::vector<double> seyz4smr;
-  std::vector<double> zxz4smr;
-  std::vector<double> zyz4smr;
-  double z_smr = sqrt(qchisq(p_smr, 1));
-  for (int j = 0; j < slctId.size(); j++) {
-    double ztmp = fabs(slct_bxz[j] / slct_sexz[j]);
-    if (ztmp >= z_smr) {
-      Id4smr.push_back(slctId[j]);
-      bxz4smr.push_back(slct_bxz[j]);
-      sexz4smr.push_back(slct_sexz[j]);
-      zxz4smr.push_back(slct_bxz[j] / slct_sexz[j]);
-      byz4smr.push_back(slct_byz[j]);
-      seyz4smr.push_back(slct_seyz[j]);
-      zyz4smr.push_back(slct_byz[j] / slct_seyz[j]);
-    }
-  }
-  int snp_count = static_cast<int>(Id4smr.size());
-  printf("%ld SNPs passed the p-value threshold %6.2e and %ld SNPs are excluded.\n", Id4smr.size(), p_smr,
-         slctId.size() - Id4smr.size());
+  SetBasedCandidates candidates = select_setbased_candidates(slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, p_smr);
+  int snp_count = static_cast<int>(candidates.ids_.size());
+  printf("%ld SNPs passed the p-value threshold %6.2e and %ld SNPs are excluded.\n", candidates.ids_.size(), p_smr,
+         slctId.size() - candidates.ids_.size());
   if (snp_count == 0) return -9;
   /* step5: multiple-SNP SMR test */
 
@@ -191,37 +249,20 @@ int smr_setbased_test(BedData* bdata, std::vector<std::uint32_t>& slctId, std::v
   VectorXd eigenvalxy;
   std::vector<int> sub_indx;
   MatrixXd _X;
-  make_x_mat(bdata, Id4smr, _X);  //_X: one row one individual, one column one SNP
+  make_x_mat(bdata, candidates.ids_, _X);  //_X: one row one individual, one column one SNP
   double sbat_ld_cutoff = sqrt(ld_top);
-  sbat_calcu_lambda(_X, eigenval, eigenvalxy, snp_count, sbat_ld_cutoff, sub_indx, zxz4smr,
-                    zyz4smr, num_threads);  // the index of slectId, snp_count can chage here
+  sbat_calcu_lambda(_X, eigenval, eigenvalxy, snp_count, sbat_ld_cutoff, sub_indx, candidates.zxz_,
+                    candidates.zyz_, num_threads);  // the index of slectId, snp_count can chage here
   printf("%ld SNPs passed LD-square threshold %6.2f and %ld SNPs are excluded.\n", sub_indx.size(), ld_top,
-         Id4smr.size() - sub_indx.size());
-  std::vector<double> zsxysq_slct(sub_indx.size());
-  double chisq_zy = 0;
-  double chisq_zx = 0;
-  for (int j = 0; j < sub_indx.size(); j++) {
-    double z1 = byz4smr[sub_indx[j]] / seyz4smr[sub_indx[j]];
-    double z2 = bxz4smr[sub_indx[j]] / sexz4smr[sub_indx[j]];
-    chisq_zy += z1 * z1;
-    chisq_zx += z2 * z2;
-    zsxysq_slct[j] = z1 * z1 * z2 * z2 / (z1 * z1 + z2 * z2);
-  }
-  double chisq_o = 0;
-  for (int j = 0; j < sub_indx.size(); j++) chisq_o += zsxysq_slct[j];
-  for (int j : sub_indx) snp4msmr.push_back(bdata->snp_name_[bdata->include_[Id4smr[j]]]);
+         candidates.ids_.size() - sub_indx.size());
+  const SetBasedChisq chisq = compute_setbased_chisq(candidates, sub_indx);
+  for (int j : sub_indx) snp4msmr.push_back(bdata->snp_name_[bdata->include_[candidates.ids_[j]]]);
 
   printf("%ld SNPs are included in the multi-SNP SMR test.\n", sub_indx.size());
-  if (sub_indx.size() == 1) {
-    set_pval_smr = pchisq(chisq_o, 1.0);
-    set_pval_gwas = pchisq(chisq_zy, 1.0);
-    set_pval_eqtl = pchisq(chisq_zx, 1.0);
-
-  } else {
-    set_pval_smr = chisq_o < 1e-8 ? 1 : pchisqsum(chisq_o, eigenval);
-    set_pval_gwas = chisq_zy < 1e-8 ? 1 : pchisqsum(chisq_zy, eigenval);
-    set_pval_eqtl = chisq_zx < 1e-8 ? 1 : pchisqsum(chisq_zx, eigenval);
-  }
+  const SetBasedPValues pvalues = compute_setbased_pvalues(chisq, sub_indx.size(), eigenval);
+  set_pval_smr = pvalues.smr_;
+  set_pval_gwas = pvalues.gwas_;
+  set_pval_eqtl = pvalues.eqtl_;
   return snp_count;
 }
 
@@ -230,27 +271,8 @@ int smr_setbased_test(LdData* ldinfo, FILE* ldfptr, EqtlData* esdata, std::vecto
                       std::vector<double>& slct_seyz, double p_smr, double ld_top, double& set_pval_smr,
                       double& set_pval_gwas, double& set_pval_eqtl, std::vector<std::string>& snp4msmr, int num_threads) {
   /* step4: Filter out the SNPs with p-smr threshold and ld-pruning */
-  std::vector<std::uint32_t> Id4smr;
-  std::vector<double> bxz4smr;
-  std::vector<double> sexz4smr;
-  std::vector<double> byz4smr;
-  std::vector<double> seyz4smr;
-  std::vector<double> zxz4smr;
-  std::vector<double> zyz4smr;
-  double z_smr = sqrt(qchisq(p_smr, 1));
-  for (int j = 0; j < slctId.size(); j++) {
-    double ztmp = fabs(slct_bxz[j] / slct_sexz[j]);
-    if (ztmp >= z_smr) {
-      Id4smr.push_back(slctId[j]);
-      bxz4smr.push_back(slct_bxz[j]);
-      sexz4smr.push_back(slct_sexz[j]);
-      zxz4smr.push_back(slct_bxz[j] / slct_sexz[j]);
-      byz4smr.push_back(slct_byz[j]);
-      seyz4smr.push_back(slct_seyz[j]);
-      zyz4smr.push_back(slct_byz[j] / slct_seyz[j]);
-    }
-  }
-  int snp_count = static_cast<int>(Id4smr.size());
+  SetBasedCandidates candidates = select_setbased_candidates(slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, p_smr);
+  int snp_count = static_cast<int>(candidates.ids_.size());
   if (snp_count == 0) return -9;
   /* step5: multiple-SNP SMR test */
 
@@ -259,36 +281,19 @@ int smr_setbased_test(LdData* ldinfo, FILE* ldfptr, EqtlData* esdata, std::vecto
   std::vector<int> sub_indx;
   double sbat_ld_cutoff = sqrt(ld_top);
 
-  sbat_calcu_lambda(ldinfo, ldfptr, Id4smr, eigenval, eigenvalxy, snp_count, sbat_ld_cutoff, sub_indx, zxz4smr,
-                    zyz4smr, num_threads);
-  std::vector<double> zsxysq_slct(sub_indx.size());
-  double chisq_zy = 0;
-  double chisq_zx = 0;
+  sbat_calcu_lambda(ldinfo, ldfptr, candidates.ids_, eigenval, eigenvalxy, snp_count, sbat_ld_cutoff, sub_indx,
+                    candidates.zxz_, candidates.zyz_, num_threads);
+  const SetBasedChisq chisq = compute_setbased_chisq(candidates, sub_indx);
   for (int j = 0; j < sub_indx.size(); j++) {
-    double z1 = byz4smr[sub_indx[j]] / seyz4smr[sub_indx[j]];
-    double z2 = bxz4smr[sub_indx[j]] / sexz4smr[sub_indx[j]];
-    chisq_zy += z1 * z1;
-    chisq_zx += z2 * z2;
-    zsxysq_slct[j] = z1 * z1 * z2 * z2 / (z1 * z1 + z2 * z2);
-  }
-  double chisq_o = 0;
-  for (int j = 0; j < sub_indx.size(); j++) {
-    chisq_o += zsxysq_slct[j];
-    snp4msmr.push_back(esdata->esi_rs_[Id4smr[sub_indx[j]]]);
+    snp4msmr.push_back(esdata->esi_rs_[candidates.ids_[sub_indx[j]]]);
   }
 
   /* save out byz,seyz,bxz,sexz*/
   /* end of saving*/
-  if (sub_indx.size() == 1) {
-    set_pval_smr = pchisq(chisq_o, 1.0);
-    set_pval_gwas = pchisq(chisq_zy, 1.0);
-    set_pval_eqtl = pchisq(chisq_zx, 1.0);
-
-  } else {
-    set_pval_smr = chisq_o < 1e-8 ? 1 : pchisqsum(chisq_o, eigenval);
-    set_pval_gwas = chisq_zy < 1e-8 ? 1 : pchisqsum(chisq_zy, eigenval);
-    set_pval_eqtl = chisq_zx < 1e-8 ? 1 : pchisqsum(chisq_zx, eigenval);
-  }
+  const SetBasedPValues pvalues = compute_setbased_pvalues(chisq, sub_indx.size(), eigenval);
+  set_pval_smr = pvalues.smr_;
+  set_pval_gwas = pvalues.gwas_;
+  set_pval_eqtl = pvalues.eqtl_;
   return snp_count;
 }
 

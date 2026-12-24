@@ -24,14 +24,17 @@
 #include <unordered_map>
 #include <unordered_set>
 
-void comm_func::update_id_map_kp(const std::vector<std::string>& id_list, std::unordered_map<std::string, int>& id_map,
-                                std::vector<int>& keep) {
-  std::unordered_set<std::string> keep_ids;
-  keep_ids.reserve(id_list.size());
-  for (const auto& id : id_list) keep_ids.emplace(id);
+namespace {
+
+template <typename Map>
+void filter_map_by_id_list(const std::vector<std::string>& id_list, Map& id_map, std::vector<int>& keep, bool keep_listed) {
+  std::unordered_set<std::string> selected_ids;
+  selected_ids.reserve(id_list.size());
+  for (const auto& id : id_list) selected_ids.emplace(id);
 
   for (auto iter = id_map.begin(); iter != id_map.end();) {
-    if (keep_ids.find(iter->first) == keep_ids.end()) {
+    const bool listed = selected_ids.find(iter->first) != selected_ids.end();
+    if (listed != keep_listed) {
       iter = id_map.erase(iter);
     } else {
       ++iter;
@@ -44,24 +47,30 @@ void comm_func::update_id_map_kp(const std::vector<std::string>& id_list, std::u
   std::stable_sort(keep.begin(), keep.end());
 }
 
-void comm_func::update_id_map_rm(const std::vector<std::string>& id_list, std::unordered_map<std::string, int>& id_map,
-                                std::vector<int>& keep) {
-  std::unordered_set<std::string> remove_ids;
-  remove_ids.reserve(id_list.size());
-  for (const auto& id : id_list) remove_ids.emplace(id);
-
-  for (auto iter = id_map.begin(); iter != id_map.end();) {
-    if (remove_ids.find(iter->first) != remove_ids.end()) {
-      iter = id_map.erase(iter);
-    } else {
-      ++iter;
+template <typename Values>
+int max_abs_id_impl(Values& values) {
+  int id = 0;
+  double tmpVal, cmpVal = std::abs(values[0]);
+  for (int i = 1; i < values.size(); i++) {
+    tmpVal = std::abs(values[i]);
+    if (cmpVal - tmpVal < 1e-6) {
+      cmpVal = tmpVal;
+      id = i;
     }
   }
+  return id;
+}
 
-  keep.clear();
-  keep.reserve(id_map.size());
-  for (const auto& entry : id_map) keep.push_back(entry.second);
-  std::stable_sort(keep.begin(), keep.end());
+}  // namespace
+
+void comm_func::update_id_map_kp(const std::vector<std::string>& id_list, std::unordered_map<std::string, int>& id_map,
+                                std::vector<int>& keep) {
+  filter_map_by_id_list(id_list, id_map, keep, true);
+}
+
+void comm_func::update_id_map_rm(const std::vector<std::string>& id_list, std::unordered_map<std::string, int>& id_map,
+                                std::vector<int>& keep) {
+  filter_map_by_id_list(id_list, id_map, keep, false);
 }
 
 void comm_func::read_indi_list(const std::string& indi_list_file, std::vector<std::string>& indi_list) {
@@ -118,29 +127,11 @@ void comm_func::file_exist(const std::string& filename) {
 }
 
 int comm_func::max_abs_id(std::vector<double>& zsxz) {
-  int id = 0;
-  double tmpVal, cmpVal = abs(zsxz[0]);
-  for (int i = 1; i < zsxz.size(); i++) {
-    tmpVal = abs(zsxz[i]);
-    if (cmpVal - tmpVal < 1e-6) {
-      cmpVal = tmpVal;
-      id = i;
-    }
-  }
-  return id;
+  return max_abs_id_impl(zsxz);
 }
 
 int comm_func::max_abs_id(VectorXd& zsxz) {
-  int id = 0;
-  double tmpVal, cmpVal = fabs(zsxz[0]);
-  for (int i = 1; i < zsxz.size(); i++) {
-    tmpVal = fabs(zsxz[i]);
-    if (cmpVal - tmpVal < 1e-6) {
-      cmpVal = tmpVal;
-      id = i;
-    }
-  }
-  return (id);
+  return max_abs_id_impl(zsxz);
 }
 
 void comm_func::getRank_norep(std::vector<int>& a, std::vector<int>& b) {
@@ -256,26 +247,12 @@ double comm_func::cor(std::vector<double>& y, std::vector<double>& x) {
 
 void comm_func::update_map_kp(const std::vector<std::string>& id_list, std::map<std::string, int>& id_map,
                              std::vector<int>& keep) {
-  int i = 0;
-  std::map<std::string, int> id_map_buf(id_map);
-  for (i = 0; i < id_list.size(); i++) id_map_buf.erase(id_list[i]);
-  std::map<std::string, int>::iterator iter;
-  for (iter = id_map_buf.begin(); iter != id_map_buf.end(); iter++) id_map.erase(iter->first);
-
-  keep.clear();
-  for (iter = id_map.begin(); iter != id_map.end(); iter++) keep.push_back(iter->second);
-  std::stable_sort(keep.begin(), keep.end());
+  filter_map_by_id_list(id_list, id_map, keep, true);
 }
 
 void comm_func::update_map_rm(const std::vector<std::string>& id_list, std::map<std::string, int>& id_map,
                              std::vector<int>& keep) {
-  int i = 0;
-  for (i = 0; i < id_list.size(); i++) id_map.erase(id_list[i]);
-
-  keep.clear();
-  std::map<std::string, int>::iterator iter;
-  for (iter = id_map.begin(); iter != id_map.end(); iter++) keep.push_back(iter->second);
-  std::stable_sort(keep.begin(), keep.end());
+  filter_map_by_id_list(id_list, id_map, keep, false);
 }
 
 void comm_func::progress(int cur, double& disp, int ttl) {

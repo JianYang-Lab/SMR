@@ -10,7 +10,9 @@
 #include <cstring>
 #include <functional>
 #include <iostream>
+#include <map>
 #include <stdexcept>
+#include <unordered_map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -50,6 +52,28 @@ void check_vector(const std::vector<T>& actual, const std::vector<T>& expected, 
   check(actual == expected, label);
 }
 
+template <typename Map>
+Map make_filter_map() {
+  return Map{{"a", 3}, {"b", 1}, {"c", 2}, {"d", 4}};
+}
+
+template <typename Map, typename Filter>
+void check_map_filter(Filter filter, Map id_map, const Map& expected_map, const std::vector<int>& expected_keep,
+                      const std::string& label) {
+  std::vector<int> keep{99};
+  filter({"b", "d", "missing"}, id_map, keep);
+  check(id_map == expected_map, label + " id_map contents");
+  check_vector(keep, expected_keep, label + " clear and sorted value rebuild");
+}
+
+void check_max_abs_id_overloads(const std::vector<double>& values, int expected, const std::string& label) {
+  std::vector<double> vector_values = values;
+  check(comm_func::max_abs_id(vector_values) == expected, label + " std::vector");
+  Eigen::VectorXd eigen_values(values.size());
+  for (int i = 0; i < values.size(); ++i) eigen_values[i] = values[i];
+  check(comm_func::max_abs_id(eigen_values) == expected, label + " Eigen::VectorXd");
+}
+
 void test_comm_func() {
   std::vector<int> values{1, 1, 2};
   std::vector<int> ranks;
@@ -83,6 +107,22 @@ void test_comm_func() {
   expect_read_error([](FILE* file) { return comm_func::readuint32(file); }, "readuint32");
   expect_read_error([](FILE* file) { return comm_func::readuint64(file); }, "readuint64");
   expect_read_error([](FILE* file) { return comm_func::readint(file); }, "readint");
+
+  using OrderedMap = std::map<std::string, int>;
+  using UnorderedMap = std::unordered_map<std::string, int>;
+  check_map_filter(comm_func::update_map_kp, make_filter_map<OrderedMap>(), OrderedMap{{"b", 1}, {"d", 4}},
+                   std::vector<int>{1, 4}, "update_map_kp intersection");
+  check_map_filter(comm_func::update_map_rm, make_filter_map<OrderedMap>(), OrderedMap{{"a", 3}, {"c", 2}},
+                   std::vector<int>{2, 3}, "update_map_rm difference");
+  check_map_filter(comm_func::update_id_map_kp, make_filter_map<UnorderedMap>(), UnorderedMap{{"b", 1}, {"d", 4}},
+                   std::vector<int>{1, 4}, "update_id_map_kp intersection");
+  check_map_filter(comm_func::update_id_map_rm, make_filter_map<UnorderedMap>(), UnorderedMap{{"a", 3}, {"c", 2}},
+                   std::vector<int>{2, 3}, "update_id_map_rm difference");
+
+  check_max_abs_id_overloads({1.0, -7.0, 2.0}, 1, "max_abs_id maximum");
+  check_max_abs_id_overloads({7.0, -7.0}, 1, "max_abs_id exact tie picks later index");
+  check_max_abs_id_overloads({7.0, 6.9999995}, 1, "max_abs_id within 1e-6 window picks later index");
+  check_max_abs_id_overloads({7.0, 7.0 - 1e-6}, 0, "max_abs_id exact 1e-6 boundary keeps earlier index");
 }
 
 void test_str_func() {

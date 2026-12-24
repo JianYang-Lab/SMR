@@ -75,6 +75,7 @@ smr_add_module(smr_plink SOURCES
 target_link_libraries(smr_plink PUBLIC smr_infra gcta::linalg)
 
 smr_add_module(smr_data_summary SOURCES
+    src/data/besd/format.cpp
     src/data/besd/reader.cpp
     src/data/summary/annotation.cpp
     src/data/summary/epi_esi_reader.cpp

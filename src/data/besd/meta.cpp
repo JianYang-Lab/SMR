@@ -2,6 +2,8 @@
 
 #include "meta.h"
 
+#include "data/besd/format.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -624,14 +626,7 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
   cols.resize((metaPrbNum << 1) + 1);
   cols[0] = 0;
 
-  int nresv = RESERVEDUNITS;
-  std::vector<int> ten_ints(nresv);
-  ten_ints[0] = filetype;
-  ten_ints[1] = -9;
-  ten_ints[2] = static_cast<int>(snpinfo.size());
-  ten_ints[3] = static_cast<int>(probeinfo.size());
-  for (int i = 4; i < nresv; i++) ten_ints[i] = -9;
-  fwrite(&ten_ints[0], sizeof(int), nresv, efile);
+  write_besd_header(efile, filetype, -9, static_cast<int>(snpinfo.size()), static_cast<int>(probeinfo.size()));
 
   auto* buffer_beta = static_cast<float*>(malloc(sizeof(float) * besdNum * metaSNPnum));
   if (buffer_beta == nullptr) {

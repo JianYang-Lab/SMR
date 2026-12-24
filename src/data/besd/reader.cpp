@@ -18,6 +18,7 @@
 #include <spdlog/spdlog.h>
 
 #include "data/besd/reader.h"
+#include "data/besd/format.h"
 #include "data/besd/import.h"
 #include "data/besd/transform.h"
 #include "data/summary/epi_esi_reader.hpp"
@@ -802,18 +803,8 @@ void make_full_besd(char* outFileName, char* eqtlFileName, char* snplstName, cha
   smr1 = fopen(esdfile.c_str(), "wb");
   if (!smr1) throw std::runtime_error("Error: can not open the BESD file " + esdfile + " to save!");
   if (eqtlinfo.val_num_ == 0) {
-    std::vector<int> ten_ints(RESERVEDUNITS);
-    ten_ints[0] = DENSE_FILE_TYPE_3;
-    if (addn != -9) {
-      printf("Adding the sample size  %d to the file %s.\n", addn, esdfile.c_str());
-      ten_ints[1] = addn;
-    } else {
-      ten_ints[1] = -9;
-    }
-    ten_ints[2] = static_cast<int>(eqtlinfo.esi_include_.size());
-    ten_ints[3] = static_cast<int>(eqtlinfo.include_.size());
-    for (int i = 4; i < RESERVEDUNITS; i++) ten_ints[i] = -9;
-    fwrite(&ten_ints[0], sizeof(int), RESERVEDUNITS, smr1);
+    write_besd_header(smr1, DENSE_FILE_TYPE_3, addn, static_cast<int>(eqtlinfo.esi_include_.size()),
+                      static_cast<int>(eqtlinfo.include_.size()));
 
     std::uint64_t bsize = (eqtlinfo.include_.size() * eqtlinfo.snp_num_ << 1);
     auto* buffer = static_cast<float*>(malloc(sizeof(float) * bsize));
@@ -828,18 +819,8 @@ void make_full_besd(char* outFileName, char* eqtlFileName, char* snplstName, cha
     fwrite(buffer, sizeof(float), bsize, smr1);
     free(buffer);
   } else {
-    std::vector<int> ten_ints(RESERVEDUNITS);
-    ten_ints[0] = SPARSE_FILE_TYPE_3;
-    if (addn != -9) {
-      printf("Adding the sample size  %d to the file %s.\n", addn, esdfile.c_str());
-      ten_ints[1] = addn;
-    } else {
-      ten_ints[1] = -9;
-    }
-    ten_ints[2] = static_cast<int>(eqtlinfo.esi_include_.size());
-    ten_ints[3] = static_cast<int>(eqtlinfo.include_.size());
-    for (int i = 4; i < RESERVEDUNITS; i++) ten_ints[i] = -9;
-    fwrite(&ten_ints[0], sizeof(int), RESERVEDUNITS, smr1);
+    write_besd_header(smr1, SPARSE_FILE_TYPE_3, addn, static_cast<int>(eqtlinfo.esi_include_.size()),
+                      static_cast<int>(eqtlinfo.include_.size()));
 
     std::uint64_t colSize = sizeof(std::uint64_t) * ((eqtlinfo.include_.size() << 1) + 1);
     std::uint64_t rowSize = sizeof(std::uint32_t) * eqtlinfo.val_num_;

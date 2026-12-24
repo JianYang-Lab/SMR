@@ -7,6 +7,8 @@
 
 #include "import.h"
 
+#include "data/besd/format.h"
+
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -1564,14 +1566,7 @@ void save_txts_dbesd(char* outFileName, long esiNum, long epiNum, std::vector<in
     exit(EXIT_FAILURE);
   }
   std::uint32_t filetype = DENSE_FILE_TYPE_3;
-  std::vector<int> ten_ints(RESERVEDUNITS);
-  ten_ints[0] = filetype;
-  if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
-  ten_ints[1] = addn;
-  ten_ints[2] = static_cast<int>(esiNum);
-  ten_ints[3] = static_cast<int>(epiNum);
-  for (int i = 4; i < RESERVEDUNITS; i++) ten_ints[i] = -9;
-  fwrite(&ten_ints[0], sizeof(int), RESERVEDUNITS, smr1);
+  write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
   std::uint64_t bsize = static_cast<std::uint64_t>(esiNum) << 1;
   auto* buffer = static_cast<float*>(malloc(sizeof(float) * bsize));
@@ -1681,14 +1676,7 @@ void save_full_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
   }
 
   std::uint32_t filetype = SPARSE_FILE_TYPE_3;
-  std::vector<int> ten_ints(RESERVEDUNITS);
-  ten_ints[0] = filetype;
-  if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
-  ten_ints[1] = addn;
-  ten_ints[2] = static_cast<int>(esiNum);
-  ten_ints[3] = static_cast<int>(epiNum);
-  for (int i = 4; i < RESERVEDUNITS; i++) ten_ints[i] = -9;
-  fwrite(&ten_ints[0], sizeof(int), RESERVEDUNITS, smr1);
+  write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
   std::vector<std::uint64_t> cols((epiNum << 1) + 1);
   ;
@@ -2015,14 +2003,7 @@ void save_slct_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
     exit(EXIT_FAILURE);
   }
   std::uint32_t filetype = SPARSE_FILE_TYPE_3;
-  std::vector<int> ten_ints(RESERVEDUNITS);
-  ten_ints[0] = filetype;
-  if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
-  ten_ints[1] = addn;
-  ten_ints[2] = static_cast<int>(esiNum);
-  ten_ints[3] = static_cast<int>(epiNum);
-  for (int i = 4; i < RESERVEDUNITS; i++) ten_ints[i] = -9;
-  fwrite(&ten_ints[0], sizeof(int), RESERVEDUNITS, smr1);
+  write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
   std::vector<std::uint64_t> cols((epiNum << 1) + 1);
   ;
@@ -2607,14 +2588,7 @@ void make_besd_fmat(char* fmatfileName, char* outFileName, bool mateqtlflag, boo
       exit(EXIT_FAILURE);
     }
     std::uint32_t filetype = DENSE_FILE_TYPE_3;
-    std::vector<int> ten_ints(RESERVEDUNITS);
-    ten_ints[0] = filetype;
-    if (addn != -9) printf("Saving the sample size %d to the file %s.\n", addn, esdfile.c_str());
-    ten_ints[1] = addn;
-    ten_ints[2] = static_cast<int>(esiNum);
-    ten_ints[3] = static_cast<int>(epiNum);
-    for (int i = 4; i < RESERVEDUNITS; i++) ten_ints[i] = -9;
-    fwrite(&ten_ints[0], sizeof(int), RESERVEDUNITS, smr1);
+    write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
     std::uint64_t bsize = static_cast<std::uint64_t>(esiNum) << 1;
     auto* buffer = static_cast<float*>(malloc(sizeof(float) * bsize));
@@ -2651,14 +2625,7 @@ void make_besd_fmat(char* fmatfileName, char* outFileName, bool mateqtlflag, boo
     // std::uint64_t: valNum
     // std::uint64_t[(epiNum << 1) + 1]
     std::uint32_t filetype = SPARSE_FILE_TYPE_3;
-    std::vector<int> ten_ints(RESERVEDUNITS);
-    ten_ints[0] = filetype;
-    if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
-    ten_ints[1] = addn;
-    ten_ints[2] = static_cast<int>(esiNum);
-    ten_ints[3] = static_cast<int>(epiNum);
-    for (int i = 4; i < RESERVEDUNITS; i++) ten_ints[i] = -9;
-    fwrite(&ten_ints[0], sizeof(int), RESERVEDUNITS, smr1);
+    write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
     std::vector<std::uint64_t> cols((epiNum << 1) + 1);
     ;
@@ -3070,16 +3037,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
       }
 
       std::uint32_t filetype = DENSE_FILE_TYPE_3;  // DENSE_FILE_TYPE_3 is 5 as definded in comm_func.h
-      std::vector<int> ten_ints(RESERVEDUNITS);    // RESERVEDUNITS is 16 as defined in comm_func.h
-
-      // write first 16 int into file.
-      ten_ints[0] = filetype;
-      if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
-      ten_ints[1] = addn;
-      ten_ints[2] = static_cast<int>(esiNum);
-      ten_ints[3] = static_cast<int>(epiNum);
-      for (int i = 4; i < RESERVEDUNITS; i++) ten_ints[i] = -9;
-      fwrite(&ten_ints[0], sizeof(int), RESERVEDUNITS, smr1);
+      write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
       std::uint64_t bsize = static_cast<std::uint64_t>(esiNum) << 1;
       auto* buffer = static_cast<float*>(malloc(sizeof(float) * bsize));
@@ -3139,14 +3097,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
 
       // print first 16 int.
       std::uint32_t filetype = SPARSE_FILE_TYPE_3;  // SPARSE_FILE_TYPE_3 is 3 as defined in comm_func.h
-      std::vector<int> ten_ints(RESERVEDUNITS);     // the micro value is 16 as definded in comm_func.h
-      ten_ints[0] = filetype;
-      if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
-      ten_ints[1] = addn;
-      ten_ints[2] = static_cast<int>(esiNum);
-      ten_ints[3] = static_cast<int>(epiNum);
-      for (int i = 4; i < RESERVEDUNITS; i++) ten_ints[i] = -9;
-      fwrite(&ten_ints[0], sizeof(int), RESERVEDUNITS, smr1);
+      write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
       // cols is used to record Beta SE value and SNP index offset for
       // every Prob along Value array.
@@ -3208,14 +3159,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
 
     // Wirte first 16 int.
     std::uint32_t filetype = SPARSE_FILE_TYPE_3;  // the micro value is 3 as defined in comm_func.h
-    std::vector<int> ten_ints(RESERVEDUNITS);     // the micro value is 16 as defined in comm_func.h
-    ten_ints[0] = filetype;
-    if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
-    ten_ints[1] = addn;
-    ten_ints[2] = static_cast<int>(esiNum);
-    ten_ints[3] = static_cast<int>(epiNum);
-    for (int i = 4; i < RESERVEDUNITS; i++) ten_ints[i] = -9;
-    fwrite(&ten_ints[0], sizeof(int), RESERVEDUNITS, smr1);
+    write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
     std::vector<std::uint64_t> cols((epiNum << 1) + 1);
     std::vector<std::uint32_t> rowids;

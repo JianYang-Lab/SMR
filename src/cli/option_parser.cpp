@@ -19,7 +19,7 @@
 #include "analysis/analysis_options.hpp"
 #include "analysis/smr/smr_analysis.hpp"
 #include "data/besd/import.h"
-#include "data/besd/meta.h"
+#include "workflows/meta_workflow.h"
 #include "data/besd/query.h"
 #include "data/besd/transform.h"
 #include "data/besd/update.h"

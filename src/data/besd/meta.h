@@ -2,7 +2,10 @@
 
 #pragma once
 
-#include "analysis/meta_analysis.h"
+#include <cstdint>
+#include <cstdio>
+#include <string>
+#include <vector>
 
 namespace smr {
 
@@ -33,9 +36,27 @@ struct smr_snpinfo {
   float estn_;
 };
 
-void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthresh, bool cis_flag, int cis_itvl,
-          int nmecs, char* problstName, char* problst2exclde, char* genelistName, int chr, int prbchr,
-          const char* prbname, char* fromprbname, char* toprbname, int prbWind, int fromprbkb, int toprbkb,
-          bool prbwindFlag, char* genename, char* snplstName, char* snplst2exclde, int snpchr, char* snprs,
-          char* fromsnprs, char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool smpwindFlag, int num_threads);
+void combine_epi(std::vector<smr_probeinfo>& probeinfo, std::vector<std::string>& besds,
+                 std::vector<std::uint64_t>& nprb, char* problstName, char* problst2exclde, char* genelistName, int chr,
+                 int prbchr, const char* prbname, char* fromprbname, char* toprbname, int prbWind, int fromprbkb,
+                 int toprbkb, bool prbwindFlag, char* genename);
+void combine_esi(std::vector<smr_snpinfo>& snpinfo, std::vector<std::string>& besds, std::vector<std::uint64_t>& nsnp,
+                 char* snplstName, char* snplst2exclde, int chr, int snpchr, char* snprs, char* fromsnprs,
+                 char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool smpwindFlag);
+void check_besds_format(std::vector<std::string>& besds, std::vector<int>& format, std::vector<int>& smpsize);
+void extract_prb_sparse(FILE* fptr, std::uint64_t pid, std::uint64_t probnum, std::vector<std::uint32_t>& row_ids,
+                        std::vector<float>& betases);
+void extract_prb_dense(FILE* fptr, std::uint64_t pid, std::uint64_t epinum, std::uint64_t esinum,
+                       std::vector<float>& betases);
+
+struct sort_snpinfo {
+  inline bool operator()(const smr_snpinfo& a, const smr_snpinfo& b) {
+    return ((a.snpchr_ < b.snpchr_) || ((a.snpchr_ == b.snpchr_) && (a.bp_ < b.bp_)));
+  }
+};
+struct sort_probeinfo {
+  inline bool operator()(const smr_probeinfo& a, const smr_probeinfo& b) {
+    return ((a.probechr_ < b.probechr_) || ((a.probechr_ == b.probechr_) && (a.bp_ < b.bp_)));
+  }
+};
 }  // namespace smr

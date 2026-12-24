@@ -791,6 +791,8 @@ static SmrRequest make_smr_request(const CliOptions& options, char* out_file_nam
   request.sampleoverlap_ = options.sampleoverlap_;
   request.pmecs_ = options.pmecs_;
   request.minsnpcor_ = options.minsnpcor_;
+  request.trans_itvl_ = options.trans_itvl_;
+  request.trans_thres_ = options.trans_thres_;
 
   request.chr_ = options.chr_;
   request.prbchr_ = options.prbchr_;
@@ -837,7 +839,7 @@ void dispatch_options(const CliOptions& options) {
   const RuntimeContext runtime{options.thread_num_, false};
   const AnalysisOptions analysis_options{options.force_freq_check_, options.max_num_ld_};
   SmrRequest smr_request;
-  if (options.smr_flag_ && !options.smr_trans_flag_)
+  if (options.smr_flag_)
     smr_request = make_smr_request(options, out_file_name, runtime, analysis_options);
 
   /*
@@ -1009,12 +1011,7 @@ void dispatch_options(const CliOptions& options) {
     est_effect_splsize(options.eqtlsmaslst_name_, options.eqtl_file_name_, options.snplst_name_, options.problst_name_, options.snplst2exclde_, options.problst2exclde_, options.p_smr_);
 
   else if (options.smr_flag_ && options.smr_trans_flag_)
-    smr_trans_region(out_file_name, options.b_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_,
-                     options.b_flag_, options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_, options.problst2exclde_,
-                     options.trans_thres_, options.ref_snp_, options.heidioff_flag_, options.cis_itvl_, options.trans_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_,
-                     options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_,
-                     options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_, options.snpwind_flag_, options.cis_flag_, options.threshpsmrest_, options.new_het_mth_,
-                     options.p_smr_, options.opt_slct_flag_, options.ld_min_, options.diff_freq_, options.diff_freq_ratio_, runtime, analysis_options);
+    smr_trans_region(smr_request);
 }
 
 void run(int option_num, char* option_str[]) {

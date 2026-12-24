@@ -46,6 +46,10 @@ struct SmrRequest {
     double pmecs_ = 0.01;
     int minsnpcor_ = 2;
 
+    // Trans-region settings.
+    int trans_itvl_ = 1000;
+    double trans_thres_ = 5.0e-8;
+
     // Genomic regions and SNP/probe windows.
     int chr_ = 0;
     int prbchr_ = 0;
@@ -74,14 +78,6 @@ struct SmrRequest {
 };
 
 void run_smr(const SmrRequest& request);
-void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, char* eqtlFileName, double maf,
-                      char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero,
-                      double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
-                      char* problst2exclde, double p_trans, char* refSNP, bool heidioffFlag, int cis_itvl,
-                      int trans_itvl, char* genelistName, int chr, int prbchr, const char* prbname, char* fromprbname,
-                      char* toprbname, int prbWind, int fromprbkb, int toprbkb, bool prbwindFlag, char* genename,
-                      int snpchr, char* snprs, char* fromsnprs, char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb,
-                      bool snpwindFlag, bool cis_flag, double threshpsmrest, bool new_het_mth, double p_smr, bool opt,
-                      double ld_min, double afthresh, double percenthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options);
+void smr_trans_region(const SmrRequest& request);
 
 }  // namespace smr

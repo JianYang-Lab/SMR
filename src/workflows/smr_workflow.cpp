@@ -204,72 +204,69 @@ void run_smr(const SmrRequest& request) {
   }
 }
 
-void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, char* eqtlFileName, double maf,
-                      char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero,
-                      double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,
-                      char* problst2exclde, double p_trans, char* refSNP, bool heidioffFlag, int cis_itvl,
-                      int trans_itvl, char* genelistName, int chr, int prbchr, const char* prbname, char* fromprbname,
-                      char* toprbname, int prbWind, int fromprbkb, int toprbkb, bool prbwindFlag, char* genename,
-                      int snpchr, char* snprs, char* fromsnprs, char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb,
-                      bool snpwindFlag, bool cis_flag, double threshpsmrest, bool new_het_mth, double p_smr, bool opt,
-                      double ld_min, double afthresh, double percenthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
-  setNbThreads(runtime.num_threads_);
-  if (ld_min > ld_top) {
-    printf("ERROR: --ld-min %f is larger than --ld-top %f.\n", ld_min, ld_top);
+void smr_trans_region(const SmrRequest& request) {
+  setNbThreads(request.runtime_.num_threads_);
+  if (request.ld_min_ > request.ld_prune_) {
+    printf("ERROR: --ld-min %f is larger than --ld-top %f.\n", request.ld_min_, request.ld_prune_);
     exit(EXIT_FAILURE);
   }
   BedData bdata;
   GwasData gdata;
   EqtlData esdata;
-  double threshold = chi_val(1, p_hetero);
+  double threshold = chi_val(1, request.p_hetero_);
   bool heidiFlag = false;
 
-  if (!heidioffFlag && bFileName == nullptr)
+  if (!request.heidioff_flag_ && request.b_file_name_ == nullptr)
     throw std::runtime_error("Error: please input Plink file for SMR analysis by the flag --bfile.");
-  if (gwasFileName == nullptr)
+  if (request.gwas_file_name_ == nullptr)
     throw std::runtime_error("Error: please input GWAS summary data for SMR analysis by the flag --gwas-summary.");
-  if (eqtlFileName == nullptr)
+  if (request.eqtl_file_name_ == nullptr)
     throw std::runtime_error("Error: please input eQTL summary data for SMR analysis by the flag --eqtl-summary.");
-  if (refSNP != nullptr) heidiFlag = true;
-  read_gwas_data(&gdata, gwasFileName);
-  read_esi_file(&esdata, std::string(eqtlFileName) + ".esi");
-  esi_man(&esdata, snplstName, chr, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag, false,
-          0, prbname);
-  if (snplst2exclde != nullptr) exclude_eqtl_snp(&esdata, snplst2exclde);
-  if (!heidioffFlag) {
-    read_fam_file(&bdata, std::string(bFileName) + ".fam");
-    if (indilstName != nullptr) keep_indi(&bdata, indilstName);
-    if (indilst2remove != nullptr) remove_indi(&bdata, indilst2remove);
-    read_bim_file(&bdata, std::string(bFileName) + ".bim");
-    if (snplstName != nullptr) extract_snp(&bdata, snplstName);
-    if (snplst2exclde != nullptr) exclude_snp(&bdata, snplst2exclde);
+  if (request.ref_snp_ != nullptr) heidiFlag = true;
+  read_gwas_data(&gdata, request.gwas_file_name_);
+  read_esi_file(&esdata, std::string(request.eqtl_file_name_) + ".esi");
+  esi_man(&esdata, request.snplst_name_, request.chr_, request.snpchr_, request.snprs_, request.fromsnprs_,
+          request.tosnprs_, request.snp_wind_, request.fromsnpkb_, request.tosnpkb_, request.snpwind_flag_, false, 0,
+          request.prbname_);
+  if (request.snplst2exclde_ != nullptr) exclude_eqtl_snp(&esdata, request.snplst2exclde_);
+  if (!request.heidioff_flag_) {
+    read_fam_file(&bdata, std::string(request.b_file_name_) + ".fam");
+    if (request.indilst_name_ != nullptr) keep_indi(&bdata, request.indilst_name_);
+    if (request.indilst2remove_ != nullptr) remove_indi(&bdata, request.indilst2remove_);
+    read_bim_file(&bdata, std::string(request.b_file_name_) + ".bim");
+    if (request.snplst_name_ != nullptr) extract_snp(&bdata, request.snplst_name_);
+    if (request.snplst2exclde_ != nullptr) exclude_snp(&bdata, request.snplst2exclde_);
     allele_check(&bdata, &gdata, &esdata);
-    read_bed_file(&bdata, std::string(bFileName) + ".bed");
+    read_bed_file(&bdata, std::string(request.b_file_name_) + ".bed");
     if (bdata.mu_.empty()) calcu_mu(&bdata);
-    if (maf > 0) {
-      filter_snp_maf(&bdata, maf);
+    if (request.maf_ > 0) {
+      filter_snp_maf(&bdata, request.maf_);
       update_geIndx(&bdata, &gdata, &esdata);
     }
-    if (analysis_options.force_freq_check_) {
-      double prop = freq_check(&bdata, &gdata, &esdata, afthresh, percenthresh, outFileName);
-      if (prop > percenthresh) {
+    if (request.analysis_options_.force_freq_check_) {
+      double freq_threshold = request.diff_freq_;
+      double proportion_threshold = request.diff_freq_ratio_;
+      double prop = freq_check(&bdata, &gdata, &esdata, freq_threshold, proportion_threshold, request.out_file_name_);
+      if (prop > proportion_threshold) {
         printf(
             "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
             "difference check. You can change the proportion threshold by the flag --diff-freq-prop.\n",
-            100 * percenthresh);
+            100 * proportion_threshold);
         exit(EXIT_FAILURE);
       }
     }
 
   } else {
     allele_check(&gdata, &esdata);
-    if (analysis_options.force_freq_check_) {
-      double prop = freq_check(&gdata, &esdata, afthresh, percenthresh, outFileName);
-      if (prop > percenthresh) {
+    if (request.analysis_options_.force_freq_check_) {
+      double freq_threshold = request.diff_freq_;
+      double proportion_threshold = request.diff_freq_ratio_;
+      double prop = freq_check(&gdata, &esdata, freq_threshold, proportion_threshold, request.out_file_name_);
+      if (prop > proportion_threshold) {
         printf(
             "ERROR: the analysis stopped because more than %0.2f%% of the SNPs were removed by the allele frequency "
             "difference check. You can change the proportion threshold by the flag --diff-freq-prop.\n",
-            100 * percenthresh);
+            100 * proportion_threshold);
         exit(EXIT_FAILURE);
       }
     }
@@ -277,19 +274,22 @@ void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, ch
 
   update_gwas(&gdata);
   std::cout << "Reading eQTL summary data..." << std::endl;
-  read_epi_file(&esdata, std::string(eqtlFileName) + ".epi");
-  epi_man(&esdata, problstName, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb,
-          prbwindFlag, genename);
-  if (problst2exclde != nullptr) exclude_prob(&esdata, problst2exclde);
-  read_besd_file(&esdata, std::string(eqtlFileName) + ".besd");
+  read_epi_file(&esdata, std::string(request.eqtl_file_name_) + ".epi");
+  epi_man(&esdata, request.problst_name_, request.genelist_name_, request.chr_, request.prbchr_, request.prbname_,
+          request.fromprbname_, request.toprbname_, request.prb_wind_, request.fromprbkb_, request.toprbkb_,
+          request.prbwind_flag_, request.genename_);
+  if (request.problst2exclde_ != nullptr) exclude_prob(&esdata, request.problst2exclde_);
+  read_besd_file(&esdata, std::string(request.eqtl_file_name_) + ".besd");
   if (esdata.rowid_.empty() && esdata.bxz_.empty()) {
     printf("No data included in the analysis.\n");
     exit(EXIT_FAILURE);
   }
   std::vector<SmrResult> smrrlts;
-  smr_heidi_trans_region_func(smrrlts, outFileName, &bdata, &gdata, &esdata, cis_itvl, trans_itvl, p_trans,
-                              heidioffFlag, refSNP, p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mth, opt,
-                              ld_min, opt_hetero, runtime, analysis_options);
+  smr_heidi_trans_region_func(smrrlts, request.out_file_name_, &bdata, &gdata, &esdata, request.cis_itvl_,
+                              request.trans_itvl_, request.trans_thres_, request.heidioff_flag_, request.ref_snp_,
+                              request.p_hetero_, request.ld_prune_, request.m_hetero_, request.p_smr_,
+                              request.threshpsmrest_, request.new_het_mth_, request.opt_slct_flag_, request.ld_min_,
+                              request.opt_hetero_, request.runtime_, request.analysis_options_);
 }
 
 }  // namespace smr

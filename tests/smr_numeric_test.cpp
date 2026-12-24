@@ -14,15 +14,19 @@
 #include "infra/runtime_context.hpp"
 #include "reporting/smr_report.hpp"
 
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iostream>
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <unordered_map>
 #include <vector>
 
@@ -87,6 +91,22 @@ bool check_matrix_tol(const std::string& name, const Eigen::MatrixXd& actual,
       std::cerr << name << "(" << i << "," << j << "): got "
                 << actual(static_cast<Eigen::Index>(i), static_cast<Eigen::Index>(j)) << ", expected "
                 << expected[i][j] << '\n';
+      return false;
+    }
+  }
+  return true;
+}
+
+bool check_matrix_identical(const std::string& name, const Eigen::MatrixXd& actual, const Eigen::MatrixXd& expected) {
+  if (actual.rows() != expected.rows() || actual.cols() != expected.cols()) {
+    std::cerr << name << ": shape differs\n";
+    return false;
+  }
+  for (Eigen::Index i = 0; i < actual.rows(); ++i) {
+    for (Eigen::Index j = 0; j < actual.cols(); ++j) {
+      if (actual(i, j) == expected(i, j)) continue;
+      std::cerr << name << "(" << i << "," << j << "): got " << actual(i, j) << ", expected " << expected(i, j)
+                << '\n';
       return false;
     }
   }
@@ -287,6 +307,94 @@ FILE* make_bld_fixture(int indicator, const std::vector<std::uint64_t>& cols,
   std::rewind(fp);
   return fp;
 }
+
+class NamedBldIoFixture {
+ public:
+  explicit NamedBldIoFixture(const std::vector<std::uint64_t>& cols) : cols_(cols) {
+    const auto unique = std::chrono::high_resolution_clock::now().time_since_epoch().count();
+    root_ = std::filesystem::temp_directory_path() / ("smr_numeric_bld_io_" + std::to_string(unique));
+    if (!std::filesystem::create_directory(root_)) throw std::runtime_error("failed to create named BLD directory");
+    ldinfo.snp_num_ = 4;
+    ldinfo.esi_include_ = {2, 0, 3, 1};
+    ldinfo.esi_gd_ = {10, 10, 20, 20};
+    ldinfo.cols_ = cols_;
+  }
+
+  ~NamedBldIoFixture() {
+    if (file_ != nullptr) std::fclose(file_);
+    if (ldinfo.bld_mapped_.valid()) ldinfo.bld_mapped_.unmap();
+    std::error_code error;
+    std::filesystem::remove_all(root_, error);
+  }
+
+  NamedBldIoFixture(const NamedBldIoFixture&) = delete;
+  NamedBldIoFixture& operator=(const NamedBldIoFixture&) = delete;
+
+  void write_inputs(int indicator, const std::vector<float>& values) {
+    write_bld_bytes(full_path(indicator), indicator, values, full_size());
+    write_bld_bytes(partial_path(indicator), indicator, values, data_offset() + sizeof(float));
+    if (indicator == 0) write_bld_bytes(short_path(), indicator, values, 2 * sizeof(int));
+  }
+
+  void use_full_file(int indicator) {
+    unmap();
+    if (file_ != nullptr) std::fclose(file_);
+    file_ = std::fopen(full_path(indicator).c_str(), "rb");
+    if (file_ == nullptr) throw std::runtime_error("failed to open full BLD fixture");
+  }
+
+  void map_full(int indicator) { map_path(full_path(indicator)); }
+  void map_partial(int indicator) { map_path(partial_path(indicator)); }
+  void map_short() { map_path(short_path()); }
+
+  void unmap() {
+    if (ldinfo.bld_mapped_.valid()) ldinfo.bld_mapped_.unmap();
+  }
+
+  smr::LdData ldinfo;
+  FILE* file_ = nullptr;
+
+ private:
+  std::filesystem::path full_path(int indicator) const {
+    return root_ / (indicator == 0 ? "full_r.bld" : "full_r2.bld");
+  }
+  std::filesystem::path partial_path(int indicator) const {
+    return root_ / (indicator == 0 ? "partial_r.bld" : "partial_r2.bld");
+  }
+  std::filesystem::path short_path() const { return root_ / "short.bld"; }
+  std::size_t data_offset() const {
+    return 16 * sizeof(int) + sizeof(std::uint64_t) + cols_.size() * sizeof(std::uint64_t);
+  }
+  std::size_t full_size() const { return data_offset() + 6 * sizeof(float); }
+
+  void map_path(const std::filesystem::path& path) {
+    unmap();
+    const std::string filename = path.string();
+    ldinfo.bld_mapped_ = mmap_file(filename.c_str());
+    if (!ldinfo.bld_mapped_.valid()) throw std::runtime_error("failed to map named BLD fixture");
+  }
+
+  void write_bld_bytes(const std::filesystem::path& path, int indicator, const std::vector<float>& values,
+                       std::size_t byte_count) const {
+    int header[16];
+    for (int& field : header) field = -9;
+    header[0] = indicator;
+    const std::uint64_t value_count = values.size();
+    std::vector<std::uint8_t> bytes(full_size(), 0);
+    std::memcpy(bytes.data(), header, sizeof(header));
+    std::memcpy(bytes.data() + sizeof(header), &value_count, sizeof(value_count));
+    std::memcpy(bytes.data() + sizeof(header) + sizeof(value_count), cols_.data(), cols_.size() * sizeof(std::uint64_t));
+    std::memcpy(bytes.data() + data_offset(), values.data(), values.size() * sizeof(float));
+    if (byte_count > bytes.size()) throw std::runtime_error("invalid BLD fixture truncation");
+    std::ofstream output(path, std::ios::binary | std::ios::trunc);
+    output.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(byte_count));
+    output.close();
+    if (!output) throw std::runtime_error("failed to write named BLD fixture");
+  }
+
+  std::filesystem::path root_;
+  std::vector<std::uint64_t> cols_;
+};
 
 smr::LdData make_bld_ldinfo() {
   smr::LdData ldinfo;
@@ -923,6 +1031,72 @@ bool test_cor_calc_ldinfo() {
   smr::cor_calc(LD, &ldinfo, fp, curId, 1);
   ok &= check_matrix_tol("cor_calc LdData r2", LD, expected, 1e-6);
   std::fclose(fp);
+  return ok;
+}
+
+bool test_bld_mmap_file_io() {
+  bool ok = true;
+  const std::vector<std::uint64_t> cols = {0, 3, 5, 6, 6};
+  const std::vector<float> values_r = {0.2f, 0.4f, 0.6f, 0.5f, 0.7f, 0.8f};
+  std::vector<float> values_r2;
+  for (float value : values_r) values_r2.push_back(value * value);
+  NamedBldIoFixture fixture(cols);
+  fixture.write_inputs(0, values_r);
+  fixture.write_inputs(1, values_r2);
+  std::vector<std::uint32_t> cur_id = {0, 1, 2, 3};
+  const std::vector<std::vector<double>> expected_matrix = {
+      {1.0, -0.4, 0.8, -0.5},
+      {-0.4, 1.0, -0.6, 0.2},
+      {0.8, -0.6, 1.0, -0.7},
+      {-0.5, 0.2, -0.7, 1.0},
+  };
+
+  for (int indicator = 0; indicator <= 1; ++indicator) {
+    const std::string mode = indicator == 0 ? "r" : "r2";
+    const std::vector<float>& values = indicator == 0 ? values_r : values_r2;
+    fixture.use_full_file(indicator);
+    Eigen::MatrixXd file_matrix;
+    smr::cor_calc(file_matrix, &fixture.ldinfo, fixture.file_, cur_id, indicator);
+    ok &= check_matrix_tol("BLD " + mode + " FILE independent matrix", file_matrix, expected_matrix, 1e-6);
+    ok &= check_double_tol("BLD " + mode + " FILE first triangular element", file_matrix(1, 3), 0.2, 1e-6);
+    ok &= check_double_tol("BLD " + mode + " FILE last triangular element", file_matrix(0, 2), 0.8, 1e-6);
+    for (Eigen::Index index = 0; index < file_matrix.rows(); ++index) {
+      ok &= check_double("BLD " + mode + " FILE self correlation", file_matrix(index, index), 1.0);
+    }
+
+    std::vector<float> file_fetch_first;
+    std::vector<float> file_fetch_last;
+    smr::fetch_ld_by_id(&fixture.ldinfo, fixture.file_, cur_id, 0, file_fetch_first);
+    smr::fetch_ld_by_id(&fixture.ldinfo, fixture.file_, cur_id, 3, file_fetch_last);
+    const std::vector<float> expected_first = {1.0f, values[1], values[5], values[3]};
+    const std::vector<float> expected_last = {values[3], values[0], values[4], 1.0f};
+    ok &= check_vector("BLD " + mode + " FILE fetch first/last/self", file_fetch_first, expected_first);
+    ok &= check_vector("BLD " + mode + " FILE fetch first triangular", file_fetch_last, expected_last);
+
+    auto check_mmap_mode = [&](const std::string& label) {
+      Eigen::MatrixXd mapped_matrix;
+      smr::cor_calc(mapped_matrix, &fixture.ldinfo, fixture.file_, cur_id, indicator);
+      ok &= check_matrix_identical("BLD " + mode + " " + label + " cor_calc vs FILE", mapped_matrix, file_matrix);
+      ok &= check_matrix_tol("BLD " + mode + " " + label + " cor_calc expected", mapped_matrix,
+                             expected_matrix, 1e-6);
+      std::vector<float> mapped_fetch_first;
+      std::vector<float> mapped_fetch_last;
+      smr::fetch_ld_by_id(&fixture.ldinfo, fixture.file_, cur_id, 0, mapped_fetch_first);
+      smr::fetch_ld_by_id(&fixture.ldinfo, fixture.file_, cur_id, 3, mapped_fetch_last);
+      ok &= check_vector("BLD " + mode + " " + label + " fetch vs FILE", mapped_fetch_first, file_fetch_first);
+      ok &= check_vector("BLD " + mode + " " + label + " fetch expected first/last/self", mapped_fetch_first,
+                         expected_first);
+      ok &= check_vector("BLD " + mode + " " + label + " fetch expected first triangular", mapped_fetch_last,
+                         expected_last);
+    };
+
+    fixture.map_full(indicator);
+    check_mmap_mode("valid mmap");
+    fixture.map_partial(indicator);
+    check_mmap_mode("truncated mmap FILE fallback");
+    fixture.map_short();
+    check_mmap_mode("out-of-range mmap FILE fallback");
+  }
   return ok;
 }
 
@@ -1986,6 +2160,7 @@ int main() {
   failures += !test_fill_trans_smr_wk_binfo();
   failures += !test_fill_trans_smr_wk_ldinfo();
   failures += !test_cor_calc_ldinfo();
+  failures += !test_bld_mmap_file_io();
   failures += !test_heidi_test_new_ldinfo();
   failures += !test_heidi_test_ref_new_ldinfo();
   failures += !test_heidi_binfo_helpers();

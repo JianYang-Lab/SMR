@@ -1,5 +1,6 @@
 #include "analysis/smr/smr_analysis.hpp"
 #include "analysis/smr/wald_ratio.hpp"
+#include "reporting/smr_report.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -124,14 +125,7 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
       printf("ERROR: open error %s\n", smrfile.c_str());
       exit(1);
     }
-    if (refSNP || targetLstFlg)
-      outstr =
-          "probeID\tProbeChr\tGene\tProbe_bp\ttargetSNP\ttargetSNP_chr\ttargetSNP_bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_"
-          "GWAS\tb_eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_HEIDI\tnsnp_HEIDI\n";
-    else
-      outstr =
-          "probeID\tProbeChr\tGene\tProbe_bp\ttopSNP\ttopSNP_chr\ttopSNP_bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_GWAS\tb_"
-          "eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_HEIDI\tnsnp_HEIDI\n";
+    outstr = make_smr_report_header(refSNP || targetLstFlg);
     fputs_checked(outstr.c_str(), smr);
   } else {
     smrrlts.clear();
@@ -255,13 +249,12 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
     double pxy_val = smr_estimate.p_value_;
 
     SmrResult currlt;
+    SmrReportRow report_row;
     if (smr) {
-      outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + smrwk.rs_[maxid] +
-               '\t' + atos(smrwk.snpchrom_[maxid]) + '\t' + atos(smrwk.bpsnp_[maxid]) + '\t' + smrwk.allele1_[maxid] +
-               '\t' + smrwk.allele2_[maxid] + '\t' + atos(smrwk.freq_[maxid]) + '\t';
-      outstr += atos(smrwk.byz_[maxid]) + '\t' + atos(smrwk.seyz_[maxid]) + '\t' + dtos(smrwk.pyz_[maxid]) + '\t';
-      outstr += atos(smrwk.bxz_[maxid]) + '\t' + atos(smrwk.sexz_[maxid]) + '\t' + dtos(pxz_val) + '\t';
-      outstr += atos(bxy_val) + '\t' + atos(sexy_val) + '\t' + dtos(pxy_val) + '\t';
+      report_row = {probename, probechr, probegene, probebp, smrwk.rs_[maxid], smrwk.snpchrom_[maxid],
+                    smrwk.bpsnp_[maxid], smrwk.allele1_[maxid], smrwk.allele2_[maxid], smrwk.freq_[maxid],
+                    smrwk.byz_[maxid], smrwk.seyz_[maxid], smrwk.pyz_[maxid], smrwk.bxz_[maxid],
+                    smrwk.sexz_[maxid], pxz_val, bxy_val, sexy_val, pxy_val, -9.0, -9};
 
     } else {
       currlt.probe_id_ = probename;
@@ -288,7 +281,7 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
 
     if (heidioffFlag || pxy_val > heidiskipthresh) {
       if (smr) {
-        outstr += std::string("NA") + '\t' + std::string("NA") + '\n';
+        outstr = format_smr_report_row(report_row);
         if (fputs_checked(outstr.c_str(), smr)) {
           printf("ERROR: in writing file %s .\n", smrfile.c_str());
           exit(EXIT_FAILURE);
@@ -317,7 +310,9 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
         } else pdev = heidi_test(bdata, &smrwk, maxid, ld_top, thresh_heidi, m_hetero, nsnp, runtime.num_threads_);
       }
       if (smr) {
-        outstr += (pdev >= 0 ? dtos(pdev) : "NA") + '\t' + (nsnp > 0 ? atos(nsnp + 1) : "NA") + '\n';
+        report_row.p_het_ = pdev;
+        report_row.nsnp_ = nsnp;
+        outstr = format_smr_report_row(report_row);
         if (fputs_checked(outstr.c_str(), smr)) {
           printf("ERROR: in writing file %s .\n", smrfile.c_str());
           exit(EXIT_FAILURE);
@@ -359,14 +354,7 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* 
       printf("ERROR: open error %s\n", smrfile.c_str());
       exit(1);
     }
-    if (refSNP || targetLstFlg)
-      outstr =
-          "probeID\tProbeChr\tGene\tProbe_bp\ttargetSNP\ttargetSNP_chr\ttargetSNP_bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_"
-          "GWAS\tb_eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_HEIDI\tnsnp_HEIDI\n";
-    else
-      outstr =
-          "probeID\tProbeChr\tGene\tProbe_bp\ttopSNP\ttopSNP_chr\ttopSNP_bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_GWAS\tb_"
-          "eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_HEIDI\tnsnp_HEIDI\n";
+    outstr = make_smr_report_header(refSNP || targetLstFlg);
     fputs_checked(outstr.c_str(), smr);
   }
   int numsigprobe = get_num_probes(esdata, p_smr, cis_itvl);
@@ -477,18 +465,17 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* 
     double sexy_val = smr_estimate.standard_error_;
     double pxy_val = smr_estimate.p_value_;
 
+    SmrReportRow report_row;
     if (smr) {
-      outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + smrwk.rs_[maxid] +
-               '\t' + atos(smrwk.snpchrom_[maxid]) + '\t' + atos(smrwk.bpsnp_[maxid]) + '\t' + smrwk.allele1_[maxid] +
-               '\t' + smrwk.allele2_[maxid] + '\t' + atos(smrwk.freq_[maxid]) + '\t';
-      outstr += atos(smrwk.byz_[maxid]) + '\t' + atos(smrwk.seyz_[maxid]) + '\t' + dtos(smrwk.pyz_[maxid]) + '\t';
-      outstr += atos(smrwk.bxz_[maxid]) + '\t' + atos(smrwk.sexz_[maxid]) + '\t' + dtos(pxz_val) + '\t';
-      outstr += atos(bxy_val) + '\t' + atos(sexy_val) + '\t' + dtos(pxy_val) + '\t';
+      report_row = {probename, probechr, probegene, probebp, smrwk.rs_[maxid], smrwk.snpchrom_[maxid],
+                    smrwk.bpsnp_[maxid], smrwk.allele1_[maxid], smrwk.allele2_[maxid], smrwk.freq_[maxid],
+                    smrwk.byz_[maxid], smrwk.seyz_[maxid], smrwk.pyz_[maxid], smrwk.bxz_[maxid],
+                    smrwk.sexz_[maxid], pxz_val, bxy_val, sexy_val, pxy_val, -9.0, -9};
     }
 
     if (heidioffFlag || pxy_val > threshpsmrest) {
       if (smr) {
-        outstr += std::string("NA") + '\t' + std::string("NA") + '\n';
+        outstr = format_smr_report_row(report_row);
         if (fputs_checked(outstr.c_str(), smr)) {
           printf("ERROR: in writing file %s .\n", smrfile.c_str());
           exit(EXIT_FAILURE);
@@ -503,7 +490,9 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* 
                                   ld_min, opt_hetero, sampleoverlap, theta, runtime.num_threads_, analysis_options.max_num_ld_);
       }
       if (smr) {
-        outstr += (pdev >= 0 ? dtos(pdev) : "NA") + '\t' + (nsnp > 0 ? atos(nsnp + 1) : "NA") + '\n';
+        report_row.p_het_ = pdev;
+        report_row.nsnp_ = nsnp;
+        outstr = format_smr_report_row(report_row);
         if (fputs_checked(outstr.c_str(), smr)) {
           printf("ERROR: in writing file %s .\n", smrfile.c_str());
           exit(EXIT_FAILURE);

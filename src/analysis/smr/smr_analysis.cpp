@@ -579,7 +579,7 @@ void slct_trans_per_prb(std::vector<int>& slct_idx, std::vector<int>& regionChr,
     }
   }
 }
-void smr_heidi_trans_region_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData* bdata, GwasData* gdata,
+void smr_heidi_trans_region_func(std::vector<SmrResult>& smrrlts, SmrReportWriter* writer, BedData* bdata, GwasData* gdata,
                                  EqtlData* esdata, int cis_itvl, int trans_itvl, double p_trans, bool heidioffFlag,
                                  const char* refSNP, double p_hetero, double ld_top, int m_hetero, double p_smr,
                                  double threshpsmrest, bool new_heidi_mth, bool opt, double ld_min, int opt_hetero, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
@@ -590,24 +590,6 @@ void smr_heidi_trans_region_func(std::vector<SmrResult>& smrrlts, char* outFileN
   double thresh_heidi = chi_val(1, p_hetero);
   VectorXd _byz, _seyz, bxz_, sexz_, _zsxz, ld_v, zsxz;
   MatrixXd _X, _LD, _LD_heidi, _X_heidi;
-
-  FILE* smr = nullptr;
-  long write_count = 0;
-  std::string outstr = "";
-  std::string smrfile = "";
-  if (outFileName != nullptr) {
-    smrfile = std::string(outFileName) + ".smr";
-    smr = fopen(smrfile.c_str(), "w");
-    if (!(smr)) {
-      printf("ERROR: open error %s\n", smrfile.c_str());
-      exit(1);
-    }
-    outstr =
-        "probeID\tProbeChr\tGene\tProbe_bp\ttrans_chr\ttrans_leftBound\ttrans_rightBound\ttopSNP\ttopSNP_chr\ttopSNP_"
-        "bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_GWAS\tb_eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_HEIDI\tnsnp_"
-        "HEIDI\n";
-    fputs_checked(outstr.c_str(), smr);
-  }
 
   std::vector<info4trans> snpinfo;
   SmrWorkspace smrwk;
@@ -770,29 +752,23 @@ void smr_heidi_trans_region_func(std::vector<SmrResult>& smrrlts, char* outFileN
                              (smrwk.bxz_[maxid] * smrwk.bxz_[maxid] * smrwk.bxz_[maxid] * smrwk.bxz_[maxid]));
       double chisqxy = bxy_val * bxy_val / (sexy_val * sexy_val);
       double pxy_val = pchisq(chisqxy, 1);  //   double pxy=chi_prob(1,chisqxy); //works
-      if (smr) {
-        outstr = atos(prbifo.probe_id_) + '\t' + atos(prbifo.probechr_) + '\t' + atos(prbifo.genename_) + '\t' +
-                 atos(prbifo.bp_) + '\t' + atos(regionChr[jj]) + '\t' + atos(leftbound[jj]) + '\t' +
-                 atos(rightbound[jj]) + '\t' + smrwk.rs_[maxid] + '\t' + atos(smrwk.snpchrom_[maxid]) + '\t' +
-                 atos(smrwk.bpsnp_[maxid]) + '\t' + smrwk.allele1_[maxid] + '\t' + smrwk.allele2_[maxid] + '\t' +
-                 atos(smrwk.freq_[maxid]) + '\t';
-        outstr += atos(smrwk.byz_[maxid]) + '\t' + atos(smrwk.seyz_[maxid]) + '\t' + dtos(smrwk.pyz_[maxid]) + '\t';
-        outstr += atos(smrwk.bxz_[maxid]) + '\t' + atos(smrwk.sexz_[maxid]) + '\t' + dtos(pxz_val) + '\t';
-        outstr += atos(bxy_val) + '\t' + atos(sexy_val) + '\t' + dtos(pxy_val) + '\t';
+      TransSmrReportRow report_row;
+      if (writer) {
+        report_row.base_ = {prbifo.probe_id_, prbifo.probechr_, prbifo.genename_, prbifo.bp_,
+                            smrwk.rs_[maxid], smrwk.snpchrom_[maxid], smrwk.bpsnp_[maxid], smrwk.allele1_[maxid],
+                            smrwk.allele2_[maxid], smrwk.freq_[maxid], smrwk.byz_[maxid], smrwk.seyz_[maxid],
+                            smrwk.pyz_[maxid], smrwk.bxz_[maxid], smrwk.sexz_[maxid], pxz_val, bxy_val, sexy_val,
+                            pxy_val, -9.0, -9};
+        report_row.region_chr_ = regionChr[jj];
+        report_row.left_bound_ = leftbound[jj];
+        report_row.right_bound_ = rightbound[jj];
       }
       if (heidioffFlag || pxy_val > threshpsmrest) {
         printf(
             "INFO: the HEIDI test for probe %s is skipped because HEIDI test is turned off by the --heidi-off option "
             "or p_SMR does not pass the %e threshold.\n",
             prbifo.probe_id_, threshpsmrest);
-        if (smr) {
-          outstr += std::string("NA") + '\t' + std::string("NA") + '\n';
-          if (fputs_checked(outstr.c_str(), smr)) {
-            printf("ERROR: in writing file %s .\n", smrfile.c_str());
-            exit(EXIT_FAILURE);
-          }
-          write_count++;
-        }
+        if (writer) writer->write_row(report_row);
 
       } else {
         long nsnp = -9;
@@ -803,23 +779,16 @@ void smr_heidi_trans_region_func(std::vector<SmrResult>& smrrlts, char* outFileN
                                       ld_min, opt_hetero, sampleoverlap, theta, runtime.num_threads_, analysis_options.max_num_ld_);
           else pdev = heidi_test(bdata, &smrwk, maxid, ld_top, thresh_heidi, m_hetero, nsnp, runtime.num_threads_);
         }
-        if (smr) {
-          outstr += (pdev > 0 ? dtos(pdev) : "NA") + '\t' + (nsnp > 0 ? atos(nsnp + 1) : "NA") + '\n';
-          if (fputs_checked(outstr.c_str(), smr)) {
-            printf("ERROR: in writing file %s .\n", smrfile.c_str());
-            exit(EXIT_FAILURE);
-          }
-          write_count++;
+        if (writer) {
+          report_row.base_.p_het_ = pdev;
+          report_row.base_.nsnp_ = nsnp;
+          writer->write_row(report_row);
         }
       }
     }
     free_snplist(snpinfo);
     free2(&prbifo.genename_);
     free2(&prbifo.probe_id_);
-  }
-  if (smr) {
-    printf("Results of %ld probes have been saved in file %s.\n", write_count, smrfile.c_str());
-    fclose(smr);
   }
 }
 

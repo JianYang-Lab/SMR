@@ -277,11 +277,18 @@ void smr_trans_region(const SmrRequest& request) {
     exit(EXIT_FAILURE);
   }
   std::vector<SmrResult> smrrlts;
-  smr_heidi_trans_region_func(smrrlts, request.out_file_name_, &bdata, &gdata, &esdata, request.cis_itvl_,
+  SmrReportWriter report_writer;
+  SmrReportWriter* report_writer_ptr = nullptr;
+  if (request.out_file_name_ != nullptr) {
+    report_writer.open_with_header(request.out_file_name_, make_trans_smr_report_header());
+    report_writer_ptr = &report_writer;
+  }
+  smr_heidi_trans_region_func(smrrlts, report_writer_ptr, &bdata, &gdata, &esdata, request.cis_itvl_,
                               request.trans_itvl_, request.trans_thres_, request.heidioff_flag_, request.ref_snp_,
                               request.p_hetero_, request.ld_prune_, request.m_hetero_, request.p_smr_,
                               request.threshpsmrest_, request.new_het_mth_, request.opt_slct_flag_, request.ld_min_,
                               request.opt_hetero_, request.runtime_, request.analysis_options_);
+  if (report_writer_ptr != nullptr) report_writer.close();
 }
 
 }  // namespace smr

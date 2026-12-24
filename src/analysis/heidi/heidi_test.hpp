@@ -10,13 +10,13 @@ namespace smr {
 void get_square_idxes(std::vector<int>& sn_ids, VectorXd& zsxz, double threshold);
 void get_square_ldpruning_idxes(std::vector<int>& sn_ids, VectorXd& zsxz, double threshold, VectorXd& ld_v, long maxid,
                                 double ld_top);
-void est_cov_bxy(MatrixXd& covbxy, VectorXd& _zsxz, VectorXd& _bxy, VectorXd& _seyz, VectorXd& _bxz,
+void est_cov_bxy(MatrixXd& covbxy, VectorXd& _zsxz, VectorXd& _bxy, VectorXd& _seyz, VectorXd& bxz_,
                  MatrixXd& _LD_heidi);
-void est_cov_bxy_so(MatrixXd& covbxy, VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd& _sexz,
+void est_cov_bxy_so(MatrixXd& covbxy, VectorXd& _byz, VectorXd& bxz_, VectorXd& _seyz, VectorXd& sexz_,
                     MatrixXd& _LD_heidi, double theta);
-double bxy_hetero3(VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd& _sexz, VectorXd& _zsxz,
+double bxy_hetero3(VectorXd& _byz, VectorXd& bxz_, VectorXd& _seyz, VectorXd& sexz_, VectorXd& _zsxz,
                    MatrixXd& _LD_heidi, long* snp_num);
-float bxy_mltheter_so(VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd& _sexz, VectorXd& _zsxz,
+float bxy_mltheter_so(VectorXd& _byz, VectorXd& bxz_, VectorXd& _seyz, VectorXd& sexz_, VectorXd& _zsxz,
                       MatrixXd& _LD_heidi, long* snp_num, double theta);
 double heidi_test(BedData* bdata, SmrWorkspace* smrwk, long maxid, double ld_top, double threshold, int m_hetero, long& nsnp);
 double heidi_test_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, double threshold, int m_hetero, long& nsnp,

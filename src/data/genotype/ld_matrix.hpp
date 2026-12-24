@@ -25,27 +25,27 @@ struct BedData;
 
 // LD panel data (.bld + .esi) in Struct-of-Arrays layout.
 struct LdData {
-  std::vector<int> _esi_chr;         // chromosome code per SNP (from .esi)
-  std::vector<std::string> _esi_rs;  // SNP rs ID
-  std::vector<int> _esi_gd;          // genetic distance (esi col 3); passed through to outputs, not used in analysis
-  std::vector<int> _esi_bp;          // base-pair position per SNP
-  std::vector<std::string> _esi_allele1;  // coded allele (A1) from .esi
-  std::vector<std::string> _esi_allele2;  // the other allele (A2) from .esi
+  std::vector<int> esi_chr_;         // chromosome code per SNP (from .esi)
+  std::vector<std::string> esi_rs_;  // SNP rs ID
+  std::vector<int> esi_gd_;          // genetic distance (esi col 3); passed through to outputs, not used in analysis
+  std::vector<int> esi_bp_;          // base-pair position per SNP
+  std::vector<std::string> esi_allele1_;  // coded allele (A1) from .esi
+  std::vector<std::string> esi_allele2_;  // the other allele (A2) from .esi
   std::vector<int>
-      _esi_include;  // indices of SNPs retained in the LD panel (subset of [0, _snpNum), maintained by ld_esi_man)
-  std::map<std::string, int> _snp_name_map;  // SNP rs ID -> SNP index
+      esi_include_;  // indices of SNPs retained in the LD panel (subset of [0, _snpNum), maintained by ld_esi_man)
+  std::map<std::string, int> snp_name_map_;  // SNP rs ID -> SNP index
 
-  std::vector<float> _esi_freq;  // frequency of A1 per SNP (used by the allele-frequency QC)
+  std::vector<float> esi_freq_;  // frequency of A1 per SNP (used by the allele-frequency QC)
 
-  std::vector<std::uint64_t> _cols;  // .bld cols array: cumulative LD value counts per SNP (random access into _val)
-  std::vector<float> _val;           // all LD values in .bld order (r or r^2, per the header indicator)
+  std::vector<std::uint64_t> cols_;  // .bld cols array: cumulative LD value counts per SNP (random access into _val)
+  std::vector<float> val_;           // all LD values in .bld order (r or r^2, per the header indicator)
 
-  std::uint64_t _snpNum;  // SNP count (from the .bld header)
-  std::uint64_t _valNum;  // total number of LD values (from the .bld header)
-  MappedFile _bld_mapped;  // optional read-only mmap of .bld for zero-syscall random LD lookup
+  std::uint64_t snp_num_;  // SNP count (from the .bld header)
+  std::uint64_t val_num_;  // total number of LD values (from the .bld header)
+  MappedFile bld_mapped_;  // optional read-only mmap of .bld for zero-syscall random LD lookup
 
   ~LdData() {
-    if (_bld_mapped.valid()) _bld_mapped.unmap();
+    if (bld_mapped_.valid()) bld_mapped_.unmap();
   }
   LdData() = default;
   LdData(const LdData&) = delete;

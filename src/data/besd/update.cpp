@@ -29,47 +29,47 @@ void write_epi(std::string outFileName, EqtlData* esdata) {
   std::string epifile = std::string(outFileName) + std::string(".epi");
   std::ofstream epi(epifile.c_str());
   if (!epi) throw std::runtime_error("Error: can not open the EPI file " + epifile + " to save!");
-  for (int j = 0; j < esdata->_include.size(); j++) {
-    epi << ((esdata->_epi_chr[esdata->_include[j]] == -9) ? "NA" : atos(esdata->_epi_chr[esdata->_include[j]])) << '\t'
-        << esdata->_epi_prbID[esdata->_include[j]] << '\t' << esdata->_epi_gd[esdata->_include[j]] << '\t'
-        << ((esdata->_epi_bp[esdata->_include[j]] == -9) ? "NA" : atos(esdata->_epi_bp[esdata->_include[j]])) << '\t'
-        << esdata->_epi_gene[esdata->_include[j]] << '\t'
-        << ((esdata->_epi_orien[esdata->_include[j]] == 'N') ? "NA" : atos(esdata->_epi_orien[esdata->_include[j]]))
+  for (int j = 0; j < esdata->include_.size(); j++) {
+    epi << ((esdata->epi_chr_[esdata->include_[j]] == -9) ? "NA" : atos(esdata->epi_chr_[esdata->include_[j]])) << '\t'
+        << esdata->epi_prb_id_[esdata->include_[j]] << '\t' << esdata->epi_gd_[esdata->include_[j]] << '\t'
+        << ((esdata->epi_bp_[esdata->include_[j]] == -9) ? "NA" : atos(esdata->epi_bp_[esdata->include_[j]])) << '\t'
+        << esdata->epi_gene_[esdata->include_[j]] << '\t'
+        << ((esdata->epi_orien_[esdata->include_[j]] == 'N') ? "NA" : atos(esdata->epi_orien_[esdata->include_[j]]))
         << '\n';
   }
   epi.close();
-  printf("%ld probes have been saved in the file %s.\n", esdata->_include.size(), epifile.c_str());
+  printf("%ld probes have been saved in the file %s.\n", esdata->include_.size(), epifile.c_str());
 }
 void write_esi(std::string outFileName, EqtlData* esdata) {
   printf("\nGenerating the .esi file...\n");
   std::string esifile = std::string(outFileName) + std::string(".esi");
   std::ofstream esi(esifile.c_str());
   if (!esi) throw std::runtime_error("Error: can not open the ESI file to save!");
-  for (int j = 0; j < esdata->_esi_include.size(); j++) {
-    esi << ((esdata->_esi_chr[esdata->_esi_include[j]] == -9) ? "NA" : atos(esdata->_esi_chr[esdata->_esi_include[j]]))
-        << '\t' << esdata->_esi_rs[esdata->_esi_include[j]] << '\t' << esdata->_esi_gd[esdata->_esi_include[j]] << '\t'
-        << ((esdata->_esi_bp[esdata->_esi_include[j]] == -9) ? "NA" : atos(esdata->_esi_bp[esdata->_esi_include[j]]))
-        << '\t' << esdata->_esi_allele1[esdata->_esi_include[j]] << '\t'
-        << esdata->_esi_allele2[esdata->_esi_include[j]] << '\t'
-        << (esdata->_esi_freq[esdata->_esi_include[j]] + 9 > 1e-6 ? atos(esdata->_esi_freq[esdata->_esi_include[j]])
+  for (int j = 0; j < esdata->esi_include_.size(); j++) {
+    esi << ((esdata->esi_chr_[esdata->esi_include_[j]] == -9) ? "NA" : atos(esdata->esi_chr_[esdata->esi_include_[j]]))
+        << '\t' << esdata->esi_rs_[esdata->esi_include_[j]] << '\t' << esdata->esi_gd_[esdata->esi_include_[j]] << '\t'
+        << ((esdata->esi_bp_[esdata->esi_include_[j]] == -9) ? "NA" : atos(esdata->esi_bp_[esdata->esi_include_[j]]))
+        << '\t' << esdata->esi_allele1_[esdata->esi_include_[j]] << '\t'
+        << esdata->esi_allele2_[esdata->esi_include_[j]] << '\t'
+        << (esdata->esi_freq_[esdata->esi_include_[j]] + 9 > 1e-6 ? atos(esdata->esi_freq_[esdata->esi_include_[j]])
                                                                   : "NA")
         << '\n';
   }
   esi.close();
-  printf("%ld SNPs have been saved in the file %s.\n", esdata->_esi_include.size(), esifile.c_str());
+  printf("%ld SNPs have been saved in the file %s.\n", esdata->esi_include_.size(), esifile.c_str());
 }
 void read_epi4u(EqtlData* eqtlinfo, std::string epifile) {
   std::ifstream epi(epifile.c_str());
   if (!epi) throw std::runtime_error("ERROR: can not open the file [" + epifile + "] to read.");
   std::cout << "Reading eQTL probe information from [" + epifile + "]." << std::endl;
-  eqtlinfo->_epi_chr.clear();
-  eqtlinfo->_epi_prbID.clear();
-  eqtlinfo->_epi_gd.clear();
-  eqtlinfo->_epi_bp.clear();
-  eqtlinfo->_epi_gene.clear();
-  eqtlinfo->_epi_orien.clear();
-  eqtlinfo->_include.clear();
-  eqtlinfo->_probe_name_map.clear();
+  eqtlinfo->epi_chr_.clear();
+  eqtlinfo->epi_prb_id_.clear();
+  eqtlinfo->epi_gd_.clear();
+  eqtlinfo->epi_bp_.clear();
+  eqtlinfo->epi_gene_.clear();
+  eqtlinfo->epi_orien_.clear();
+  eqtlinfo->include_.clear();
+  eqtlinfo->probe_name_map_.clear();
 
   char buf[MAX_LINE_SIZE];
   int lineNum(0);
@@ -78,16 +78,16 @@ void read_epi4u(EqtlData* eqtlinfo, std::string epifile) {
     lineNum++;
   }
   if (buf[0] == '\0') lineNum--;
-  eqtlinfo->_probNum = lineNum;
-  std::cout << eqtlinfo->_probNum << " Probes to be included from [" + epifile + "]." << std::endl;
+  eqtlinfo->prob_num_ = lineNum;
+  std::cout << eqtlinfo->prob_num_ << " Probes to be included from [" + epifile + "]." << std::endl;
 
-  eqtlinfo->_epi_chr.resize(lineNum);
-  eqtlinfo->_epi_prbID.resize(lineNum);
-  eqtlinfo->_epi_gd.resize(lineNum);
-  eqtlinfo->_epi_bp.resize(lineNum);
-  eqtlinfo->_epi_gene.resize(lineNum);
-  eqtlinfo->_epi_orien.resize(lineNum);
-  eqtlinfo->_include.resize(lineNum);
+  eqtlinfo->epi_chr_.resize(lineNum);
+  eqtlinfo->epi_prb_id_.resize(lineNum);
+  eqtlinfo->epi_gd_.resize(lineNum);
+  eqtlinfo->epi_bp_.resize(lineNum);
+  eqtlinfo->epi_gene_.resize(lineNum);
+  eqtlinfo->epi_orien_.resize(lineNum);
+  eqtlinfo->include_.resize(lineNum);
   epi.clear(std::ios::goodbit);
   epi.seekg(0, std::ios::beg);
   for (int i = 0; i < lineNum; i++) {
@@ -96,38 +96,38 @@ void read_epi4u(EqtlData* eqtlinfo, std::string epifile) {
     std::istringstream iss(buf);
     iss >> tmpStr;
     if (tmpStr == "NA" || tmpStr == "na" || tmpStr == "-9") {
-      eqtlinfo->_epi_chr[i] = -9;
+      eqtlinfo->epi_chr_[i] = -9;
     } else {
       int tmpchr;
       if (tmpStr == "X" || tmpStr == "x") tmpchr = 23;
       else if (tmpStr == "Y" || tmpStr == "y") tmpchr = 24;
       else tmpchr = atoi(tmpStr.c_str());
-      eqtlinfo->_epi_chr[i] = tmpchr;
+      eqtlinfo->epi_chr_[i] = tmpchr;
     }
     iss >> tmpStr;
-    eqtlinfo->_include[i] = i;
-    if (eqtlinfo->_probe_name_map.find(tmpStr) != eqtlinfo->_probe_name_map.end()) {
+    eqtlinfo->include_[i] = i;
+    if (eqtlinfo->probe_name_map_.find(tmpStr) != eqtlinfo->probe_name_map_.end()) {
       std::cout << "Warning: Duplicated probe ID \"" + tmpStr + "\" ";
       std::stringstream ss;
       ss << tmpStr << "_" << i + 1;
       tmpStr = ss.str();
       std::cout << "has been changed to \"" + tmpStr + "\".\n";
     }
-    eqtlinfo->_probe_name_map.insert(std::pair<std::string, int>(tmpStr, i));
+    eqtlinfo->probe_name_map_.insert(std::pair<std::string, int>(tmpStr, i));
 
-    eqtlinfo->_epi_prbID[i] = tmpStr;
+    eqtlinfo->epi_prb_id_[i] = tmpStr;
     iss >> tmpStr;
-    eqtlinfo->_epi_gd[i] = atoi(tmpStr.c_str());
+    eqtlinfo->epi_gd_[i] = atoi(tmpStr.c_str());
     iss >> tmpStr;
     if (tmpStr == "NA" || tmpStr == "na" || tmpStr == "0") {
-      eqtlinfo->_epi_bp[i] = -9;
+      eqtlinfo->epi_bp_[i] = -9;
     } else {
-      eqtlinfo->_epi_bp[i] = atoi(tmpStr.c_str());
+      eqtlinfo->epi_bp_[i] = atoi(tmpStr.c_str());
     }
     iss >> tmpStr;
-    eqtlinfo->_epi_gene[i] = tmpStr.c_str();
+    eqtlinfo->epi_gene_[i] = tmpStr.c_str();
     iss >> tmpStr;
-    eqtlinfo->_epi_orien[i] = tmpStr.c_str()[0];
+    eqtlinfo->epi_orien_[i] = tmpStr.c_str()[0];
   }
 
   epi.close();
@@ -136,15 +136,15 @@ void read_esi4u(EqtlData* eqtlinfo, std::string esifile) {
   std::ifstream esi(esifile.c_str());
   if (!esi) throw std::runtime_error("ERROR: can not open the file [" + esifile + "] to read.");
   std::cout << "Reading eQTL SNP information from [" + esifile + "]." << std::endl;
-  eqtlinfo->_esi_chr.clear();
-  eqtlinfo->_esi_rs.clear();
-  eqtlinfo->_esi_gd.clear();
-  eqtlinfo->_esi_bp.clear();
-  eqtlinfo->_esi_allele1.clear();
-  eqtlinfo->_esi_allele2.clear();
-  eqtlinfo->_esi_include.clear();
-  eqtlinfo->_snp_name_map.clear();
-  eqtlinfo->_esi_freq.clear();
+  eqtlinfo->esi_chr_.clear();
+  eqtlinfo->esi_rs_.clear();
+  eqtlinfo->esi_gd_.clear();
+  eqtlinfo->esi_bp_.clear();
+  eqtlinfo->esi_allele1_.clear();
+  eqtlinfo->esi_allele2_.clear();
+  eqtlinfo->esi_include_.clear();
+  eqtlinfo->snp_name_map_.clear();
+  eqtlinfo->esi_freq_.clear();
 
   char buf[MAX_LINE_SIZE];
   std::vector<std::string> vs_buf;
@@ -160,56 +160,56 @@ void read_esi4u(EqtlData* eqtlinfo, std::string esifile) {
         exit(EXIT_FAILURE);
       }
       if (vs_buf[0] == "NA" || vs_buf[0] == "na" || vs_buf[0] == "0") {
-        eqtlinfo->_esi_chr.push_back(-9);
+        eqtlinfo->esi_chr_.push_back(-9);
       } else {
         int tmpchr;
         if (vs_buf[0] == "X" || vs_buf[0] == "x") tmpchr = 23;
         else if (vs_buf[0] == "Y" || vs_buf[0] == "y") tmpchr = 24;
         else tmpchr = atoi(vs_buf[0].c_str());
-        eqtlinfo->_esi_chr.push_back(tmpchr);
+        eqtlinfo->esi_chr_.push_back(tmpchr);
       }
       if (vs_buf[1] == "NA" || vs_buf[1] == "na") {
         printf("ERROR: the SNP name is \'NA\' in row %d.\n", lineNum + 1);
         exit(EXIT_FAILURE);
       }
-      if (eqtlinfo->_snp_name_map.find(vs_buf[1]) != eqtlinfo->_snp_name_map.end()) {
+      if (eqtlinfo->snp_name_map_.find(vs_buf[1]) != eqtlinfo->snp_name_map_.end()) {
         std::cout << "WARNING: Duplicated SNP ID \"" + vs_buf[1] + "\" ";
         std::stringstream ss;
         ss << vs_buf[1] << "_" << lineNum + 1;
         vs_buf[1] = ss.str();
         std::cout << "has been changed to \"" + vs_buf[1] + "\".\n";
       }
-      eqtlinfo->_snp_name_map.insert(std::pair<std::string, int>(vs_buf[1], lineNum));
-      eqtlinfo->_esi_rs.push_back(vs_buf[1]);
-      eqtlinfo->_esi_gd.push_back(atoi(vs_buf[2].c_str()));
+      eqtlinfo->snp_name_map_.insert(std::pair<std::string, int>(vs_buf[1], lineNum));
+      eqtlinfo->esi_rs_.push_back(vs_buf[1]);
+      eqtlinfo->esi_gd_.push_back(atoi(vs_buf[2].c_str()));
       if (vs_buf[3] == "NA" || vs_buf[3] == "na") {
-        eqtlinfo->_esi_bp.push_back(-9);
+        eqtlinfo->esi_bp_.push_back(-9);
       } else {
-        eqtlinfo->_esi_bp.push_back(atoi(vs_buf[3].c_str()));
+        eqtlinfo->esi_bp_.push_back(atoi(vs_buf[3].c_str()));
       }
 
       to_upper(vs_buf[4]);
-      eqtlinfo->_esi_allele1.push_back(vs_buf[4]);
+      eqtlinfo->esi_allele1_.push_back(vs_buf[4]);
       to_upper(vs_buf[5]);
-      eqtlinfo->_esi_allele2.push_back(vs_buf[5]);
+      eqtlinfo->esi_allele2_.push_back(vs_buf[5]);
       if (col_num == 7) {
         if (vs_buf[6] == "NA" || vs_buf[6] == "na") {
           if (!ptrnullfrq) {
             ptrnullfrq = true;
           }
-          eqtlinfo->_esi_freq.push_back(-9);
+          eqtlinfo->esi_freq_.push_back(-9);
         } else {
-          eqtlinfo->_esi_freq.push_back(atof(vs_buf[6].c_str()));
+          eqtlinfo->esi_freq_.push_back(atof(vs_buf[6].c_str()));
         }
       } else {
-        eqtlinfo->_esi_freq.push_back(-9);
+        eqtlinfo->esi_freq_.push_back(-9);
       }
-      eqtlinfo->_esi_include.push_back(lineNum);
+      eqtlinfo->esi_include_.push_back(lineNum);
       lineNum++;
     }
   }
-  eqtlinfo->_snpNum = lineNum;
-  std::cout << eqtlinfo->_snpNum << " SNPs to be included from [" + esifile + "]." << std::endl;
+  eqtlinfo->snp_num_ = lineNum;
+  std::cout << eqtlinfo->snp_num_ << " SNPs to be included from [" + esifile + "]." << std::endl;
   esi.close();
 }
 void update_epi_file(char* eqtlFileName, char* s_epiFileName) {
@@ -242,38 +242,38 @@ void update_epi_file(char* eqtlFileName, char* s_epiFileName) {
       printf("ERROR: line %u has less than 6 items.\n", line_idx);
       exit(EXIT_FAILURE);
     }
-    iter = eqtlinfo._probe_name_map.find(strlist[1]);
-    if (iter != eqtlinfo._probe_name_map.end()) {
+    iter = eqtlinfo.probe_name_map_.find(strlist[1]);
+    if (iter != eqtlinfo.probe_name_map_.end()) {
       int probeidx = iter->second;
-      if (strlist[0] == "X" || strlist[0] == "x") eqtlinfo._epi_chr[probeidx] = 23;
-      else if (strlist[0] == "Y" || strlist[0] == "y") eqtlinfo._epi_chr[probeidx] = 24;
+      if (strlist[0] == "X" || strlist[0] == "x") eqtlinfo.epi_chr_[probeidx] = 23;
+      else if (strlist[0] == "Y" || strlist[0] == "y") eqtlinfo.epi_chr_[probeidx] = 24;
       else if (atoi(strlist[0].c_str()) == 0) {
         printf("ERROR: unrecongized chromomose found:\n");
         printf("%s\n", update_line.c_str());
         printf("ERROR: please use a different number to keep this probe:\n");
         exit(EXIT_FAILURE);
       } else if (atoi(strlist[0].c_str()) > 24) {
-        eqtlinfo._epi_chr[probeidx] = atoi(strlist[0].c_str());
-      } else eqtlinfo._epi_chr[probeidx] = atoi(strlist[0].c_str());
+        eqtlinfo.epi_chr_[probeidx] = atoi(strlist[0].c_str());
+      } else eqtlinfo.epi_chr_[probeidx] = atoi(strlist[0].c_str());
       if (strlist[3] == "NA" | strlist[3] == "na") {
         printf("ERROR: probe BP is missing:\n");
         printf("%s\n", update_line.c_str());
         exit(EXIT_FAILURE);
       }
-      eqtlinfo._epi_bp[probeidx] = atoi(strlist[3].c_str());
+      eqtlinfo.epi_bp_[probeidx] = atoi(strlist[3].c_str());
       if (strlist[4] == "NA" | strlist[4] == "na") {
       }
-      eqtlinfo._epi_gene[probeidx] = strlist[4].c_str();
+      eqtlinfo.epi_gene_[probeidx] = strlist[4].c_str();
       if (strlist[5] == "NA" | strlist[5] == "na") {
-        eqtlinfo._epi_orien[probeidx] = '*';
-      } else eqtlinfo._epi_orien[probeidx] = strlist[5][0];
+        eqtlinfo.epi_orien_[probeidx] = '*';
+      } else eqtlinfo.epi_orien_[probeidx] = strlist[5][0];
       hit++;
     }
 
     line_idx++;
   }
   write_epi(std::string(eqtlFileName), &eqtlinfo);
-  printf("%d of %llu probes are updated.\n", hit, static_cast<unsigned long long>(eqtlinfo._probNum));
+  printf("%d of %llu probes are updated.\n", hit, static_cast<unsigned long long>(eqtlinfo.prob_num_));
 }
 void update_esi_file(char* eqtlFileName, char* s_esiFileName) {
   EqtlData eqtlinfo;
@@ -305,35 +305,35 @@ void update_esi_file(char* eqtlFileName, char* s_esiFileName) {
       printf("ERROR: line %u has less than 6 items.\n", line_idx);
       exit(EXIT_FAILURE);
     }
-    iter = eqtlinfo._snp_name_map.find(strlist[1]);
-    if (iter != eqtlinfo._snp_name_map.end()) {
+    iter = eqtlinfo.snp_name_map_.find(strlist[1]);
+    if (iter != eqtlinfo.snp_name_map_.end()) {
       int snpidx = iter->second;
-      if (strlist[0] == "X" || strlist[0] == "x") eqtlinfo._esi_chr[snpidx] = 23;
-      else if (strlist[0] == "Y" || strlist[0] == "y") eqtlinfo._esi_chr[snpidx] = 24;
+      if (strlist[0] == "X" || strlist[0] == "x") eqtlinfo.esi_chr_[snpidx] = 23;
+      else if (strlist[0] == "Y" || strlist[0] == "y") eqtlinfo.esi_chr_[snpidx] = 24;
       else if (atoi(strlist[0].c_str()) == 0) {
         printf("ERROR: unrecongized chromomose found:\n");
         printf("%s\n", update_line.c_str());
         printf("ERROR: please use a different number to keep this SNP:\n");
         exit(EXIT_FAILURE);
       } else if (atoi(strlist[0].c_str()) > 24) {
-        eqtlinfo._esi_chr[snpidx] = atoi(strlist[0].c_str());
-      } else eqtlinfo._esi_chr[snpidx] = atoi(strlist[0].c_str());
+        eqtlinfo.esi_chr_[snpidx] = atoi(strlist[0].c_str());
+      } else eqtlinfo.esi_chr_[snpidx] = atoi(strlist[0].c_str());
       if (strlist[3] == "NA" | strlist[3] == "na") {
         printf("ERROR: SNP BP is missing:\n");
         printf("%s\n", update_line.c_str());
         exit(EXIT_FAILURE);
       }
-      eqtlinfo._esi_bp[snpidx] = atoi(strlist[3].c_str());
+      eqtlinfo.esi_bp_[snpidx] = atoi(strlist[3].c_str());
       if (strlist[4] == "NA" | strlist[4] == "na") {
       }
-      eqtlinfo._esi_allele1[snpidx] = strlist[4].c_str();
+      eqtlinfo.esi_allele1_[snpidx] = strlist[4].c_str();
       if (strlist[5] == "NA" | strlist[5] == "na") {
       }
-      eqtlinfo._esi_allele2[snpidx] = strlist[5].c_str();
+      eqtlinfo.esi_allele2_[snpidx] = strlist[5].c_str();
       if (strlist.size() == 7) {
         if (strlist[6] == "NA" || strlist[6] == "na") {
         } else {
-          eqtlinfo._esi_freq[snpidx] = atof(strlist[6].c_str());
+          eqtlinfo.esi_freq_[snpidx] = atof(strlist[6].c_str());
         }
       }
       hit++;
@@ -341,7 +341,7 @@ void update_esi_file(char* eqtlFileName, char* s_esiFileName) {
     line_idx++;
   }
   write_esi(std::string(eqtlFileName), &eqtlinfo);
-  printf("%d of %llu SNPs are updated.\n", hit, static_cast<unsigned long long>(eqtlinfo._snpNum));
+  printf("%d of %llu SNPs are updated.\n", hit, static_cast<unsigned long long>(eqtlinfo.snp_num_));
 }
 
 void update_freq(char* eqtlFileName, char* frqfile) {
@@ -388,14 +388,14 @@ void update_freq(char* eqtlFileName, char* frqfile) {
         printf("ERROR: frequency should be between (0 , 1) in row %d.\n", lineNum + 1);
         exit(EXIT_FAILURE);
       }
-      iter = eqtlinfo._snp_name_map.find(vs_buf[0]);
-      if (iter != eqtlinfo._snp_name_map.end()) {
+      iter = eqtlinfo.snp_name_map_.find(vs_buf[0]);
+      if (iter != eqtlinfo.snp_name_map_.end()) {
         int snpidx = iter->second;
-        if (eqtlinfo._esi_allele1[snpidx] == vs_buf[1] && eqtlinfo._esi_allele2[snpidx] == vs_buf[2]) {
-          eqtlinfo._esi_freq[snpidx] = atof(vs_buf[3].c_str());
+        if (eqtlinfo.esi_allele1_[snpidx] == vs_buf[1] && eqtlinfo.esi_allele2_[snpidx] == vs_buf[2]) {
+          eqtlinfo.esi_freq_[snpidx] = atof(vs_buf[3].c_str());
           hitNum++;
-        } else if (eqtlinfo._esi_allele1[snpidx] == vs_buf[2] && eqtlinfo._esi_allele2[snpidx] == vs_buf[1]) {
-          eqtlinfo._esi_freq[snpidx] = 1 - atof(vs_buf[3].c_str());
+        } else if (eqtlinfo.esi_allele1_[snpidx] == vs_buf[2] && eqtlinfo.esi_allele2_[snpidx] == vs_buf[1]) {
+          eqtlinfo.esi_freq_[snpidx] = 1 - atof(vs_buf[3].c_str());
           hitNum++;
         } else {
           falleleNum++;
@@ -420,13 +420,13 @@ void update_freq(char* eqtlFileName, char* frqfile) {
   std::string esifile = std::string(eqtlFileName) + ".esi";
   std::ofstream smr(esifile.c_str());
   if (!smr) throw std::runtime_error("Error: can not open the ESI file " + esifile + " to save!");
-  for (int i = 0; i < eqtlinfo._snpNum; i++) {
-    smr << eqtlinfo._esi_chr[i] << '\t' << eqtlinfo._esi_rs[i] << '\t' << eqtlinfo._esi_gd[i] << '\t'
-        << eqtlinfo._esi_bp[i] << '\t' << eqtlinfo._esi_allele1[i] << '\t' << eqtlinfo._esi_allele2[i] << '\t'
-        << eqtlinfo._esi_freq[i] << '\n';
+  for (int i = 0; i < eqtlinfo.snp_num_; i++) {
+    smr << eqtlinfo.esi_chr_[i] << '\t' << eqtlinfo.esi_rs_[i] << '\t' << eqtlinfo.esi_gd_[i] << '\t'
+        << eqtlinfo.esi_bp_[i] << '\t' << eqtlinfo.esi_allele1_[i] << '\t' << eqtlinfo.esi_allele2_[i] << '\t'
+        << eqtlinfo.esi_freq_[i] << '\n';
   }
   smr.close();
-  std::cout << eqtlinfo._snpNum << " SNPs have been saved in the file [" + esifile + "]." << std::endl;
+  std::cout << eqtlinfo.snp_num_ << " SNPs have been saved in the file [" + esifile + "]." << std::endl;
 }
 
 

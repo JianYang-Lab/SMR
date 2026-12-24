@@ -53,33 +53,33 @@ void get_square_ldpruning_idxes(std::vector<int>& sn_ids, VectorXd& zsxz, double
 // HEIDI test (Zhu et al. 2016, Supplementary Note): covariance matrix of the
 // per-SNP ratio estimates b_i = b_iy/b_ix via the first-order delta method,
 // with LD between SNPs entering through _LD_heidi-scaled outer products.
-void est_cov_bxy(MatrixXd& covbxy, VectorXd& _zsxz, VectorXd& _bxy, VectorXd& _seyz, VectorXd& _bxz,
+void est_cov_bxy(MatrixXd& covbxy, VectorXd& _zsxz, VectorXd& _bxy, VectorXd& _seyz, VectorXd& bxz_,
                  MatrixXd& _LD_heidi) {
   long nsnp = _zsxz.size();
   if (nsnp > 1) {
     MatrixXd bxytbxy = _bxy * _bxy.transpose();
     MatrixXd zsxztzsxz = _zsxz * _zsxz.transpose();
-    covbxy = _LD_heidi.array() * ((_seyz * _seyz.transpose()).array() / (_bxz * _bxz.transpose()).array() +
+    covbxy = _LD_heidi.array() * ((_seyz * _seyz.transpose()).array() / (bxz_ * bxz_.transpose()).array() +
                                   bxytbxy.array() / zsxztzsxz.array()) -
              bxytbxy.array() / (zsxztzsxz.array() * zsxztzsxz.array());
   }
 }
 // est_cov_bxy with sample-overlap correction: theta is the correlation between
 // the outcome and exposure effect estimates induced by overlapping samples.
-void est_cov_bxy_so(MatrixXd& covbxy, VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd& _sexz,
+void est_cov_bxy_so(MatrixXd& covbxy, VectorXd& _byz, VectorXd& bxz_, VectorXd& _seyz, VectorXd& sexz_,
                     MatrixXd& _LD_heidi, double theta) {
   long nsnp = _byz.size();
   if (nsnp > 1) {
     VectorXd ivect = VectorXd::Ones(nsnp);
-    MatrixXd bexpo = _bxz * _bxz.transpose();
-    MatrixXd seexpo = _sexz * _sexz.transpose();
+    MatrixXd bexpo = bxz_ * bxz_.transpose();
+    MatrixXd seexpo = sexz_ * sexz_.transpose();
     MatrixXd boutco = _byz * _byz.transpose();
     MatrixXd seoutco = _seyz * _seyz.transpose();
-    VectorXd _bxz2 = _bxz.array() * _bxz.array();
+    VectorXd _bxz2 = bxz_.array() * bxz_.array();
     MatrixXd cov1 = _LD_heidi.array() * (seoutco.array() / bexpo.array()) +
                     _LD_heidi.array() * seexpo.array() * boutco.array() / (bexpo.array() * bexpo.array());
-    MatrixXd cov2 = -2 * theta * _LD_heidi.array() * (_seyz * _sexz.transpose()).array() *
-                    (_byz * ivect.transpose()).array() / (_bxz2 * _bxz.transpose()).array();
+    MatrixXd cov2 = -2 * theta * _LD_heidi.array() * (_seyz * sexz_.transpose()).array() *
+                    (_byz * ivect.transpose()).array() / (_bxz2 * bxz_.transpose()).array();
 
     covbxy = cov1 + cov2;
   }
@@ -89,7 +89,7 @@ void est_cov_bxy_so(MatrixXd& covbxy, VectorXd& _byz, VectorXd& _bxz, VectorXd& 
 // T_HEIDI = d' Var(d)^-1 d ~ chi2(m-1). The tail probability of the resulting
 // weighted chi-square mixture is evaluated by saddlepoint approximation
 // (pchisqsum; Kuonen 1999, Biometrika 86:929-935).
-double bxy_hetero3(VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd& _sexz, VectorXd& _zsxz,
+double bxy_hetero3(VectorXd& _byz, VectorXd& bxz_, VectorXd& _seyz, VectorXd& sexz_, VectorXd& _zsxz,
                    MatrixXd& _LD_heidi, long* snp_num) {
   VectorXd _bxy;
   VectorXd _sexy;
@@ -104,10 +104,10 @@ double bxy_hetero3(VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd& _s
   VectorXd bxz2;
   dev.resize(nsnp - 1);
   if (nsnp > 1) {
-    _bxy = _byz.array() / _bxz.array();
-    bxz2 = _bxz.array() * _bxz.array();
+    _bxy = _byz.array() / bxz_.array();
+    bxz2 = bxz_.array() * bxz_.array();
     _sexy =
-        (_seyz.array() * _seyz.array() * bxz2.array() + _sexz.array() * _sexz.array() * _byz.array() * _byz.array()) /
+        (_seyz.array() * _seyz.array() * bxz2.array() + sexz_.array() * sexz_.array() * _byz.array() * _byz.array()) /
         (bxz2.array() * bxz2.array()).sqrt();
 
     maxid = max_abs_id(_zsxz);
@@ -115,7 +115,7 @@ double bxy_hetero3(VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd& _s
     for (int j = 0; j < maxid; j++) dev[j] = _bxy[maxid] - _bxy[j];
     for (int j = maxid + 1; j < nsnp; j++) dev[j - 1] = _bxy[maxid] - _bxy[j];
 
-    est_cov_bxy(covbxy, _zsxz, _bxy, _seyz, _bxz, _LD_heidi);
+    est_cov_bxy(covbxy, _zsxz, _bxy, _seyz, bxz_, _LD_heidi);
 
     double tmp1 = covbxy(maxid, maxid);
     tmp3.resize(nsnp - 1);
@@ -161,7 +161,7 @@ double bxy_hetero3(VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd& _s
 
   return (pdev);
 }
-float bxy_mltheter_so(VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd& _sexz, VectorXd& _zsxz,
+float bxy_mltheter_so(VectorXd& _byz, VectorXd& bxz_, VectorXd& _seyz, VectorXd& sexz_, VectorXd& _zsxz,
                       MatrixXd& _LD_heidi, long* snp_num, double theta) {
   VectorXd _bxy;
   VectorXd _sexy;
@@ -176,10 +176,10 @@ float bxy_mltheter_so(VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd&
   VectorXd bxz2;
   dev.resize(nsnp - 1);
   if (nsnp > 1) {
-    _bxy = _byz.array() / _bxz.array();
-    bxz2 = _bxz.array() * _bxz.array();
+    _bxy = _byz.array() / bxz_.array();
+    bxz2 = bxz_.array() * bxz_.array();
     _sexy =
-        (_seyz.array() * _seyz.array() * bxz2.array() + _sexz.array() * _sexz.array() * _byz.array() * _byz.array()) /
+        (_seyz.array() * _seyz.array() * bxz2.array() + sexz_.array() * sexz_.array() * _byz.array() * _byz.array()) /
         (bxz2.array() * bxz2.array()).sqrt();
 
     maxid = max_abs_id(_zsxz);
@@ -187,7 +187,7 @@ float bxy_mltheter_so(VectorXd& _byz, VectorXd& _bxz, VectorXd& _seyz, VectorXd&
     for (int j = 0; j < maxid; j++) dev[j] = _bxy[maxid] - _bxy[j];
     for (int j = maxid + 1; j < nsnp; j++) dev[j - 1] = _bxy[maxid] - _bxy[j];
 
-    est_cov_bxy_so(covbxy, _byz, _bxz, _seyz, _sexz, _LD_heidi, theta);
+    est_cov_bxy_so(covbxy, _byz, bxz_, _seyz, sexz_, _LD_heidi, theta);
 
     double tmp1 = covbxy(maxid, maxid);
     tmp3.resize(nsnp - 1);
@@ -253,20 +253,20 @@ double heidi_test(BedData* bdata, SmrWorkspace* smrwk, long maxid, double ld_top
     return -9;
   }
 
-  VectorXd _byz, _seyz, _bxz, _sexz, _zsxz;
+  VectorXd _byz, _seyz, bxz_, sexz_, _zsxz;
   MatrixXd _X_heidi, _LD_heidi;
   _byz.resize(sn_ids.size());
   _seyz.resize(sn_ids.size());
-  _bxz.resize(sn_ids.size());
-  _sexz.resize(sn_ids.size());
+  bxz_.resize(sn_ids.size());
+  sexz_.resize(sn_ids.size());
   _zsxz.resize(sn_ids.size());
   _X_heidi.resize(_X.rows(), sn_ids.size());
 
   for (int j = 0; j < sn_ids.size(); j++) {
     _byz[j] = smrwk->byz[sn_ids[j]];
     _seyz[j] = smrwk->seyz[sn_ids[j]];
-    _bxz[j] = smrwk->bxz[sn_ids[j]];
-    _sexz[j] = smrwk->sexz[sn_ids[j]];
+    bxz_[j] = smrwk->bxz[sn_ids[j]];
+    sexz_[j] = smrwk->sexz[sn_ids[j]];
     _zsxz[j] = zsxz(sn_ids[j]);
     _X_heidi.col(j) = _X.col(sn_ids[j]);
   }
@@ -276,7 +276,7 @@ double heidi_test(BedData* bdata, SmrWorkspace* smrwk, long maxid, double ld_top
   _X_heidi.resize(0, 0);
 
   nsnp = sn_ids.size();
-  double pdev = bxy_hetero3(_byz, _bxz, _seyz, _sexz, _zsxz, _LD_heidi, &nsnp);
+  double pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, _LD_heidi, &nsnp);
 
   return pdev;
 }
@@ -526,24 +526,24 @@ double heidi_test_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, doub
     C = D;
   }
 
-  VectorXd _byz, _seyz, _bxz, _sexz, _zsxz;
+  VectorXd _byz, _seyz, bxz_, sexz_, _zsxz;
   _byz.resize(sn_ids.size());
   _seyz.resize(sn_ids.size());
-  _bxz.resize(sn_ids.size());
-  _sexz.resize(sn_ids.size());
+  bxz_.resize(sn_ids.size());
+  sexz_.resize(sn_ids.size());
   _zsxz.resize(sn_ids.size());
 
   for (int j = 0; j < sn_ids.size(); j++) {
     _byz[j] = smrwk_heidi.byz[sn_ids[j]];
     _seyz[j] = smrwk_heidi.seyz[sn_ids[j]];
-    _bxz[j] = smrwk_heidi.bxz[sn_ids[j]];
-    _sexz[j] = smrwk_heidi.sexz[sn_ids[j]];
+    bxz_[j] = smrwk_heidi.bxz[sn_ids[j]];
+    sexz_[j] = smrwk_heidi.sexz[sn_ids[j]];
     _zsxz[j] = smrwk_heidi.zxz[sn_ids[j]];
   }
   nsnp = sn_ids.size();
   double pdev = -9;
-  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, _bxz, _seyz, _sexz, _zsxz, C, &nsnp, theta);
-  else pdev = bxy_hetero3(_byz, _bxz, _seyz, _sexz, _zsxz, C, &nsnp);
+  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, theta);
+  else pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp);
 
   return pdev;
 }
@@ -621,25 +621,25 @@ double heidi_test_ref_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, 
     C = D;
   }
 
-  VectorXd _byz, _seyz, _bxz, _sexz, _zsxz;
+  VectorXd _byz, _seyz, bxz_, sexz_, _zsxz;
   _byz.resize(sn_ids.size());
   _seyz.resize(sn_ids.size());
-  _bxz.resize(sn_ids.size());
-  _sexz.resize(sn_ids.size());
+  bxz_.resize(sn_ids.size());
+  sexz_.resize(sn_ids.size());
   _zsxz.resize(sn_ids.size());
 
   for (int j = 0; j < sn_ids.size(); j++) {
     _byz[j] = smrwk_heidi.byz[sn_ids[j]];
     _seyz[j] = smrwk_heidi.seyz[sn_ids[j]];
-    _bxz[j] = smrwk_heidi.bxz[sn_ids[j]];
-    _sexz[j] = smrwk_heidi.sexz[sn_ids[j]];
+    bxz_[j] = smrwk_heidi.bxz[sn_ids[j]];
+    sexz_[j] = smrwk_heidi.sexz[sn_ids[j]];
     _zsxz[j] = smrwk_heidi.zxz[sn_ids[j]];
   }
 
   nsnp = sn_ids.size();
   double pdev = -9;
-  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, _bxz, _seyz, _sexz, _zsxz, C, &nsnp, theta);
-  else pdev = bxy_hetero3(_byz, _bxz, _seyz, _sexz, _zsxz, C, &nsnp);
+  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, theta);
+  else pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp);
 
   return pdev;
 }
@@ -718,24 +718,24 @@ double heidi_test_ref_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, dou
     C = D;
   }
 
-  VectorXd _byz, _seyz, _bxz, _sexz, _zsxz;
+  VectorXd _byz, _seyz, bxz_, sexz_, _zsxz;
   _byz.resize(sn_ids.size());
   _seyz.resize(sn_ids.size());
-  _bxz.resize(sn_ids.size());
-  _sexz.resize(sn_ids.size());
+  bxz_.resize(sn_ids.size());
+  sexz_.resize(sn_ids.size());
   _zsxz.resize(sn_ids.size());
 
   for (int j = 0; j < sn_ids.size(); j++) {
     _byz[j] = smrwk_heidi.byz[sn_ids[j]];
     _seyz[j] = smrwk_heidi.seyz[sn_ids[j]];
-    _bxz[j] = smrwk_heidi.bxz[sn_ids[j]];
-    _sexz[j] = smrwk_heidi.sexz[sn_ids[j]];
+    bxz_[j] = smrwk_heidi.bxz[sn_ids[j]];
+    sexz_[j] = smrwk_heidi.sexz[sn_ids[j]];
     _zsxz[j] = smrwk_heidi.zxz[sn_ids[j]];
   }
   nsnp = sn_ids.size();
   double pdev = -9;
-  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, _bxz, _seyz, _sexz, _zsxz, C, &nsnp, theta);
-  else pdev = bxy_hetero3(_byz, _bxz, _seyz, _sexz, _zsxz, C, &nsnp);
+  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, theta);
+  else pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp);
   return pdev;
 }
 double heidi_test_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, double ldr2_top, double threshold, int m_hetero,
@@ -809,24 +809,24 @@ double heidi_test_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, double 
     C = D;
   }
 
-  VectorXd _byz, _seyz, _bxz, _sexz, _zsxz;
+  VectorXd _byz, _seyz, bxz_, sexz_, _zsxz;
   _byz.resize(sn_ids.size());
   _seyz.resize(sn_ids.size());
-  _bxz.resize(sn_ids.size());
-  _sexz.resize(sn_ids.size());
+  bxz_.resize(sn_ids.size());
+  sexz_.resize(sn_ids.size());
   _zsxz.resize(sn_ids.size());
 
   for (int j = 0; j < sn_ids.size(); j++) {
     _byz[j] = smrwk_heidi.byz[sn_ids[j]];
     _seyz[j] = smrwk_heidi.seyz[sn_ids[j]];
-    _bxz[j] = smrwk_heidi.bxz[sn_ids[j]];
-    _sexz[j] = smrwk_heidi.sexz[sn_ids[j]];
+    bxz_[j] = smrwk_heidi.bxz[sn_ids[j]];
+    sexz_[j] = smrwk_heidi.sexz[sn_ids[j]];
     _zsxz[j] = smrwk_heidi.zxz[sn_ids[j]];
   }
   nsnp = sn_ids.size();
   double pdev = -9;
-  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, _bxz, _seyz, _sexz, _zsxz, C, &nsnp, theta);
-  else pdev = bxy_hetero3(_byz, _bxz, _seyz, _sexz, _zsxz, C, &nsnp);
+  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, theta);
+  else pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp);
   return pdev;
 }
 

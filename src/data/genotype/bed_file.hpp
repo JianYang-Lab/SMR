@@ -22,61 +22,61 @@ namespace smr {
 // every vector below is indexed by SNP index k or individual index i.
 struct BedData {
   // bim file
-  int _autosome_num;      // number of autosomes (22 for human); 1..22 = autosomes, 23 = X, 24 = Y, 25 = XY, 26 = MT
-  std::vector<int> _chr;  // chromosome code per SNP (PLINK coding above)
-  std::vector<std::string> _snp_name;
-  std::unordered_map<std::string, int> _snp_name_map;  // SNP rs ID -> SNP index
+  int autosome_num_;      // number of autosomes (22 for human); 1..22 = autosomes, 23 = X, 24 = Y, 25 = XY, 26 = MT
+  std::vector<int> chr_;  // chromosome code per SNP (PLINK coding above)
+  std::vector<std::string> snp_name_;
+  std::unordered_map<std::string, int> snp_name_map_;  // SNP rs ID -> SNP index
 
-  std::vector<double> _genet_dst;  // genetic distance (bim col 3); passed through to output files, not used in analysis
-  std::vector<int> _bp;            // base-pair position per SNP
-  std::vector<std::string> _allele1;  // A1 from the .bim file: the coded (effect) allele,
+  std::vector<double> genet_dst_;  // genetic distance (bim col 3); passed through to output files, not used in analysis
+  std::vector<int> bp_;            // base-pair position per SNP
+  std::vector<std::string> allele1_;  // A1 from the .bim file: the coded (effect) allele,
                                       // unchanged after load (used for output)
-  std::vector<std::string> _allele2;  // A2 from the .bim file: the other allele, unchanged after load
-  std::vector<std::string> _ref_A;    // reference allele (dosages are counted for this allele);
+  std::vector<std::string> allele2_;  // A2 from the .bim file: the other allele, unchanged after load
+  std::vector<std::string> ref_a_;    // reference allele (dosages are counted for this allele);
                                       // initialized as _allele1, swapped with _other_A by allele_check
                                       // to match the summary data's coded allele
-  std::vector<std::string> _other_A;  // the allele paired with _ref_A; initialized as _allele2,
+  std::vector<std::string> other_a_;  // the allele paired with _ref_A; initialized as _allele2,
                                       // swapped together with _ref_A
-  int _snp_num;                       // total number of SNPs in the .bim file
-  std::vector<int> _include;          // indices of SNPs retained for analysis (subset of [0, _snp_num), maintained by
+  int snp_num_;                       // total number of SNPs in the .bim file
+  std::vector<int> include_;          // indices of SNPs retained for analysis (subset of [0, _snp_num), maintained by
                                       // extract/exclude/filter ops)
-  VectorXd _maf;                      // allele frequencies per SNP (used by plot paths; analysis uses _mu/2 instead)
+  VectorXd maf_;                      // allele frequencies per SNP (used by plot paths; analysis uses _mu/2 instead)
 
   // fam file
-  std::vector<std::string> _fid;                 // family ID per individual (fam col 1)
-  std::vector<std::string> _pid;                 // individual ID per individual (fam col 2)
-  std::unordered_map<std::string, int> _id_map;  // "<fam_id>:<iid>" to individual index
-  std::vector<std::string> _fa_id;               // paternal ID per individual (fam col 3)
-  std::vector<std::string> _mo_id;               // maternal ID per individual (fam col 4)
-  std::vector<int> _sex;       // sex code per individual (fam col 5): 1 = male, 2 = female, other = unknown; used for X
+  std::vector<std::string> fid_;                 // family ID per individual (fam col 1)
+  std::vector<std::string> pid_;                 // individual ID per individual (fam col 2)
+  std::unordered_map<std::string, int> id_map_;  // "<fam_id>:<iid>" to individual index
+  std::vector<std::string> fa_id_;               // paternal ID per individual (fam col 3)
+  std::vector<std::string> mo_id_;               // maternal ID per individual (fam col 4)
+  std::vector<int> sex_;       // sex code per individual (fam col 5): 1 = male, 2 = female, other = unknown; used for X
                                // dosage weighting in calcu_mu
-  std::vector<double> _pheno;  // phenotype value per individual (fam col 6); parsed but not used by SMR analyses
-  int _indi_num;               // total number of individuals in the .fam file
-  std::vector<int> _keep;      // individual indices, initialized in the read_fam_file()
+  std::vector<double> pheno_;  // phenotype value per individual (fam col 6); parsed but not used by SMR analyses
+  int indi_num_;               // total number of individuals in the .fam file
+  std::vector<int> keep_;      // individual indices, initialized in the read_fam_file()
 
   // bed file
-  std::vector<std::vector<bool>> _snp_1;  // packed genotype bitplane 1: _snp_1[k][i]
+  std::vector<std::vector<bool>> snp_1_;  // packed genotype bitplane 1: _snp_1[k][i]
   std::vector<std::vector<bool>>
-      _snp_2;  // packed genotype bitplane 2: _snp_2[k][i]; (snp1,snp2): 00 = BB, 01 = het, 11 = AA, 10 = missing
+      snp_2_;  // packed genotype bitplane 2: _snp_2[k][i]; (snp1,snp2): 00 = BB, 01 = het, 11 = AA, 10 = missing
   // Compact 2-bit packed SNP-major genotypes (matching PLINK BED layout, 4 individuals per byte,
   // stored contiguously for kept individuals in _keep order when populated by read_bed_file).
   // Byte code per individual (2 bits): 0=homA1(dosage 2), 1=missing, 2=het(dosage 1), 3=homA2(dosage 0).
-  std::vector<std::uint8_t> _packed_bed;
-  std::size_t _packed_bytes_per_snp = 0;
+  std::vector<std::uint8_t> packed_bed_;
+  std::size_t packed_bytes_per_snp_ = 0;
 
-  bool has_packed_bed() const { return _packed_bytes_per_snp > 0 && !_packed_bed.empty(); }
+  bool has_packed_bed() const { return packed_bytes_per_snp_ > 0 && !packed_bed_.empty(); }
 
   // imputed data
   std::vector<std::vector<float>> _geno_dose;  // imputed dosage matrix [snp][individual] (populated by the imputed-data
                                                // reader; unused by current analysis paths)
-  std::vector<double> _impRsq;                 // imputation quality score (R^2) per SNP
+  std::vector<double> imp_rsq_;                 // imputation quality score (R^2) per SNP
 
   // the mean dosage of SNP k over kept, non-missing individuals
-  std::vector<double> _mu;
+  std::vector<double> mu_;
 
-  bool containsSNP(const std::string& snp) const { return _snp_name_map.find(snp) != _snp_name_map.end(); }
-  bool is_autosome(int chr) const { return chr >= 1 && chr <= _autosome_num; }
-  bool is_x(int chr) const { return chr == _autosome_num + 1; }
+  bool containsSNP(const std::string& snp) const { return snp_name_map_.find(snp) != snp_name_map_.end(); }
+  bool is_autosome(int chr) const { return chr >= 1 && chr <= autosome_num_; }
+  bool is_x(int chr) const { return chr == autosome_num_ + 1; }
 };
 
 void filter_snp_maf(BedData* bdata, double maf);

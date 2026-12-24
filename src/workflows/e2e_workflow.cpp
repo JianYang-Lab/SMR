@@ -106,7 +106,7 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
   else if (oprobe2rm != nullptr) exclude_eqtl_single_probe(&etrait, oprobe2rm);
 
   read_besd_file(&etrait, std::string(eqtlFileName) + ".besd");
-  if (etrait._rowid.empty() && etrait._bxz.empty()) {
+  if (etrait.rowid_.empty() && etrait.bxz_.empty()) {
     printf("No data included in the analysis.\n");
     exit(EXIT_FAILURE);
   }
@@ -119,7 +119,7 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
     allele_check(&bdata, &etrait, &esdata);
     // if no snp left after check
     read_bed_file(&bdata, std::string(bFileName) + ".bed");
-    if (bdata._mu.empty()) calcu_mu(&bdata);
+    if (bdata.mu_.empty()) calcu_mu(&bdata);
     if (maf > 0) {
       filter_snp_maf(&bdata, maf);
       update_geIndx(&bdata, &etrait, &esdata);
@@ -165,7 +165,7 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
   else if (eprobe2rm != nullptr) exclude_eqtl_single_probe(&esdata, eprobe2rm);
 
   read_besd_file(&esdata, std::string(eqtlFileName2) + ".besd");
-  if (esdata._rowid.empty() && esdata._bxz.empty()) {
+  if (esdata.rowid_.empty() && esdata.bxz_.empty()) {
     printf("ERROR: no data included in the analysis.\n");
     exit(EXIT_FAILURE);
   }
@@ -192,14 +192,14 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
         "HEIDI\n";
   fputs_checked(outstr.c_str(), smr);
 
-  std::vector<int> includebk = esdata._include;
+  std::vector<int> includebk = esdata.include_;
   // Precompute dense O(1) lookup from raw outcome SNP index -> filtered index
   // in etrait._esi_include and reuse gdata buffers across outcome probes.
-  std::vector<int> outcome_snp_to_filtered(etrait._snpNum, -1);
-  for (std::size_t idx = 0; idx < etrait._esi_include.size(); ++idx) {
-    outcome_snp_to_filtered[etrait._esi_include[idx]] = static_cast<int>(idx);
+  std::vector<int> outcome_snp_to_filtered(etrait.snp_num_, -1);
+  for (std::size_t idx = 0; idx < etrait.esi_include_.size(); ++idx) {
+    outcome_snp_to_filtered[etrait.esi_include_[idx]] = static_cast<int>(idx);
   }
-  const std::size_t num_outcome_snps = etrait._esi_include.size();
+  const std::size_t num_outcome_snps = etrait.esi_include_.size();
   GwasData gdata;
   gdata.allele_1.resize(num_outcome_snps);
   gdata.allele_2.resize(num_outcome_snps);
@@ -214,8 +214,8 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
   int outcome_probe_wind = op_wind * 1000;
   double disp = 0.0;
   const bool prev_mute = mute;
-  for (int ii = 0; ii < etrait._probNum; ii++) {
-    progress(ii, disp, static_cast<int>(etrait._probNum));
+  for (int ii = 0; ii < etrait.prob_num_; ii++) {
+    progress(ii, disp, static_cast<int>(etrait.prob_num_));
     gdata.allele_1.resize(num_outcome_snps);
     gdata.allele_2.resize(num_outcome_snps);
     gdata.byz.resize(num_outcome_snps);
@@ -225,44 +225,44 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
     gdata.splSize.resize(num_outcome_snps);
     gdata.snpName.resize(num_outcome_snps);
     gdata.snpNum = num_outcome_snps;
-    gdata._include.clear();
+    gdata.include_.clear();
 
-    std::string traitname = etrait._epi_prbID[ii];
-    int traitchr = etrait._epi_chr[ii];
-    std::string traitgene = etrait._epi_gene[ii];
-    int traitbp = etrait._epi_bp[ii];
-    if (etrait._rowid.empty()) {
+    std::string traitname = etrait.epi_prb_id_[ii];
+    int traitchr = etrait.epi_chr_[ii];
+    std::string traitgene = etrait.epi_gene_[ii];
+    int traitbp = etrait.epi_bp_[ii];
+    if (etrait.rowid_.empty()) {
       for (std::size_t j = 0; j < num_outcome_snps; ++j) {
-        const int raw_snp = etrait._esi_include[j];
-        if (fabs(etrait._sexz[ii][raw_snp] + 9) > 1e-6) {
-          gdata.byz[j] = etrait._bxz[ii][raw_snp];
-          gdata.seyz[j] = etrait._sexz[ii][raw_snp];
-          double z = etrait._bxz[ii][raw_snp] / etrait._sexz[ii][raw_snp];
+        const int raw_snp = etrait.esi_include_[j];
+        if (fabs(etrait.sexz_[ii][raw_snp] + 9) > 1e-6) {
+          gdata.byz[j] = etrait.bxz_[ii][raw_snp];
+          gdata.seyz[j] = etrait.sexz_[ii][raw_snp];
+          double z = etrait.bxz_[ii][raw_snp] / etrait.sexz_[ii][raw_snp];
           double p = pchisq(z * z, 1);
           gdata.pvalue[j] = p;
-          gdata.snpName[j] = etrait._esi_rs[raw_snp];
-          gdata.allele_1[j] = etrait._esi_allele1[raw_snp];
-          gdata.allele_2[j] = etrait._esi_allele2[raw_snp];
-          gdata._include.push_back(raw_snp);  // row id selected
+          gdata.snpName[j] = etrait.esi_rs_[raw_snp];
+          gdata.allele_1[j] = etrait.esi_allele1_[raw_snp];
+          gdata.allele_2[j] = etrait.esi_allele2_[raw_snp];
+          gdata.include_.push_back(raw_snp);  // row id selected
         }
       }
     } else {
-      std::uint64_t beta_start = etrait._cols[ii << 1];
-      std::uint64_t se_start = etrait._cols[1 + (ii << 1)];
+      std::uint64_t beta_start = etrait.cols_[ii << 1];
+      std::uint64_t se_start = etrait.cols_[1 + (ii << 1)];
       std::uint64_t numsnps = se_start - beta_start;
       for (std::uint64_t j = 0; j < numsnps; ++j) {
-        const int ge_rowid = etrait._rowid[beta_start + j];
+        const int ge_rowid = etrait.rowid_[beta_start + j];
         const int idx = outcome_snp_to_filtered[ge_rowid];
         if (idx >= 0) {
-          gdata.byz[idx] = etrait._val[beta_start + j];
-          gdata.seyz[idx] = etrait._val[se_start + j];
-          double z = etrait._val[beta_start + j] / etrait._val[se_start + j];
+          gdata.byz[idx] = etrait.val_[beta_start + j];
+          gdata.seyz[idx] = etrait.val_[se_start + j];
+          double z = etrait.val_[beta_start + j] / etrait.val_[se_start + j];
           double p = pchisq(z * z, 1);
           gdata.pvalue[idx] = p;
-          gdata.snpName[idx] = etrait._esi_rs[ge_rowid];
-          gdata.allele_1[idx] = etrait._esi_allele1[ge_rowid];
-          gdata.allele_2[idx] = etrait._esi_allele2[ge_rowid];
-          gdata._include.push_back(idx);
+          gdata.snpName[idx] = etrait.esi_rs_[ge_rowid];
+          gdata.allele_1[idx] = etrait.esi_allele1_[ge_rowid];
+          gdata.allele_2[idx] = etrait.esi_allele2_[ge_rowid];
+          gdata.include_.push_back(idx);
         }
       }
     }
@@ -273,13 +273,13 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
     } else {
       int lowerbounder = (traitbp - outcome_probe_wind) > 0 ? (traitbp - outcome_probe_wind) : 0;
       int upperbounder = traitbp + outcome_probe_wind;
-      esdata._include.clear();
+      esdata.include_.clear();
       for (int j : includebk) {
-        int bptmp = esdata._epi_bp[j];
-        if (esdata._epi_chr[j] == traitchr && bptmp >= lowerbounder && bptmp <= upperbounder)
-          esdata._include.push_back(j);
+        int bptmp = esdata.epi_bp_[j];
+        if (esdata.epi_chr_[j] == traitchr && bptmp >= lowerbounder && bptmp <= upperbounder)
+          esdata.include_.push_back(j);
       }
-      if (esdata._include.size() == 0) continue;
+      if (esdata.include_.size() == 0) continue;
     }
     std::vector<SmrResult> smrrlts;
     mute = true;

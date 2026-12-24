@@ -49,17 +49,17 @@ int get_ld_layout(BedData* bdata, int ldWind, std::vector<std::uint64_t>& cols) 
   int p = 0;
   const std::int64_t window = static_cast<std::int64_t>(ldWind) * 1000;
   int maxldnum = 0;
-  const int N = bdata->_include.size();
+  const int N = bdata->include_.size();
   cols.resize(N + 1);
   for (int i = 0; i < N; i++) {
-    const int snpi = bdata->_include[i];  // raw SNP index of the i-th included SNP
-    const int chri = bdata->_chr[snpi];
-    const int bpi = bdata->_bp[snpi];
+    const int snpi = bdata->include_[i];  // raw SNP index of the i-th included SNP
+    const int chri = bdata->chr_[snpi];
+    const int bpi = bdata->bp_[snpi];
     if (p <= i) p = i + 1;
     while (p < N) {
-      const int snpp = bdata->_include[p];  // raw SNP index of the p-th included SNP
-      const int chrp = bdata->_chr[snpp];
-      const int bpp = bdata->_bp[snpp];
+      const int snpp = bdata->include_[p];  // raw SNP index of the p-th included SNP
+      const int chrp = bdata->chr_[snpp];
+      const int bpp = bdata->bp_[snpp];
       if (chrp != chri || static_cast<std::int64_t>(bpp) - bpi > window) break;
       p++;
     }
@@ -135,7 +135,7 @@ void ld_report(char* outFileName, char* bFileName, char* indilstName, char* indi
   if (snplst2exclde != nullptr) exclude_snp(&bdata, snplst2exclde);
 
   read_bed_file(&bdata, std::string(bFileName) + ".bed");
-  if (bdata._mu.empty()) calcu_mu(&bdata);
+  if (bdata.mu_.empty()) calcu_mu(&bdata);
   if (maf > 0) filter_snp_maf(&bdata, maf);
 
   // use_bitmask: m is a power of two, so ring columns are idx & (m-1); false when m was
@@ -147,8 +147,8 @@ void ld_report(char* outFileName, char* bFileName, char* indilstName, char* indi
       printf("No SNP pair included in %d Kb.\n", ldWind);
       exit(EXIT_FAILURE);
     }
-    if (w > bdata._include.size()) {
-      w = static_cast<int>(bdata._include.size());
+    if (w > bdata.include_.size()) {
+      w = static_cast<int>(bdata.include_.size());
       use_bitmask = false;
     }
     return w;
@@ -166,18 +166,18 @@ void ld_report(char* outFileName, char* bFileName, char* indilstName, char* indi
   std::vector<int> reserved(RESERVEDUNITS);
   if (ldr) reserved[0] = 0;
   else if (ldr2) reserved[0] = 1;
-  reserved[1] = static_cast<int>(bdata._keep.size());
-  reserved[2] = static_cast<int>(bdata._include.size());
+  reserved[1] = static_cast<int>(bdata.keep_.size());
+  reserved[2] = static_cast<int>(bdata.include_.size());
   reserved[3] = ldWind;
   for (int i = 4; i < RESERVEDUNITS; i++) reserved[i] = -9;
   fwrite(&reserved[0], sizeof(int), RESERVEDUNITS, outfile);
-  std::uint64_t valnum = cols[bdata._include.size()];
+  std::uint64_t valnum = cols[bdata.include_.size()];
   fwrite(&valnum, sizeof(std::uint64_t), 1, outfile);
-  fwrite(&cols[0], sizeof(std::uint64_t), bdata._include.size() + 1, outfile);
+  fwrite(&cols[0], sizeof(std::uint64_t), bdata.include_.size() + 1, outfile);
   long window = ldWind * 1000;
   std::uint64_t values_written = 0;
   double cr = 0;
-  const int snp_total = static_cast<int>(bdata._include.size());
+  const int snp_total = static_cast<int>(bdata.include_.size());
   const int blk = std::min(512, m);
 
   MatrixXf zwin;    // Rolling genotype z-score window (indi x m): column i & (m-1) holds SNP i.
@@ -253,14 +253,14 @@ void ld_report(char* outFileName, char* bFileName, char* indilstName, char* indi
       // write partners j = 1.. in increasing order; a contiguous column run flushes with
       // one fwrite, split only at the ring wrap (column m-1 -> 0)
       const int start = ring_col(i);
-      const int snpi = bdata._include[i];
-      const int chri = bdata._chr[snpi];
-      const int bpi = bdata._bp[snpi];
+      const int snpi = bdata.include_[i];
+      const int chri = bdata.chr_[snpi];
+      const int bpi = bdata.bp_[snpi];
       int st = -1, ed = -1;
       for (int j = 1; j < m && i + j < snp_total; j++) {
-        const int snpj = bdata._include[i + j];
-        const int chrj = bdata._chr[snpj];
-        const int bpj = bdata._bp[snpj];
+        const int snpj = bdata.include_[i + j];
+        const int chrj = bdata.chr_[snpj];
+        const int bpj = bdata.bp_[snpj];
         // out of window: matches get_ld_layout, partners are consecutive so stop here
         if (chri != chrj || std::abs(bpj - bpi) > window) break;
         const int cur = ring_col(start + j);
@@ -291,15 +291,15 @@ void read_ld_esi_file(LdData* ldinfo, char* esiFileName) {
     exit(EXIT_FAILURE);
   }
   printf("Reading SNP information from %s ...\n", esiFileName);
-  ldinfo->_esi_chr.clear();
-  ldinfo->_esi_rs.clear();
-  ldinfo->_esi_gd.clear();
-  ldinfo->_esi_bp.clear();
-  ldinfo->_esi_allele1.clear();
-  ldinfo->_esi_allele2.clear();
-  ldinfo->_esi_include.clear();
-  ldinfo->_snp_name_map.clear();
-  ldinfo->_esi_freq.clear();
+  ldinfo->esi_chr_.clear();
+  ldinfo->esi_rs_.clear();
+  ldinfo->esi_gd_.clear();
+  ldinfo->esi_bp_.clear();
+  ldinfo->esi_allele1_.clear();
+  ldinfo->esi_allele2_.clear();
+  ldinfo->esi_include_.clear();
+  ldinfo->snp_name_map_.clear();
+  ldinfo->esi_freq_.clear();
 
   bool chrwarning = false;
   bool feqwarning = false, allele1warning = false, allele2warning = false;
@@ -322,101 +322,101 @@ void read_ld_esi_file(LdData* ldinfo, char* esiFileName) {
     } else if (strlist.size() > colnum) {
     }
 
-    ldinfo->_snp_name_map.emplace(strlist[1], line_idx);
-    if (ldinfo->_snp_name_map.size() == line_idx) {
+    ldinfo->snp_name_map_.emplace(strlist[1], line_idx);
+    if (ldinfo->snp_name_map_.size() == line_idx) {
       printf("ERROR: Duplicate SNP : %s.\n", strlist[1].c_str());
       exit(EXIT_FAILURE);
     }
-    if (strlist[0] == "X" || strlist[0] == "x") ldinfo->_esi_chr.push_back(23);
-    else if (strlist[0] == "Y" || strlist[0] == "y") ldinfo->_esi_chr.push_back(24);
+    if (strlist[0] == "X" || strlist[0] == "x") ldinfo->esi_chr_.push_back(23);
+    else if (strlist[0] == "Y" || strlist[0] == "y") ldinfo->esi_chr_.push_back(24);
     else if (strlist[0] == "NA" || strlist[0] == "na") {
-      ldinfo->_esi_chr.push_back(-9);
+      ldinfo->esi_chr_.push_back(-9);
       if (!chrwarning) {
         printf("WARNING: At least one SNP chr is missing.\n");
         chrwarning = true;
       }
     } else if (atoi(strlist[0].c_str()) == 0) {
-      ldinfo->_esi_chr.push_back(atoi(strlist[0].c_str()));
+      ldinfo->esi_chr_.push_back(atoi(strlist[0].c_str()));
     } else if (atoi(strlist[0].c_str()) > 24 || atoi(strlist[0].c_str()) < 0) {
-      ldinfo->_esi_chr.push_back(atoi(strlist[0].c_str()));
-    } else ldinfo->_esi_chr.push_back(atoi(strlist[0].c_str()));
+      ldinfo->esi_chr_.push_back(atoi(strlist[0].c_str()));
+    } else ldinfo->esi_chr_.push_back(atoi(strlist[0].c_str()));
 
     if (strlist[1] == "NA" || strlist[1] == "na") {
       printf("ERROR: NA SNP ID found:\n");
       printf("%s\n", Tbuf);
       exit(EXIT_FAILURE);
     }
-    ldinfo->_esi_rs.push_back(strlist[1]);
-    ldinfo->_esi_gd.push_back(atoi(strlist[2].c_str()));
-    if (strlist[3] == "NA" || strlist[3] == "na") ldinfo->_esi_bp.push_back(-9);
-    else ldinfo->_esi_bp.push_back(atoi(strlist[3].c_str()));
+    ldinfo->esi_rs_.push_back(strlist[1]);
+    ldinfo->esi_gd_.push_back(atoi(strlist[2].c_str()));
+    if (strlist[3] == "NA" || strlist[3] == "na") ldinfo->esi_bp_.push_back(-9);
+    else ldinfo->esi_bp_.push_back(atoi(strlist[3].c_str()));
     if (strlist[4] == "NA" || strlist[4] == "na") {
       if (!allele1warning) {
         allele1warning = true;
       }
     }
     to_upper(strlist[4]);
-    ldinfo->_esi_allele1.emplace_back(strlist[4].c_str());
+    ldinfo->esi_allele1_.emplace_back(strlist[4].c_str());
     if (strlist[5] == "NA" || strlist[5] == "na") {
       if (!allele2warning) {
         allele2warning = true;
       }
     }
     to_upper(strlist[5]);
-    ldinfo->_esi_allele2.emplace_back(strlist[5].c_str());
+    ldinfo->esi_allele2_.emplace_back(strlist[5].c_str());
     if (strlist.size() == colnum) {
       if (strlist[6] == "NA" || strlist[6] == "na") {
         if (!orienwarning) {
           orienwarning = true;
         }
-        ldinfo->_esi_freq.push_back(-9);
+        ldinfo->esi_freq_.push_back(-9);
       } else {
-        ldinfo->_esi_freq.push_back(atof(strlist[6].c_str()));
+        ldinfo->esi_freq_.push_back(atof(strlist[6].c_str()));
       }
     } else {
-      ldinfo->_esi_freq.push_back(-9);
+      ldinfo->esi_freq_.push_back(-9);
     }
-    ldinfo->_esi_include.push_back(line_idx);
+    ldinfo->esi_include_.push_back(line_idx);
     line_idx++;
   }
-  ldinfo->_snpNum = line_idx;
+  ldinfo->snp_num_ = line_idx;
   fclose(esifile);
-  printf("%lu SNPs to be included from  %s .\n", ldinfo->_snpNum, esiFileName);
+  printf("%lu SNPs to be included from  %s .\n", ldinfo->snp_num_, esiFileName);
 }
 
 void extract_ld_esi_by_chr(LdData* ldinfo, int snpchr) {
   std::vector<int> newIcld;
-  ldinfo->_snp_name_map.clear();
-  for (int i = 0; i < ldinfo->_esi_include.size(); i++) {
-    int tmpint = ldinfo->_esi_include[i];
-    if (ldinfo->_esi_chr[tmpint] == snpchr) {
+  ldinfo->snp_name_map_.clear();
+  for (int i = 0; i < ldinfo->esi_include_.size(); i++) {
+    int tmpint = ldinfo->esi_include_[i];
+    if (ldinfo->esi_chr_[tmpint] == snpchr) {
       newIcld.push_back(tmpint);
-      ldinfo->_snp_name_map.emplace(ldinfo->_esi_rs[tmpint], tmpint);
+      ldinfo->snp_name_map_.emplace(ldinfo->esi_rs_[tmpint], tmpint);
     }
   }
-  ldinfo->_esi_include.swap(newIcld);
-  printf("%ld SNPs are extracted from chromosome %d. \n", ldinfo->_esi_include.size(), snpchr);
+  ldinfo->esi_include_.swap(newIcld);
+  printf("%ld SNPs are extracted from chromosome %d. \n", ldinfo->esi_include_.size(), snpchr);
 }
 
 void extract_ld_esi_snps(LdData* ldinfo, std::string snplstName) {
   std::vector<std::string> snplist;
   std::string msg = "SNPs";
   read_msg_list(snplstName, snplist, msg);
-  update_map_kp(snplist, ldinfo->_snp_name_map, ldinfo->_esi_include);
-  printf("%ld SNPs are extracted from %s.\n", ldinfo->_esi_include.size(), snplstName.c_str());
+  update_map_kp(snplist, ldinfo->snp_name_map_, ldinfo->esi_include_);
+  printf("%ld SNPs are extracted from %s.\n", ldinfo->esi_include_.size(), snplstName.c_str());
 }
 
 void extract_ld_esi_snps(LdData* ldinfo, std::string snp, int Wind) {
   int bp = -9;
   int chr = -9;
   std::map<std::string, int>::iterator iter;
-  iter = ldinfo->_snp_name_map.find(snp);
-  if (iter == ldinfo->_snp_name_map.end()) {
+  iter = ldinfo->snp_name_map_.find(snp);
+  if (iter == ldinfo->snp_name_map_.end()) {
     printf("ERROR: Can't find SNP %s.\n", snp.c_str());
     exit(EXIT_FAILURE);
   }
-  bp = ldinfo->_esi_bp[iter->second];
-  chr = ldinfo->_esi_chr[iter->second];
+  bp = ldinfo->esi_bp_[iter->second];
+  chr = ldinfo->esi_chr_[iter->second];
   if (chr < 0) {
     printf("ERROR: Missing Chromosome found of SNP %s.\n", snp.c_str());
     exit(EXIT_FAILURE);
@@ -430,51 +430,51 @@ void extract_ld_esi_snps(LdData* ldinfo, std::string snp, int Wind) {
   int tmpint = bp - Wind * 1000;
   int lowbound = tmpint > 0 ? tmpint : 0;
   std::vector<int> newIcld;
-  ldinfo->_snp_name_map.clear();
-  for (int i = 0; i < ldinfo->_esi_include.size(); i++) {
-    tmpint = ldinfo->_esi_include[i];
-    if (ldinfo->_esi_chr[tmpint] == chr && ldinfo->_esi_bp[tmpint] >= lowbound && ldinfo->_esi_bp[tmpint] <= upbound) {
+  ldinfo->snp_name_map_.clear();
+  for (int i = 0; i < ldinfo->esi_include_.size(); i++) {
+    tmpint = ldinfo->esi_include_[i];
+    if (ldinfo->esi_chr_[tmpint] == chr && ldinfo->esi_bp_[tmpint] >= lowbound && ldinfo->esi_bp_[tmpint] <= upbound) {
       newIcld.push_back(tmpint);
-      ldinfo->_snp_name_map.emplace(ldinfo->_esi_rs[tmpint], tmpint);
+      ldinfo->snp_name_map_.emplace(ldinfo->esi_rs_[tmpint], tmpint);
     }
   }
-  ldinfo->_esi_include.swap(newIcld);
-  printf("%ld SNPs are extracted from the region: %d Kb around SNP %s.\n", ldinfo->_esi_include.size(), Wind,
+  ldinfo->esi_include_.swap(newIcld);
+  printf("%ld SNPs are extracted from the region: %d Kb around SNP %s.\n", ldinfo->esi_include_.size(), Wind,
          snp.c_str());
 }
 
 void extract_ld_esi_single_snp(LdData* ldinfo, std::string snprs) {
   std::map<std::string, int>::iterator iter;
-  iter = ldinfo->_snp_name_map.find(snprs);
-  if (iter == ldinfo->_snp_name_map.end()) {
+  iter = ldinfo->snp_name_map_.find(snprs);
+  if (iter == ldinfo->snp_name_map_.end()) {
     printf("ERROR: Can't find SNP %s.\n", snprs.c_str());
     exit(EXIT_FAILURE);
   }
   long idx = iter->second;
-  ldinfo->_esi_include.clear();
-  ldinfo->_esi_include.push_back(static_cast<int>(idx));
-  ldinfo->_snp_name_map.clear();
-  ldinfo->_snp_name_map.emplace(snprs, idx);
+  ldinfo->esi_include_.clear();
+  ldinfo->esi_include_.push_back(static_cast<int>(idx));
+  ldinfo->snp_name_map_.clear();
+  ldinfo->snp_name_map_.emplace(snprs, idx);
   printf("SNP %s is extracted.\n", snprs.c_str());
 }
 
 void extract_ld_esi_snps(LdData* ldinfo, std::string fromsnprs, std::string tosnprs) {
   std::map<std::string, int>::iterator iter;
-  iter = ldinfo->_snp_name_map.find(fromsnprs);
-  if (iter == ldinfo->_snp_name_map.end()) {
+  iter = ldinfo->snp_name_map_.find(fromsnprs);
+  if (iter == ldinfo->snp_name_map_.end()) {
     printf("ERROR: Can't find probe %s.\n", fromsnprs.c_str());
     exit(EXIT_FAILURE);
   }
-  int fromsnpbp = ldinfo->_esi_bp[iter->second];
-  int snpchr = ldinfo->_esi_chr[iter->second];
+  int fromsnpbp = ldinfo->esi_bp_[iter->second];
+  int snpchr = ldinfo->esi_chr_[iter->second];
 
-  iter = ldinfo->_snp_name_map.find(tosnprs);
-  if (iter == ldinfo->_snp_name_map.end()) {
+  iter = ldinfo->snp_name_map_.find(tosnprs);
+  if (iter == ldinfo->snp_name_map_.end()) {
     printf("ERROR: Can't find probe %s.\n", tosnprs.c_str());
     exit(EXIT_FAILURE);
   }
-  int tosnpbp = ldinfo->_esi_bp[iter->second];
-  int tosnpchr = ldinfo->_esi_chr[iter->second];
+  int tosnpbp = ldinfo->esi_bp_[iter->second];
+  int tosnpchr = ldinfo->esi_chr_[iter->second];
   if (tosnpchr != snpchr) {
     printf("ERROR: SNP %s and SNP %s are not from the same chromosome.\n", fromsnprs.c_str(), tosnprs.c_str());
     exit(EXIT_FAILURE);
@@ -486,14 +486,14 @@ void extract_ld_esi_snps(LdData* ldinfo, std::string fromsnprs, std::string tosn
   }
 
   std::vector<std::string> snplst;
-  for (int i = 0; i < ldinfo->_esi_include.size(); i++) {
-    int tmpint = ldinfo->_esi_include[i];
-    if (ldinfo->_esi_chr[tmpint] == snpchr && ldinfo->_esi_bp[tmpint] >= fromsnpbp &&
-        ldinfo->_esi_bp[tmpint] <= tosnpbp)
-      snplst.push_back(ldinfo->_esi_rs[tmpint]);
+  for (int i = 0; i < ldinfo->esi_include_.size(); i++) {
+    int tmpint = ldinfo->esi_include_[i];
+    if (ldinfo->esi_chr_[tmpint] == snpchr && ldinfo->esi_bp_[tmpint] >= fromsnpbp &&
+        ldinfo->esi_bp_[tmpint] <= tosnpbp)
+      snplst.push_back(ldinfo->esi_rs_[tmpint]);
   }
-  update_map_kp(snplst, ldinfo->_snp_name_map, ldinfo->_esi_include);
-  printf("%ld SNPs are extracted from SNP %s to SNP %s.\n", ldinfo->_esi_include.size(), fromsnprs.c_str(),
+  update_map_kp(snplst, ldinfo->snp_name_map_, ldinfo->esi_include_);
+  printf("%ld SNPs are extracted from SNP %s to SNP %s.\n", ldinfo->esi_include_.size(), fromsnprs.c_str(),
          tosnprs.c_str());
 }
 
@@ -508,16 +508,16 @@ void extract_ld_esi_snps(LdData* ldinfo, int chr, int fromsnpkb, int tosnpkb) {
   }
 
   std::vector<int> newIcld;
-  ldinfo->_snp_name_map.clear();
-  for (int i = 0; i < ldinfo->_esi_include.size(); i++) {
-    int tmpint = ldinfo->_esi_include[i];
-    if (ldinfo->_esi_chr[tmpint] == chr && ldinfo->_esi_bp[tmpint] >= fromsnpbp && ldinfo->_esi_bp[tmpint] <= tosnpbp) {
+  ldinfo->snp_name_map_.clear();
+  for (int i = 0; i < ldinfo->esi_include_.size(); i++) {
+    int tmpint = ldinfo->esi_include_[i];
+    if (ldinfo->esi_chr_[tmpint] == chr && ldinfo->esi_bp_[tmpint] >= fromsnpbp && ldinfo->esi_bp_[tmpint] <= tosnpbp) {
       newIcld.push_back(tmpint);
-      ldinfo->_snp_name_map.emplace(ldinfo->_esi_rs[tmpint], tmpint);
+      ldinfo->snp_name_map_.emplace(ldinfo->esi_rs_[tmpint], tmpint);
     }
   }
-  ldinfo->_esi_include.swap(newIcld);
-  printf("%ld SNPs are extracted from SNP BP:  %dKb to SNP BP: %dKb on chromosome %d.\n", ldinfo->_esi_include.size(),
+  ldinfo->esi_include_.swap(newIcld);
+  printf("%ld SNPs are extracted from SNP BP:  %dKb to SNP BP: %dKb on chromosome %d.\n", ldinfo->esi_include_.size(),
          fromsnpkb, tosnpkb, chr);
 }
 
@@ -525,17 +525,17 @@ void exclude_ld_esi_snp(LdData* ldinfo, std::string snplstName) {
   std::vector<std::string> snplist;
   std::string msg = "SNPs";
   read_msg_list(snplstName, snplist, msg);
-  long pre_num = ldinfo->_esi_include.size();
-  update_map_rm(snplist, ldinfo->_snp_name_map, ldinfo->_esi_include);
-  printf("%ld SNPs are excluded from %s and there are %ld SNPs remaining.\n", pre_num - ldinfo->_esi_include.size(),
-         snplstName.c_str(), ldinfo->_esi_include.size());
+  long pre_num = ldinfo->esi_include_.size();
+  update_map_rm(snplist, ldinfo->snp_name_map_, ldinfo->esi_include_);
+  printf("%ld SNPs are excluded from %s and there are %ld SNPs remaining.\n", pre_num - ldinfo->esi_include_.size(),
+         snplstName.c_str(), ldinfo->esi_include_.size());
 }
 
 void exclude_ld_esi_snps(LdData* ldinfo, std::string snprs2exclde) {
   std::vector<std::string> snplist;
   snplist.push_back(snprs2exclde);
-  update_map_rm(snplist, ldinfo->_snp_name_map, ldinfo->_esi_include);
-  printf("SNP %s are excluded and there are %ld probe remaining.\n", snprs2exclde.c_str(), ldinfo->_esi_include.size());
+  update_map_rm(snplist, ldinfo->snp_name_map_, ldinfo->esi_include_);
+  printf("SNP %s are excluded and there are %ld probe remaining.\n", snprs2exclde.c_str(), ldinfo->esi_include_.size());
 }
 
 void ld_esi_man(LdData* ldinfo, char* snplstName, char* snplst2exclde, int chr, char* snprs, char* fromsnprs,
@@ -588,24 +588,24 @@ void ld_esi_man(LdData* ldinfo, char* snplstName, char* snplst2exclde, int chr, 
 
 void fetch_ld_by_id(LdData* ldinfo, FILE* ldfprt, std::vector<std::uint32_t>& curId, int sid, std::vector<float>& ld) {
   ld.resize(curId.size());
-  int testid = ldinfo->_esi_include[curId[sid]];
+  int testid = ldinfo->esi_include_[curId[sid]];
   const std::uint64_t valSTART =
-      RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + (ldinfo->_snpNum + 1) * sizeof(std::uint64_t);
-  const bool use_mmap = ldinfo->_bld_mapped.valid();
-  const std::size_t mapped_size = use_mmap ? ldinfo->_bld_mapped.size() : 0;
+      RESERVEDUNITS * sizeof(int) + sizeof(std::uint64_t) + (ldinfo->snp_num_ + 1) * sizeof(std::uint64_t);
+  const bool use_mmap = ldinfo->bld_mapped_.valid();
+  const std::size_t mapped_size = use_mmap ? ldinfo->bld_mapped_.size() : 0;
   for (std::size_t i = 0; i < curId.size(); ++i) {
-    const int toid = ldinfo->_esi_include[curId[i]];
+    const int toid = ldinfo->esi_include_[curId[i]];
     if (testid == toid) {
       ld[i] = 1.0f;
       continue;
     }
     const std::uint64_t elem_offset = (testid > toid)
-                                          ? (ldinfo->_cols[toid] + static_cast<std::uint64_t>(testid - toid - 1))
-                                          : (ldinfo->_cols[testid] + static_cast<std::uint64_t>(toid - testid - 1));
+                                          ? (ldinfo->cols_[toid] + static_cast<std::uint64_t>(testid - toid - 1))
+                                          : (ldinfo->cols_[testid] + static_cast<std::uint64_t>(toid - testid - 1));
     const std::uint64_t byte_offset = elem_offset * sizeof(float) + valSTART;
     if (use_mmap && elem_offset <= (mapped_size - valSTART) / sizeof(float) &&
         byte_offset + sizeof(float) <= mapped_size) {
-      ld[i] = ldinfo->_bld_mapped.read_from<float>(static_cast<std::size_t>(byte_offset));
+      ld[i] = ldinfo->bld_mapped_.read_from<float>(static_cast<std::size_t>(byte_offset));
     } else {
       if (fseek(ldfprt, static_cast<long>(byte_offset), SEEK_SET) != 0) {
         printf("ERROR: File seek failed!\n");
@@ -642,14 +642,14 @@ void lookup(char* outFileName, char* bldFileName, char* snplstName, char* snplst
   if (ldwind > ld_wind) ldwind = ld_wind;
   ld_esi_man(&ldinfo, snplstName, snplst2exclde, chr, snprs, fromsnprs, tosnprs, snpWind, snpWindflg, fromsnpkb,
              tosnpkb, snprs2exclde);
-  if (ldinfo._esi_include.size() == 0) {
+  if (ldinfo.esi_include_.size() == 0) {
     printf("Error: no SNP included.\n");
     exit(EXIT_FAILURE);
   }
   int indicator = headers[0];
   if (indicator == 0) printf("\nReading ld r from binary file %s...\n", inputname);
   else printf("\nReading ld r-squared from binary file %s...\n", inputname);
-  std::uint64_t valnum = readuint64(bld), colNum = ldinfo._snpNum + 1;
+  std::uint64_t valnum = readuint64(bld), colNum = ldinfo.snp_num_ + 1;
   std::uint64_t cur_pos = ftell(bld);
   fseek(bld, 0L, SEEK_END);
   std::uint64_t size_file = ftell(bld);
@@ -661,11 +661,11 @@ void lookup(char* outFileName, char* bldFileName, char* snplstName, char* snplst
     exit(EXIT_FAILURE);
   }
 
-  ldinfo._cols.resize(colNum);
-  fread(&ldinfo._cols[0], sizeof(std::uint64_t), colNum, bld);
+  ldinfo.cols_.resize(colNum);
+  fread(&ldinfo.cols_[0], sizeof(std::uint64_t), colNum, bld);
   long maxnum = 0;
   for (int i = 1; i < colNum; i++) {
-    long numtmp = ldinfo._cols[i] - ldinfo._cols[i - 1];
+    long numtmp = ldinfo.cols_[i] - ldinfo.cols_[i - 1];
     if (numtmp > maxnum) maxnum = numtmp;
   }
   FILE* outfile = fopen(outFileName, "w");
@@ -683,23 +683,23 @@ void lookup(char* outFileName, char* bldFileName, char* snplstName, char* snplst
     printf("ERROR: memory allocation failed to read %s.\n", inputname);
     exit(EXIT_FAILURE);
   }
-  if (ldinfo._esi_include.size() == 1) {
+  if (ldinfo.esi_include_.size() == 1) {
     std::vector<int> snplist;
-    int sid = ldinfo._esi_include[0];
-    int chri = ldinfo._esi_chr[sid];
-    int bpi = ldinfo._esi_bp[sid];
-    std::string rsi = ldinfo._esi_rs[sid];
+    int sid = ldinfo.esi_include_[0];
+    int chri = ldinfo.esi_chr_[sid];
+    int bpi = ldinfo.esi_bp_[sid];
+    std::string rsi = ldinfo.esi_rs_[sid];
     for (int i = sid - 1; i >= 0; i--) {
-      int chrj = ldinfo._esi_chr[i];
-      int bpj = ldinfo._esi_bp[i];
+      int chrj = ldinfo.esi_chr_[i];
+      int bpj = ldinfo.esi_bp_[i];
       if (chri == chrj && bpi - bpj < ldwind * 1000) snplist.push_back(i);
     }
     for (int i = static_cast<int>(snplist.size()) - 1; i >= 0; i--) {
       int sidi = snplist[i];
-      int chrj = ldinfo._esi_chr[sidi];
-      int bpj = ldinfo._esi_bp[sidi];
-      std::string rsj = ldinfo._esi_rs[sidi];
-      std::uint64_t poss = ldinfo._cols[sidi];
+      int chrj = ldinfo.esi_chr_[sidi];
+      int bpj = ldinfo.esi_bp_[sidi];
+      std::string rsj = ldinfo.esi_rs_[sidi];
+      std::uint64_t poss = ldinfo.cols_[sidi];
       if (fseek(bld, (poss + sid - sidi - 1) * sizeof(float) + valSTART, SEEK_SET) != 0) {
         printf("ERROR: File seek failed!\n");
         exit(EXIT_FAILURE);
@@ -711,13 +711,13 @@ void lookup(char* outFileName, char* bldFileName, char* snplstName, char* snplst
       wcount++;
     }
   }
-  for (int i = 0; i < ldinfo._esi_include.size(); i++) {
-    int sid = ldinfo._esi_include[i];
-    int chri = ldinfo._esi_chr[sid];
-    int bpi = ldinfo._esi_bp[sid];
-    std::string rsi = ldinfo._esi_rs[sid];
-    std::uint64_t poss = ldinfo._cols[sid];
-    std::uint64_t post = ldinfo._cols[sid + 1];
+  for (int i = 0; i < ldinfo.esi_include_.size(); i++) {
+    int sid = ldinfo.esi_include_[i];
+    int chri = ldinfo.esi_chr_[sid];
+    int bpi = ldinfo.esi_bp_[sid];
+    std::string rsi = ldinfo.esi_rs_[sid];
+    std::uint64_t poss = ldinfo.cols_[sid];
+    std::uint64_t post = ldinfo.cols_[sid + 1];
     long num = post - poss;
     if (fseek(bld, poss * sizeof(float) + valSTART, SEEK_SET) != 0) {
       printf("ERROR: File seek failed!\n");
@@ -729,9 +729,9 @@ void lookup(char* outFileName, char* bldFileName, char* snplstName, char* snplst
     }
     for (int j = 0; j < num; j++) {
       int sid2 = sid + j + 1;
-      int chrj = ldinfo._esi_chr[sid2];
-      int bpj = ldinfo._esi_bp[sid2];
-      std::string rsj = ldinfo._esi_rs[sid2];
+      int chrj = ldinfo.esi_chr_[sid2];
+      int bpj = ldinfo.esi_bp_[sid2];
+      std::string rsj = ldinfo.esi_rs_[sid2];
       float ldv = buffer[j];
       std::string tmpstr = atos(chri) + '\t' + atos(bpi) + '\t' + rsi + '\t' + atos(chrj) + '\t' + atos(bpj) + '\t' +
                            rsj + '\t' + atos(ldv) + '\n';

@@ -61,27 +61,27 @@ void combine_epi(std::vector<smr_probeinfo>& probeinfo, std::vector<std::string>
     epi_man(&etmp, problstName, genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb,
             prbwindFlag, genename);
     if (problst2exclde != nullptr) exclude_prob(&etmp, problst2exclde);
-    nprb.push_back(etmp._probNum);
-    for (int jj = 0; jj < etmp._include.size(); jj++) {
-      int j = etmp._include[jj];
-      std::string crsbpstr = etmp._epi_prbID[j] + ":" + atos(etmp._epi_bp[j]);
-      prb_map.insert(std::pair<std::string, int>(etmp._epi_prbID[j].c_str(), counter));
+    nprb.push_back(etmp.prob_num_);
+    for (int jj = 0; jj < etmp.include_.size(); jj++) {
+      int j = etmp.include_[jj];
+      std::string crsbpstr = etmp.epi_prb_id_[j] + ":" + atos(etmp.epi_bp_[j]);
+      prb_map.insert(std::pair<std::string, int>(etmp.epi_prb_id_[j].c_str(), counter));
       prbbp_map.insert(std::pair<std::string, int>(crsbpstr.c_str(), counter));
       if (prb_map.size() != prbbp_map.size()) {
         printf("ERROR: inconsistent physical position of probe %s  in different .epi files.\n",
-               etmp._epi_prbID[j].c_str());
+               etmp.epi_prb_id_[j].c_str());
         exit(EXIT_FAILURE);
       }
 
       if (counter < prb_map.size()) {
         smr_probeinfo probinfotmp;
         counter = prb_map.size();
-        probinfotmp.probechr = etmp._epi_chr[j];
-        strcpy2(&probinfotmp.probeId, etmp._epi_prbID[j]);
-        probinfotmp.bp = etmp._epi_bp[j];
-        probinfotmp.gd = etmp._epi_gd[j];
-        strcpy2(&probinfotmp.genename, etmp._epi_gene[j]);
-        probinfotmp.orien = etmp._epi_orien[j];
+        probinfotmp.probechr = etmp.epi_chr_[j];
+        strcpy2(&probinfotmp.probeId, etmp.epi_prb_id_[j]);
+        probinfotmp.bp = etmp.epi_bp_[j];
+        probinfotmp.gd = etmp.epi_gd_[j];
+        strcpy2(&probinfotmp.genename, etmp.epi_gene_[j]);
+        probinfotmp.orien = etmp.epi_orien_[j];
         probinfotmp.bfilepath = nullptr;
         probinfotmp.esdpath = nullptr;
         probinfotmp.ptr = new int[besds.size()];
@@ -95,7 +95,7 @@ void combine_epi(std::vector<smr_probeinfo>& probeinfo, std::vector<std::string>
         probeinfo.push_back(probinfotmp);
 
       } else {
-        iter = prb_map.find(etmp._epi_prbID[j]);
+        iter = prb_map.find(etmp.epi_prb_id_[j]);
         if (iter != prb_map.end()) {
           probeinfo[iter->second].ptr[i] = j;  // probeinfo with prb_map
         }
@@ -126,27 +126,27 @@ void combine_esi(std::vector<smr_snpinfo>& snpinfo, std::vector<std::string>& be
             0, nullptr);
     if (snplst2exclde != nullptr) exclude_eqtl_snp(&etmp, snplst2exclde);
 
-    nsnp.push_back(etmp._snpNum);
-    for (int jj = 0; jj < etmp._esi_include.size(); jj++) {
-      int j = etmp._esi_include[jj];
+    nsnp.push_back(etmp.snp_num_);
+    for (int jj = 0; jj < etmp.esi_include_.size(); jj++) {
+      int j = etmp.esi_include_[jj];
       if (ex_map.size() > 0) {
-        iter = ex_map.find(etmp._esi_rs[j]);
+        iter = ex_map.find(etmp.esi_rs_[j]);
         if (iter != ex_map.end()) continue;
       }
 
-      iter = in_map.find(etmp._esi_rs[j]);
+      iter = in_map.find(etmp.esi_rs_[j]);
       if (iter == in_map.end()) {
         in_map.insert(
-            std::pair<std::string, int>(etmp._esi_rs[j].c_str(), snpinfo.size()));  // the second is snpinfo id
+            std::pair<std::string, int>(etmp.esi_rs_[j].c_str(), snpinfo.size()));  // the second is snpinfo id
 
         smr_snpinfo snpinfotmp;
-        snpinfotmp.snpchr = etmp._esi_chr[j];
-        strcpy2(&snpinfotmp.snprs, etmp._esi_rs[j]);
-        snpinfotmp.bp = etmp._esi_bp[j];
-        snpinfotmp.gd = etmp._esi_gd[j];
-        strcpy2(&snpinfotmp.a1, etmp._esi_allele1[j]);
-        strcpy2(&snpinfotmp.a2, etmp._esi_allele2[j]);
-        snpinfotmp.freq = etmp._esi_freq[j];
+        snpinfotmp.snpchr = etmp.esi_chr_[j];
+        strcpy2(&snpinfotmp.snprs, etmp.esi_rs_[j]);
+        snpinfotmp.bp = etmp.esi_bp_[j];
+        snpinfotmp.gd = etmp.esi_gd_[j];
+        strcpy2(&snpinfotmp.a1, etmp.esi_allele1_[j]);
+        strcpy2(&snpinfotmp.a2, etmp.esi_allele2_[j]);
+        snpinfotmp.freq = etmp.esi_freq_[j];
 
         snpinfotmp.rstr = new int[besds.size()];
         snpinfotmp.revs = new bool[besds.size()];
@@ -161,13 +161,13 @@ void combine_esi(std::vector<smr_snpinfo>& snpinfo, std::vector<std::string>& be
         }
         snpinfo.push_back(snpinfotmp);
       } else {
-        if ((snpinfo[iter->second].snpchr != etmp._esi_chr[j]) || (snpinfo[iter->second].bp != etmp._esi_bp[j])) {
+        if ((snpinfo[iter->second].snpchr != etmp.esi_chr_[j]) || (snpinfo[iter->second].bp != etmp.esi_bp_[j])) {
           printf("ERROR: inconsistent physical positions of the SNP %s in different .esi files.\n",
-                 etmp._esi_rs[j].c_str());
+                 etmp.esi_rs_[j].c_str());
           exit(EXIT_FAILURE);
         }
-        std::string a1 = etmp._esi_allele1[j];
-        std::string a2 = etmp._esi_allele2[j];
+        std::string a1 = etmp.esi_allele1_[j];
+        std::string a2 = etmp.esi_allele2_[j];
         std::string a3 = snpinfo[iter->second].a1;
         std::string a4 = snpinfo[iter->second].a2;
         if (a1 == a3 && a2 == a4) {
@@ -176,8 +176,8 @@ void combine_esi(std::vector<smr_snpinfo>& snpinfo, std::vector<std::string>& be
           snpinfo[iter->second].rstr[i] = j;
           snpinfo[iter->second].revs[i] = true;
         } else {
-          ex_snp.push_back(etmp._esi_rs[j]);
-          ex_map.insert(std::pair<std::string, int>(etmp._esi_rs[j], ex_counter));
+          ex_snp.push_back(etmp.esi_rs_[j]);
+          ex_map.insert(std::pair<std::string, int>(etmp.esi_rs_[j], ex_counter));
           ex_counter = ex_map.size();
           in_map.erase(iter->first);
         }

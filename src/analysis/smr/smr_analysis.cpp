@@ -46,22 +46,22 @@ int get_num_probes(EqtlData* esdata, double p_smr, int cis_itvl) {
     if (direct_pvalue) return pchisq(z * z, 1) <= p_smr;
     return z * z >= chi2_threshold;
   };
-  if (esdata->_valNum == 0) {
-    for (int ii = 0; ii < esdata->_include.size(); ii++) {
-      long i = esdata->_include[ii];
+  if (esdata->val_num_ == 0) {
+    for (int ii = 0; ii < esdata->include_.size(); ii++) {
+      long i = esdata->include_[ii];
       bool significant = false;
 
-      int prbbp = esdata->_epi_bp[i];
-      int prbchr = esdata->_epi_chr[i];
+      int prbbp = esdata->epi_bp_[i];
+      int prbchr = esdata->epi_chr_[i];
       int cisR = prbbp + cis_itvl * 1000;
       int cisL = (prbbp - cis_itvl * 1000) > 0 ? (prbbp - cis_itvl * 1000) : 0;
       const auto window = dense_snp_window(esdata, prbchr, cisL, cisR);
       for (int j = window.first; j < window.second; ++j) {
-        int snpbp = esdata->_esi_bp[j];
-        int snpchr = esdata->_esi_chr[j];
+        int snpbp = esdata->esi_bp_[j];
+        int snpchr = esdata->esi_chr_[j];
         if (snpchr == prbchr && snpbp >= cisL && snpbp <= cisR) {
-          double beta = esdata->_bxz[i][j];
-          double se = esdata->_sexz[i][j];
+          double beta = esdata->bxz_[i][j];
+          double se = esdata->sexz_[i][j];
           if (fabs(se + 9) < 1e-6) continue;
           double zsxz = beta / se;
           if (passes_threshold(zsxz)) {
@@ -73,24 +73,24 @@ int get_num_probes(EqtlData* esdata, double p_smr, int cis_itvl) {
       if (significant) numprb++;
     }
   } else {
-    for (int ii = 0; ii < esdata->_include.size(); ii++) {
-      std::uint64_t proid = esdata->_include[ii];
-      std::uint64_t pos = esdata->_cols[proid << 1];
-      std::uint64_t pos1 = esdata->_cols[(proid << 1) + 1];
+    for (int ii = 0; ii < esdata->include_.size(); ii++) {
+      std::uint64_t proid = esdata->include_[ii];
+      std::uint64_t pos = esdata->cols_[proid << 1];
+      std::uint64_t pos1 = esdata->cols_[(proid << 1) + 1];
       std::uint64_t num = pos1 - pos;
 
       bool significant = false;
-      int prbbp = esdata->_epi_bp[proid];
-      int prbchr = esdata->_epi_chr[proid];
+      int prbbp = esdata->epi_bp_[proid];
+      int prbchr = esdata->epi_chr_[proid];
       int cisR = prbbp + cis_itvl * 1000;
       int cisL = (prbbp - cis_itvl * 1000) > 0 ? (prbbp - cis_itvl * 1000) : 0;
       for (int j = 0; j < num; j++) {
-        int esiid = esdata->_rowid[pos + j];
-        int snpbp = esdata->_esi_bp[esiid];
-        int snpchr = esdata->_esi_chr[esiid];
+        int esiid = esdata->rowid_[pos + j];
+        int snpbp = esdata->esi_bp_[esiid];
+        int snpchr = esdata->esi_chr_[esiid];
         if (snpchr == prbchr && snpbp >= cisL && snpbp <= cisR) {
-          double beta = esdata->_val[pos + j];
-          double se = esdata->_val[pos + j + num];
+          double beta = esdata->val_[pos + j];
+          double se = esdata->val_[pos + j + num];
           double zsxz = beta / se;
           if (passes_threshold(zsxz)) {
             significant = true;
@@ -109,7 +109,7 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
                     double ld_top, int m_hetero, double p_smr, double threshpsmrest, bool new_heidi_mth, bool opt,
                     double ld_min, int opt_hetero, bool sampleoverlap, double pmecs, int minCor,
                     std::unordered_map<std::string, std::string>& prb_snp, bool targetLstFlg) {
-  std::uint64_t probNum = esdata->_include.size();
+  std::uint64_t probNum = esdata->include_.size();
   double thresh_heidi = chi_val(1, p_hetero), theta = 0;
   VectorXd zsxz;
   FILE* smr = nullptr;
@@ -152,12 +152,12 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
   double cr = 0;
   for (int ii = 0; ii < probNum; ii++) {
     if (!mute) progress(ii, cr, static_cast<int>(probNum));
-    int i = esdata->_include[ii];
-    int probebp = esdata->_epi_bp[i];
-    int probechr = esdata->_epi_chr[i];
-    std::string probename = esdata->_epi_prbID[i];
-    std::string probegene = esdata->_epi_gene[i];
-    char probeorien = esdata->_epi_orien[i];
+    int i = esdata->include_[ii];
+    int probebp = esdata->epi_bp_[i];
+    int probechr = esdata->epi_chr_[i];
+    std::string probename = esdata->epi_prb_id_[i];
+    std::string probegene = esdata->epi_gene_[i];
+    char probeorien = esdata->epi_orien_[i];
     std::string specifiedsnp;
     if (prb_snp.size() > 0) {
       auto iter = prb_snp.find(probename);
@@ -178,12 +178,12 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
       std::vector<int> topTransRowid;
       std::vector<int> topTransChr;
       if (prb_snp.size() == 0) specifiedsnp = std::string(refSNP);
-      auto iter2 = esdata->_snp_name_map.find(specifiedsnp);
-      if (iter2 != esdata->_snp_name_map.end()) {
+      auto iter2 = esdata->snp_name_map_.find(specifiedsnp);
+      if (iter2 != esdata->snp_name_map_.end()) {
         int idx = iter2->second;
         topTransRowid.push_back(idx);
-        topTransBP.push_back(esdata->_esi_bp[idx]);
-        topTransChr.push_back(esdata->_esi_chr[idx]);
+        topTransBP.push_back(esdata->esi_bp_[idx]);
+        topTransChr.push_back(esdata->esi_chr_[idx]);
         maxid = fill_trans_smr_wk(bdata, gdata, esdata, &smrwk, topTransRowid, topTransBP, topTransChr, refSNP,
                                   cis_itvl, cis_itvl, heidioffFlag, 0);
       } else {
@@ -347,9 +347,9 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* 
                     double p_hetero, double ld_top, int m_hetero, double p_smr, double threshpsmrest,
                     bool new_heidi_mth, bool opt, double ld_min, int opt_hetero, bool sampleoverlap, double pmecs,
                     int minCor, std::unordered_map<std::string, std::string>& prb_snp, bool targetLstFlg) {
-  std::uint64_t probNum = esdata->_include.size();
+  std::uint64_t probNum = esdata->include_.size();
   double thresh_heidi = chi_val(1, p_hetero), theta = 0;
-  VectorXd _byz, _seyz, _bxz, _sexz, _zsxz, ld_v, zsxz;
+  VectorXd _byz, _seyz, bxz_, sexz_, _zsxz, ld_v, zsxz;
   MatrixXd _X, _LD, _LD_heidi, _X_heidi;
   std::unordered_map<std::string, std::string>::iterator iter;
   std::unordered_map<std::string, int>::iterator iter2;
@@ -389,11 +389,11 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* 
   for (int ii = 0; ii < probNum; ii++) {
     progress(ii, cr, static_cast<int>(probNum));
 
-    int i = esdata->_include[ii];
-    int probebp = esdata->_epi_bp[i];
-    int probechr = esdata->_epi_chr[i];
-    std::string probename = esdata->_epi_prbID[i];
-    std::string probegene = esdata->_epi_gene[i];
+    int i = esdata->include_[ii];
+    int probebp = esdata->epi_bp_[i];
+    int probechr = esdata->epi_chr_[i];
+    std::string probename = esdata->epi_prb_id_[i];
+    std::string probegene = esdata->epi_gene_[i];
     std::string specifiedsnp;
     if (prb_snp.size() > 0) {
       iter = prb_snp.find(probename);
@@ -414,12 +414,12 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* 
       std::vector<int> topTransRowid;
       std::vector<int> topTransChr;
       if (prb_snp.size() == 0) specifiedsnp = std::string(refSNP);
-      iter2 = esdata->_snp_name_map.find(specifiedsnp);
-      if (iter2 != esdata->_snp_name_map.end()) {
+      iter2 = esdata->snp_name_map_.find(specifiedsnp);
+      if (iter2 != esdata->snp_name_map_.end()) {
         int idx = iter2->second;
         topTransRowid.push_back(idx);
-        topTransBP.push_back(esdata->_esi_bp[idx]);
-        topTransChr.push_back(esdata->_esi_chr[idx]);
+        topTransBP.push_back(esdata->esi_bp_[idx]);
+        topTransChr.push_back(esdata->esi_chr_[idx]);
         maxid = fill_trans_smr_wk(ldinfo, gdata, esdata, &smrwk, topTransRowid, topTransBP, topTransChr, refSNP,
                                   cis_itvl, cis_itvl, heidioffFlag, 0);
       } else {
@@ -585,7 +585,7 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
       if (snplst2exclde != nullptr) exclude_snp(&bdata, snplst2exclde);
       allele_check(&bdata, &gdata, &esdata);
       read_bed_file(&bdata, std::string(bFileName) + ".bed");
-      if (bdata._mu.empty()) calcu_mu(&bdata);
+      if (bdata.mu_.empty()) calcu_mu(&bdata);
       if (maf > 0) {
         filter_snp_maf(&bdata, maf);
         update_geIndx(&bdata, &gdata, &esdata);
@@ -609,7 +609,7 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
       read_ld_esi_file(&ldinfo, inputname);
       ld_esi_man(&ldinfo, snplstName, snplst2exclde, chr, snprs, fromsnprs, tosnprs, snpWind, false, fromsnpkb, tosnpkb,
                  nullptr);
-      if (ldinfo._esi_include.size() == 0) {
+      if (ldinfo.esi_include_.size() == 0) {
         printf("Error: no SNP included.\n");
         exit(EXIT_FAILURE);
       }
@@ -629,7 +629,7 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
       int indicator = headers[0];
       if (indicator == 0) printf("\nReading ld r from binary file %s...\n", inputname);
       else printf("\nReading ld r-squared from binary file %s...\n", inputname);
-      std::uint64_t valnum = readuint64(bld), colNum = ldinfo._snpNum + 1;
+      std::uint64_t valnum = readuint64(bld), colNum = ldinfo.snp_num_ + 1;
       std::uint64_t cur_pos = ftell(bld);
       fseek(bld, 0L, SEEK_END);
       std::uint64_t size_file = ftell(bld);
@@ -640,9 +640,9 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
         printf("ERROR: File %s is broken!\n", inputname);
         exit(EXIT_FAILURE);
       }
-      ldinfo._cols.resize(colNum);
-      fread(&ldinfo._cols[0], sizeof(std::uint64_t), colNum, bld);
-      ldinfo._bld_mapped = mmap_file(inputname);
+      ldinfo.cols_.resize(colNum);
+      fread(&ldinfo.cols_[0], sizeof(std::uint64_t), colNum, bld);
+      ldinfo.bld_mapped_ = mmap_file(inputname);
     }
   } else {
     allele_check(&gdata, &esdata);
@@ -674,7 +674,7 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
 
   if (problst2exclde != nullptr) exclude_prob(&esdata, problst2exclde);
   read_besd_file(&esdata, std::string(eqtlFileName) + ".besd");
-  if (esdata._rowid.empty() && esdata._bxz.empty()) {
+  if (esdata.rowid_.empty() && esdata.bxz_.empty()) {
     printf("ERROR: no data are included in the analysis.\n");
     exit(ERROR_EQTL_NO_DATA);
   }
@@ -830,9 +830,9 @@ void smr_heidi_trans_region_func(std::vector<SmrResult>& smrrlts, char* outFileN
   bool sampleoverlap = false;
   double theta = 0;
   // select trans-eQTL using --peqtl-trans. run SMR analysis using --peqtl-smr.
-  std::uint64_t probNum = esdata->_include.size();
+  std::uint64_t probNum = esdata->include_.size();
   double thresh_heidi = chi_val(1, p_hetero);
-  VectorXd _byz, _seyz, _bxz, _sexz, _zsxz, ld_v, zsxz;
+  VectorXd _byz, _seyz, bxz_, sexz_, _zsxz, ld_v, zsxz;
   MatrixXd _X, _LD, _LD_heidi, _X_heidi;
 
   FILE* smr = nullptr;
@@ -873,34 +873,34 @@ void smr_heidi_trans_region_func(std::vector<SmrResult>& smrrlts, char* outFileN
       progress_print(progr1);
       progr0 = progr1;
     }
-    int i = esdata->_include[ii];
+    int i = esdata->include_[ii];
 
     probeinfolst prbifo;
-    prbifo.bp = esdata->_epi_bp[i];
-    prbifo.probechr = esdata->_epi_chr[i];
-    strcpy2(&prbifo.probeId, esdata->_epi_prbID[i]);
-    strcpy2(&prbifo.genename, esdata->_epi_gene[i]);
-    prbifo.orien = esdata->_epi_orien[i];
+    prbifo.bp = esdata->epi_bp_[i];
+    prbifo.probechr = esdata->epi_chr_[i];
+    strcpy2(&prbifo.probeId, esdata->epi_prb_id_[i]);
+    strcpy2(&prbifo.genename, esdata->epi_gene_[i]);
+    prbifo.orien = esdata->epi_orien_[i];
 
     snpinfo.clear();
 
-    if (esdata->_rowid.empty()) {
-      for (std::size_t j = 0; j < esdata->_esi_include.size(); ++j) {
-        if (fabs(esdata->_sexz[i][j] + 9) > 1e-6) {
+    if (esdata->rowid_.empty()) {
+      for (std::size_t j = 0; j < esdata->esi_include_.size(); ++j) {
+        if (fabs(esdata->sexz_[i][j] + 9) > 1e-6) {
           if (gdata->seyz[j] + 9 > 1e-6 &&
-              (esdata->_esi_chr[j] != prbifo.probechr ||
-               (esdata->_esi_chr[j] == prbifo.probechr && ABS(prbifo.bp - esdata->_esi_bp[j]) > cis_itvl))) {
+              (esdata->esi_chr_[j] != prbifo.probechr ||
+               (esdata->esi_chr_[j] == prbifo.probechr && ABS(prbifo.bp - esdata->esi_bp_[j]) > cis_itvl))) {
             info4trans snpinfotmp;
-            strcpy2(&snpinfotmp.snprs, esdata->_esi_rs[j]);
-            snpinfotmp.snpchr = esdata->_esi_chr[j];
-            snpinfotmp.bp = esdata->_esi_bp[j];
+            strcpy2(&snpinfotmp.snprs, esdata->esi_rs_[j]);
+            snpinfotmp.snpchr = esdata->esi_chr_[j];
+            snpinfotmp.bp = esdata->esi_bp_[j];
             snpinfotmp.gd = j;
-            strcpy2(&snpinfotmp.a1, esdata->_esi_allele1[j]);
-            strcpy2(&snpinfotmp.a2, esdata->_esi_allele2[j]);
-            if (!heidioffFlag) snpinfotmp.freq = bdata->_mu[bdata->_include[j]] / 2;
-            else snpinfotmp.freq = esdata->_esi_freq[j];
-            snpinfotmp.beta = esdata->_bxz[i][j];
-            snpinfotmp.se = esdata->_sexz[i][j];
+            strcpy2(&snpinfotmp.a1, esdata->esi_allele1_[j]);
+            strcpy2(&snpinfotmp.a2, esdata->esi_allele2_[j]);
+            if (!heidioffFlag) snpinfotmp.freq = bdata->mu_[bdata->include_[j]] / 2;
+            else snpinfotmp.freq = esdata->esi_freq_[j];
+            snpinfotmp.beta = esdata->bxz_[i][j];
+            snpinfotmp.se = esdata->sexz_[i][j];
             snpinfotmp.byz = gdata->byz[j];
             snpinfotmp.seyz = gdata->seyz[j];
             snpinfotmp.pyz = gdata->pvalue[j];
@@ -911,28 +911,28 @@ void smr_heidi_trans_region_func(std::vector<SmrResult>& smrrlts, char* outFileN
       }
 
     } else {
-      std::uint64_t beta_start = esdata->_cols[i << 1];
-      std::uint64_t se_start = esdata->_cols[1 + (i << 1)];
+      std::uint64_t beta_start = esdata->cols_[i << 1];
+      std::uint64_t se_start = esdata->cols_[1 + (i << 1)];
       std::uint64_t numsnps = se_start - beta_start;
       for (int j = 0; j < numsnps; j++) {
         // rowid in sparse is not ordered if there are trans region. because when we get trans-eQTL, we would reverse to
         // get the SNPs in trans-region.
         //  it brings me a lot of trouble. I should have sorted the ids after sparse extraction of each probe.
-        int ge_rowid = esdata->_rowid[beta_start + j];
-        if (gdata->seyz[ge_rowid] + 9 > 1e-6 && (esdata->_esi_chr[ge_rowid] != prbifo.probechr ||
-                                                 (esdata->_esi_chr[ge_rowid] == prbifo.probechr &&
-                                                  ABS(prbifo.bp - esdata->_esi_bp[ge_rowid]) > cis_itvl))) {
+        int ge_rowid = esdata->rowid_[beta_start + j];
+        if (gdata->seyz[ge_rowid] + 9 > 1e-6 && (esdata->esi_chr_[ge_rowid] != prbifo.probechr ||
+                                                 (esdata->esi_chr_[ge_rowid] == prbifo.probechr &&
+                                                  ABS(prbifo.bp - esdata->esi_bp_[ge_rowid]) > cis_itvl))) {
           info4trans snpinfotmp;
-          snpinfotmp.beta = esdata->_val[beta_start + j];
-          snpinfotmp.se = esdata->_val[se_start + j];
-          strcpy2(&snpinfotmp.snprs, esdata->_esi_rs[ge_rowid]);
-          snpinfotmp.snpchr = esdata->_esi_chr[ge_rowid];
-          snpinfotmp.bp = esdata->_esi_bp[ge_rowid];
+          snpinfotmp.beta = esdata->val_[beta_start + j];
+          snpinfotmp.se = esdata->val_[se_start + j];
+          strcpy2(&snpinfotmp.snprs, esdata->esi_rs_[ge_rowid]);
+          snpinfotmp.snpchr = esdata->esi_chr_[ge_rowid];
+          snpinfotmp.bp = esdata->esi_bp_[ge_rowid];
           snpinfotmp.gd = ge_rowid;  // save snp id of the raw datastruct
-          strcpy2(&snpinfotmp.a1, esdata->_esi_allele1[ge_rowid]);
-          strcpy2(&snpinfotmp.a2, esdata->_esi_allele2[ge_rowid]);
-          if (!heidioffFlag) snpinfotmp.freq = bdata->_mu[bdata->_include[ge_rowid]] / 2;
-          else snpinfotmp.freq = esdata->_esi_freq[ge_rowid];
+          strcpy2(&snpinfotmp.a1, esdata->esi_allele1_[ge_rowid]);
+          strcpy2(&snpinfotmp.a2, esdata->esi_allele2_[ge_rowid]);
+          if (!heidioffFlag) snpinfotmp.freq = bdata->mu_[bdata->include_[ge_rowid]] / 2;
+          else snpinfotmp.freq = esdata->esi_freq_[ge_rowid];
           snpinfotmp.byz = gdata->byz[ge_rowid];
           snpinfotmp.seyz = gdata->seyz[ge_rowid];
           snpinfotmp.pyz = gdata->pvalue[ge_rowid];
@@ -1107,7 +1107,7 @@ void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, ch
     if (snplst2exclde != nullptr) exclude_snp(&bdata, snplst2exclde);
     allele_check(&bdata, &gdata, &esdata);
     read_bed_file(&bdata, std::string(bFileName) + ".bed");
-    if (bdata._mu.empty()) calcu_mu(&bdata);
+    if (bdata.mu_.empty()) calcu_mu(&bdata);
     if (maf > 0) {
       filter_snp_maf(&bdata, maf);
       update_geIndx(&bdata, &gdata, &esdata);
@@ -1144,7 +1144,7 @@ void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, ch
           prbwindFlag, genename);
   if (problst2exclde != nullptr) exclude_prob(&esdata, problst2exclde);
   read_besd_file(&esdata, std::string(eqtlFileName) + ".besd");
-  if (esdata._rowid.empty() && esdata._bxz.empty()) {
+  if (esdata.rowid_.empty() && esdata.bxz_.empty()) {
     printf("No data included in the analysis.\n");
     exit(EXIT_FAILURE);
   }

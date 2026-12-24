@@ -33,17 +33,17 @@ void get_thres_sets(EqtlData* eqtlinfo, std::vector<std::string>& prbIds, std::v
   // so the 0.999 margin keeps this prefilter conservative: cells below the cutoff cannot pass,
   // and borderline cells still take the original pchisq path. thres >= 1.0 filters nothing.
   const double zsq_cutoff = (thres < 1.0) ? chi_val(1.0, thres) * 0.999 : 0.0;
-  if (eqtlinfo->_rowid.empty()) {
-    for (int i = 0; i < eqtlinfo->_include.size(); i++) {
-      std::string probeId = eqtlinfo->_epi_prbID[eqtlinfo->_include[i]];
-      int probechr = eqtlinfo->_epi_chr[eqtlinfo->_include[i]];
-      for (int j = 0; j < eqtlinfo->_esi_include.size(); j++) {
-        if (fabs(eqtlinfo->_sexz[eqtlinfo->_include[i]][eqtlinfo->_esi_include[j]] + 9) > 1e-6) {
-          int snpchr = eqtlinfo->_esi_chr[eqtlinfo->_esi_include[j]];
-          std::string rstmp = eqtlinfo->_esi_rs[eqtlinfo->_esi_include[j]];
+  if (eqtlinfo->rowid_.empty()) {
+    for (int i = 0; i < eqtlinfo->include_.size(); i++) {
+      std::string probeId = eqtlinfo->epi_prb_id_[eqtlinfo->include_[i]];
+      int probechr = eqtlinfo->epi_chr_[eqtlinfo->include_[i]];
+      for (int j = 0; j < eqtlinfo->esi_include_.size(); j++) {
+        if (fabs(eqtlinfo->sexz_[eqtlinfo->include_[i]][eqtlinfo->esi_include_[j]] + 9) > 1e-6) {
+          int snpchr = eqtlinfo->esi_chr_[eqtlinfo->esi_include_[j]];
+          std::string rstmp = eqtlinfo->esi_rs_[eqtlinfo->esi_include_[j]];
           if (snpchr == probechr) {
-            float bxz = eqtlinfo->_bxz[eqtlinfo->_include[i]][eqtlinfo->_esi_include[j]];
-            float sexz = eqtlinfo->_sexz[eqtlinfo->_include[i]][eqtlinfo->_esi_include[j]];
+            float bxz = eqtlinfo->bxz_[eqtlinfo->include_[i]][eqtlinfo->esi_include_[j]];
+            float sexz = eqtlinfo->sexz_[eqtlinfo->include_[i]][eqtlinfo->esi_include_[j]];
             float zxz = bxz / sexz;
             zxz *= zxz;
             // A NaN comparison is false, so NaN cells keep the original path.
@@ -61,20 +61,20 @@ void get_thres_sets(EqtlData* eqtlinfo, std::vector<std::string>& prbIds, std::v
     }
 
   } else {
-    for (int i = 0; i < eqtlinfo->_include.size(); i++) {
-      std::string probeId = eqtlinfo->_epi_prbID[eqtlinfo->_include[i]];
-      int probechr = eqtlinfo->_epi_chr[eqtlinfo->_include[i]];
+    for (int i = 0; i < eqtlinfo->include_.size(); i++) {
+      std::string probeId = eqtlinfo->epi_prb_id_[eqtlinfo->include_[i]];
+      int probechr = eqtlinfo->epi_chr_[eqtlinfo->include_[i]];
 
-      std::uint64_t beta_start = eqtlinfo->_cols[eqtlinfo->_include[i] << 1];
-      std::uint64_t se_start = eqtlinfo->_cols[1 + (eqtlinfo->_include[i] << 1)];
+      std::uint64_t beta_start = eqtlinfo->cols_[eqtlinfo->include_[i] << 1];
+      std::uint64_t se_start = eqtlinfo->cols_[1 + (eqtlinfo->include_[i] << 1)];
       std::uint64_t numsnps = se_start - beta_start;
       for (int j = 0; j < numsnps; j++) {
-        int ge_rowid = eqtlinfo->_rowid[beta_start + j];
-        int snpchr = eqtlinfo->_esi_chr[ge_rowid];
-        std::string snptmp = eqtlinfo->_esi_rs[ge_rowid];
+        int ge_rowid = eqtlinfo->rowid_[beta_start + j];
+        int snpchr = eqtlinfo->esi_chr_[ge_rowid];
+        std::string snptmp = eqtlinfo->esi_rs_[ge_rowid];
         if (snpchr == probechr) {
-          float bxz = eqtlinfo->_val[beta_start + j];
-          float sexz = eqtlinfo->_val[se_start + j];
+          float bxz = eqtlinfo->val_[beta_start + j];
+          float sexz = eqtlinfo->val_[se_start + j];
           float zxz = bxz / sexz;
           zxz *= zxz;
           // A NaN comparison is false, so NaN cells keep the original path.
@@ -128,7 +128,7 @@ void est_effect_splsize(char* eqtlsmaslstName, char* eqtlFileName, char* snplstN
       if (problstName != nullptr) extract_prob(&eqtlinfo, problstName);
       if (problst2exclde != nullptr) exclude_prob(&eqtlinfo, problst2exclde);
       read_besd_file(&eqtlinfo, smasName + ".besd");
-      if (eqtlinfo._rowid.empty() && eqtlinfo._bxz.empty()) {
+      if (eqtlinfo.rowid_.empty() && eqtlinfo.bxz_.empty()) {
         printf("No data included from %s in the analysis.\n", smasName.c_str());
         exit(EXIT_FAILURE);
       }
@@ -144,7 +144,7 @@ void est_effect_splsize(char* eqtlsmaslstName, char* eqtlFileName, char* snplstN
     if (problstName != nullptr) extract_prob(&eqtlinfo, problstName);
     if (problst2exclde != nullptr) exclude_prob(&eqtlinfo, problst2exclde);
     read_besd_file(&eqtlinfo, std::string(eqtlFileName) + ".besd");
-    if (eqtlinfo._rowid.empty() && eqtlinfo._bxz.empty()) {
+    if (eqtlinfo.rowid_.empty() && eqtlinfo.bxz_.empty()) {
       printf("No data included from %s in the analysis.\n", eqtlFileName);
       exit(EXIT_FAILURE);
     }
@@ -190,7 +190,7 @@ void make_cojo(char* outFileName, char* eqtlFileName, char* snplstName, char* sn
     if (genelistName != nullptr) extract_prob_by_gene(&eqtlinfo, genelistName);
     if (problst2exclde != nullptr) exclude_prob(&eqtlinfo, problst2exclde);
     read_besd_file(&eqtlinfo, std::string(eqtlFileName) + ".besd");
-    if (eqtlinfo._rowid.empty() && eqtlinfo._bxz.empty()) {
+    if (eqtlinfo.rowid_.empty() && eqtlinfo.bxz_.empty()) {
       printf("No data included from %s in the analysis.\n", eqtlFileName);
       exit(EXIT_FAILURE);
     }
@@ -204,11 +204,11 @@ void make_cojo(char* outFileName, char* eqtlFileName, char* snplstName, char* sn
   std::vector<float> out_beta;
   std::vector<float> out_se;
   std::vector<double> out_pval;
-  if (eqtlinfo._valNum == 0) {
-    for (std::uint32_t i = 0; i < eqtlinfo._probNum; i++) {
-      for (std::uint32_t j = 0; j < eqtlinfo._snpNum; j++) {
-        double beta = eqtlinfo._bxz[i][j];
-        double se = eqtlinfo._sexz[i][j];
+  if (eqtlinfo.val_num_ == 0) {
+    for (std::uint32_t i = 0; i < eqtlinfo.prob_num_; i++) {
+      for (std::uint32_t j = 0; j < eqtlinfo.snp_num_; j++) {
+        double beta = eqtlinfo.bxz_[i][j];
+        double se = eqtlinfo.sexz_[i][j];
         if (fabs(se + 9) < 1e-6) continue;
         double zsxz = beta / se;
         double pxz = pchisq(zsxz * zsxz, 1);
@@ -220,18 +220,18 @@ void make_cojo(char* outFileName, char* eqtlFileName, char* snplstName, char* sn
       }
     }
   } else {
-    for (std::uint32_t i = 0; i < eqtlinfo._probNum; i++) {
-      std::uint64_t proid = eqtlinfo._include[i];
-      std::uint64_t pos = eqtlinfo._cols[proid << 1];
-      std::uint64_t pos1 = eqtlinfo._cols[(proid << 1) + 1];
+    for (std::uint32_t i = 0; i < eqtlinfo.prob_num_; i++) {
+      std::uint64_t proid = eqtlinfo.include_[i];
+      std::uint64_t pos = eqtlinfo.cols_[proid << 1];
+      std::uint64_t pos1 = eqtlinfo.cols_[(proid << 1) + 1];
       std::uint64_t num = pos1 - pos;
       for (int j = 0; j < num; j++) {
-        double beta = eqtlinfo._val[pos + j];
-        double se = eqtlinfo._val[pos + j + num];
+        double beta = eqtlinfo.val_[pos + j];
+        double se = eqtlinfo.val_[pos + j + num];
         double zsxz = beta / se;
         double pxz = pchisq(zsxz * zsxz, 1);
 
-        out_esi_id.push_back(eqtlinfo._rowid[pos + j]);
+        out_esi_id.push_back(eqtlinfo.rowid_[pos + j]);
         out_epi_id.push_back(i);
         out_beta.push_back(beta);
         out_se.push_back(se);
@@ -248,9 +248,9 @@ void make_cojo(char* outFileName, char* eqtlFileName, char* snplstName, char* sn
       << '\t' << "p" << '\n';
 
   for (int i = 0; i < out_esi_id.size(); i++) {
-    smr << eqtlinfo._epi_prbID[out_epi_id[i]] << '\t' << eqtlinfo._esi_rs[out_esi_id[i]] << '\t'
-        << eqtlinfo._esi_chr[out_esi_id[i]] << '\t' << eqtlinfo._esi_allele1[out_esi_id[i]] << '\t'
-        << eqtlinfo._esi_allele2[out_esi_id[i]] << '\t' << out_beta[i] << '\t' << out_se[i] << '\t' << out_pval[i]
+    smr << eqtlinfo.epi_prb_id_[out_epi_id[i]] << '\t' << eqtlinfo.esi_rs_[out_esi_id[i]] << '\t'
+        << eqtlinfo.esi_chr_[out_esi_id[i]] << '\t' << eqtlinfo.esi_allele1_[out_esi_id[i]] << '\t'
+        << eqtlinfo.esi_allele2_[out_esi_id[i]] << '\t' << out_beta[i] << '\t' << out_se[i] << '\t' << out_pval[i]
         << '\n';
   }
 
@@ -304,7 +304,7 @@ void lookup(char* outFileName, char* eqtlFileName, char* snplstName, char* probl
     if (snpproblstName) extract_targets(&eqtlinfo, snpproblstName, prb_snp);
 
     read_besd_file(&eqtlinfo, std::string(eqtlFileName) + ".besd");
-    if (eqtlinfo._rowid.empty() && eqtlinfo._bxz.empty()) {
+    if (eqtlinfo.rowid_.empty() && eqtlinfo.bxz_.empty()) {
       printf("No data included from %s in the analysis.\n", eqtlFileName);
       exit(EXIT_FAILURE);
     }
@@ -324,18 +324,18 @@ void lookup(char* outFileName, char* eqtlFileName, char* snplstName, char* probl
   // cells below the cutoff have pxz > plookup, while borderline cells at or above it still take
   // the original pchisq path. For plookup >= 1.0 nothing can be filtered out (cutoff = 0.0).
   const double zsq_cutoff = (plookup < 1.0) ? chi_val(1.0, plookup) * 0.999 : 0.0;
-  if (eqtlinfo._valNum == 0) {
-    for (std::uint32_t i = 0; i < eqtlinfo._probNum; i++) {
+  if (eqtlinfo.val_num_ == 0) {
+    for (std::uint32_t i = 0; i < eqtlinfo.prob_num_; i++) {
       std::string rstarget = "";
       if (snpproblstName) {
-        auto iter = prb_snp.find(eqtlinfo._epi_prbID[i]);
+        auto iter = prb_snp.find(eqtlinfo.epi_prb_id_[i]);
         rstarget = iter->second;
       }
 
-      for (std::uint32_t j = 0; j < eqtlinfo._snpNum; j++) {
-        if (!snpproblstName || (snpproblstName && (rstarget == eqtlinfo._esi_rs[j]))) {
-          double beta = eqtlinfo._bxz[i][j];
-          double se = eqtlinfo._sexz[i][j];
+      for (std::uint32_t j = 0; j < eqtlinfo.snp_num_; j++) {
+        if (!snpproblstName || (snpproblstName && (rstarget == eqtlinfo.esi_rs_[j]))) {
+          double beta = eqtlinfo.bxz_[i][j];
+          double se = eqtlinfo.sexz_[i][j];
           if (fabs(se + 9) < 1e-6) continue;
           double zsxz, pxz;
           if (beta == 0.0 && se == 0.0) {
@@ -363,20 +363,20 @@ void lookup(char* outFileName, char* eqtlFileName, char* snplstName, char* probl
       }
     }
   } else {
-    for (std::uint32_t i = 0; i < eqtlinfo._probNum; i++) {
-      std::uint64_t proid = eqtlinfo._include[i];
-      std::uint64_t pos = eqtlinfo._cols[proid << 1];
-      std::uint64_t pos1 = eqtlinfo._cols[(proid << 1) + 1];
+    for (std::uint32_t i = 0; i < eqtlinfo.prob_num_; i++) {
+      std::uint64_t proid = eqtlinfo.include_[i];
+      std::uint64_t pos = eqtlinfo.cols_[proid << 1];
+      std::uint64_t pos1 = eqtlinfo.cols_[(proid << 1) + 1];
       std::uint64_t num = pos1 - pos;
       std::string rstarget = "";
       if (snpproblstName) {
-        auto iter = prb_snp.find(eqtlinfo._epi_prbID[proid]);
+        auto iter = prb_snp.find(eqtlinfo.epi_prb_id_[proid]);
         rstarget = iter->second;
       }
       for (int j = 0; j < num; j++) {
-        if (!snpproblstName || (snpproblstName && (rstarget == eqtlinfo._esi_rs[eqtlinfo._rowid[pos + j]]))) {
-          double beta = eqtlinfo._val[pos + j];
-          double se = eqtlinfo._val[pos + j + num];
+        if (!snpproblstName || (snpproblstName && (rstarget == eqtlinfo.esi_rs_[eqtlinfo.rowid_[pos + j]]))) {
+          double beta = eqtlinfo.val_[pos + j];
+          double se = eqtlinfo.val_[pos + j + num];
           double zsxz, pxz;
           if (beta == 0.0 && se == 0.0) {
             pxz = 1.0;
@@ -392,7 +392,7 @@ void lookup(char* outFileName, char* eqtlFileName, char* snplstName, char* probl
             }
           }
           if (pxz <= plookup) {
-            out_esi_id.push_back(eqtlinfo._rowid[pos + j]);
+            out_esi_id.push_back(eqtlinfo.rowid_[pos + j]);
             out_epi_id.push_back(i);
             out_beta.push_back(beta);
             out_se.push_back(se);
@@ -412,13 +412,13 @@ void lookup(char* outFileName, char* eqtlFileName, char* snplstName, char* probl
       << "SE" << '\t' << "p" << '\n';
 
   for (int i = 0; i < out_esi_id.size(); i++) {
-    smr << eqtlinfo._esi_rs[out_esi_id[i]] << '\t' << eqtlinfo._esi_chr[out_esi_id[i]] << '\t'
-        << eqtlinfo._esi_bp[out_esi_id[i]] << '\t' << eqtlinfo._esi_allele1[out_esi_id[i]] << '\t'
-        << eqtlinfo._esi_allele2[out_esi_id[i]] << '\t'
-        << ((eqtlinfo._esi_freq[out_esi_id[i]] + 9 > 1e-6) ? atos(eqtlinfo._esi_freq[out_esi_id[i]]) : "NA") << '\t'
-        << eqtlinfo._epi_prbID[out_epi_id[i]] << '\t' << eqtlinfo._epi_chr[out_epi_id[i]] << '\t'
-        << eqtlinfo._epi_bp[out_epi_id[i]] << '\t' << eqtlinfo._epi_gene[out_epi_id[i]] << '\t'
-        << eqtlinfo._epi_orien[out_epi_id[i]] << '\t' << out_beta[i] << '\t' << out_se[i] << '\t' << out_pval[i]
+    smr << eqtlinfo.esi_rs_[out_esi_id[i]] << '\t' << eqtlinfo.esi_chr_[out_esi_id[i]] << '\t'
+        << eqtlinfo.esi_bp_[out_esi_id[i]] << '\t' << eqtlinfo.esi_allele1_[out_esi_id[i]] << '\t'
+        << eqtlinfo.esi_allele2_[out_esi_id[i]] << '\t'
+        << ((eqtlinfo.esi_freq_[out_esi_id[i]] + 9 > 1e-6) ? atos(eqtlinfo.esi_freq_[out_esi_id[i]]) : "NA") << '\t'
+        << eqtlinfo.epi_prb_id_[out_epi_id[i]] << '\t' << eqtlinfo.epi_chr_[out_epi_id[i]] << '\t'
+        << eqtlinfo.epi_bp_[out_epi_id[i]] << '\t' << eqtlinfo.epi_gene_[out_epi_id[i]] << '\t'
+        << eqtlinfo.epi_orien_[out_epi_id[i]] << '\t' << out_beta[i] << '\t' << out_se[i] << '\t' << out_pval[i]
         << '\n';
   }
 

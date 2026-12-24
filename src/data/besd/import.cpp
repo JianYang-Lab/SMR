@@ -1114,40 +1114,40 @@ void read_mapfile(BedData* bdata, std::string bimfile) {
   std::ifstream Bim(bimfile.c_str());
   if (!Bim) throw std::runtime_error("Error: can not open the file [" + bimfile + "] to read.");
   std::cout << "Reading PLINK BIM file from [" + bimfile + "]." << std::endl;
-  bdata->_chr.clear();
-  bdata->_snp_name.clear();
-  bdata->_genet_dst.clear();
-  bdata->_bp.clear();
-  bdata->_allele1.clear();
-  bdata->_allele2.clear();
+  bdata->chr_.clear();
+  bdata->snp_name_.clear();
+  bdata->genet_dst_.clear();
+  bdata->bp_.clear();
+  bdata->allele1_.clear();
+  bdata->allele2_.clear();
   while (Bim) {
     Bim >> ibuf;
     if (Bim.eof()) break;
-    bdata->_chr.push_back(ibuf);
+    bdata->chr_.push_back(ibuf);
     Bim >> str_buf;
-    bdata->_snp_name.push_back(str_buf);
+    bdata->snp_name_.push_back(str_buf);
     Bim >> ibuf;
-    bdata->_bp.push_back(ibuf);
+    bdata->bp_.push_back(ibuf);
   }
   Bim.close();
-  bdata->_snp_num = static_cast<int>(bdata->_chr.size());
-  std::cout << bdata->_snp_num << " SNPs to be included from [" + bimfile + "]." << std::endl;
+  bdata->snp_num_ = static_cast<int>(bdata->chr_.size());
+  std::cout << bdata->snp_num_ << " SNPs to be included from [" + bimfile + "]." << std::endl;
 
   // Initialize _include
-  bdata->_include.clear();
-  bdata->_include.resize(bdata->_snp_num);
-  bdata->_snp_name_map.clear();
+  bdata->include_.clear();
+  bdata->include_.resize(bdata->snp_num_);
+  bdata->snp_name_map_.clear();
 
-  for (int i = 0; i < bdata->_snp_num; i++) {
-    bdata->_include[i] = i;
-    if (bdata->_snp_name_map.find(bdata->_snp_name[i]) != bdata->_snp_name_map.end()) {
-      std::cout << "Warning: Duplicated SNP ID \"" + bdata->_snp_name[i] + "\" ";
+  for (int i = 0; i < bdata->snp_num_; i++) {
+    bdata->include_[i] = i;
+    if (bdata->snp_name_map_.find(bdata->snp_name_[i]) != bdata->snp_name_map_.end()) {
+      std::cout << "Warning: Duplicated SNP ID \"" + bdata->snp_name_[i] + "\" ";
       std::stringstream ss;
-      ss << bdata->_snp_name[i] << "_" << i + 1;
-      bdata->_snp_name[i] = ss.str();
-      std::cout << "has been changed to \"" + bdata->_snp_name[i] + "\".\n";
+      ss << bdata->snp_name_[i] << "_" << i + 1;
+      bdata->snp_name_[i] = ss.str();
+      std::cout << "has been changed to \"" + bdata->snp_name_[i] + "\".\n";
     }
-    bdata->_snp_name_map.insert(std::pair<std::string, int>(bdata->_snp_name[i], i));
+    bdata->snp_name_map_.insert(std::pair<std::string, int>(bdata->snp_name_[i], i));
   }
 }
 
@@ -1284,10 +1284,10 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
             snptmp.snpchr = tmpchr;
             strcpy2(&snptmp.snprs, tmpStr);
             std::unordered_map<std::string, int>::iterator iter;
-            iter = binfo._snp_name_map.find(tmpStr);
-            if (iter != binfo._snp_name_map.end()) {
-              strcpy2(&snptmp.a1, binfo._allele1[iter->second]);
-              strcpy2(&snptmp.a2, binfo._allele2[iter->second]);
+            iter = binfo.snp_name_map_.find(tmpStr);
+            if (iter != binfo.snp_name_map_.end()) {
+              strcpy2(&snptmp.a1, binfo.allele1_[iter->second]);
+              strcpy2(&snptmp.a2, binfo.allele2_[iter->second]);
             } else {
               printf("ERROR: can not find SNP %s in the bim file %s.\n", tmpStr.c_str(), bimfname.c_str());
               exit(EXIT_FAILURE);
@@ -1459,9 +1459,9 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
             strcpy2(&snptmp.a1, a1);
             strcpy2(&snptmp.a2, a2);
             std::unordered_map<std::string, int>::iterator iter;
-            iter = binfo._snp_name_map.find(tmpStr);
-            if (iter != binfo._snp_name_map.end()) {
-              snptmp.bp = binfo._bp[iter->second];
+            iter = binfo.snp_name_map_.find(tmpStr);
+            if (iter != binfo.snp_name_map_.end()) {
+              snptmp.bp = binfo.bp_[iter->second];
             } else {
               printf("ERROR: can not find SNP %s in the bim file %s.\n", tmpStr.c_str(), bimfname.c_str());
               exit(EXIT_FAILURE);
@@ -1520,29 +1520,29 @@ void save_txts_dbesd(char* outFileName, long esiNum, long epiNum, std::vector<in
       std::vector<std::string> _rs;
       std::vector<float> _beta;
       std::vector<float> _se;
-      std::vector<int> _chr;
+      std::vector<int> chr_;
       std::vector<std::string> _a1;
       std::vector<std::string> _a2;
-      std::vector<int> _bp;
+      std::vector<int> bp_;
       std::vector<float> _freq;
       std::string zname = prbiflst[k].esdpath;
       bool gzflag = has_suffix(zname, "gz");
       switch (fformat) {
         case 0:
-          read_smr_sa(_rs, _chr, _bp, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_smr_sa(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
           break;
         case 1:
-          if (gzflag) read_plink_qassoc_gz(_rs, _chr, _bp, _beta, _se, prbiflst[k].esdpath);
-          else read_plink_qassoc(_rs, _chr, _bp, _beta, _se, prbiflst[k].esdpath);
+          if (gzflag) read_plink_qassoc_gz(_rs, chr_, bp_, _beta, _se, prbiflst[k].esdpath);
+          else read_plink_qassoc(_rs, chr_, bp_, _beta, _se, prbiflst[k].esdpath);
           break;
         case 2:
-          read_gemma_qassoc(_rs, _chr, _bp, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_gemma_qassoc(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
           break;
         case 3:
-          read_bolt_qassoc(_rs, _chr, _bp, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_bolt_qassoc(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
           break;
         case 4:
-          read_merlin_qassoc_gz(_rs, _chr, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_merlin_qassoc_gz(_rs, chr_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
           break;
       }
       // when users using --geno-uni, even the SNPs in each files are the same, but can't guarantee in the same order.
@@ -1637,29 +1637,29 @@ void save_full_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
       std::vector<std::string> _rs;
       std::vector<float> _beta;
       std::vector<float> _se;
-      std::vector<int> _chr;
+      std::vector<int> chr_;
       std::vector<std::string> _a1;
       std::vector<std::string> _a2;
-      std::vector<int> _bp;
+      std::vector<int> bp_;
       std::vector<float> _freq;
       std::string zname = prbiflst[k].esdpath;
       bool gzflag = has_suffix(zname, "gz");
       switch (fformat) {
         case 0:
-          read_smr_sa(_rs, _chr, _bp, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_smr_sa(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
           break;
         case 1:
-          if (gzflag) read_plink_qassoc_gz(_rs, _chr, _bp, _beta, _se, prbiflst[k].esdpath);
-          else read_plink_qassoc(_rs, _chr, _bp, _beta, _se, prbiflst[k].esdpath);
+          if (gzflag) read_plink_qassoc_gz(_rs, chr_, bp_, _beta, _se, prbiflst[k].esdpath);
+          else read_plink_qassoc(_rs, chr_, bp_, _beta, _se, prbiflst[k].esdpath);
           break;
         case 2:
-          read_gemma_qassoc(_rs, _chr, _bp, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_gemma_qassoc(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
           break;
         case 3:
-          read_bolt_qassoc(_rs, _chr, _bp, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_bolt_qassoc(_rs, chr_, bp_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
           break;
         case 4:
-          read_merlin_qassoc_gz(_rs, _chr, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
+          read_merlin_qassoc_gz(_rs, chr_, _a1, _a2, _freq, _beta, _se, prbiflst[k].esdpath);
           break;
       }
 
@@ -2018,15 +2018,15 @@ void save_slct_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
           read_mapfile(&binfo, prbiflst[k].bfilepath);
           for (std::size_t snp_index = 0; snp_index < merlin_rs.size(); ++snp_index) {
             if (fabs(merlin_se[snp_index] + 9) < 1e-6) continue;
-            auto bim_iter = binfo._snp_name_map.find(merlin_rs[snp_index]);
-            if (bim_iter == binfo._snp_name_map.end()) {
+            auto bim_iter = binfo.snp_name_map_.find(merlin_rs[snp_index]);
+            if (bim_iter == binfo.snp_name_map_.end()) {
               printf("ERROR: can not find SNP %s in the bim file %s.\n", merlin_rs[snp_index].c_str(),
                      prbiflst[k].bfilepath);
               exit(EXIT_FAILURE);
             }
             snpinfolst snp_info;
             snp_info.snpchr = merlin_chr[snp_index];
-            snp_info.bp = binfo._bp[bim_iter->second];
+            snp_info.bp = binfo.bp_[bim_iter->second];
             snp_info.gd = 0;
             snp_info.freq = merlin_freq[snp_index];
             snp_info.beta = merlin_beta[snp_index];

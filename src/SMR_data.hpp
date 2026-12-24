@@ -35,13 +35,13 @@ struct GwasData {
   std::vector<double> seyz;
   std::vector<double> pvalue;
   std::vector<std::uint32_t> splSize;
-  std::vector<int> _include;
-  std::unordered_map<std::string, int> _snp_name_map;
+  std::vector<int> include_;
+  std::unordered_map<std::string, int> snp_name_map_;
 
   void reset() {
     snpNum = 0;
-    _include.clear();
-    _snp_name_map.clear();
+    include_.clear();
+    snp_name_map_.clear();
     snpName.clear();
     snpBp.clear();
     allele_1.clear();
@@ -53,98 +53,98 @@ struct GwasData {
     splSize.clear();
   }
 
-  bool containsSNP(const std::string& snp_name) const { return _snp_name_map.find(snp_name) != _snp_name_map.end(); }
+  bool containsSNP(const std::string& snp_name) const { return snp_name_map_.find(snp_name) != snp_name_map_.end(); }
 };
 
 struct EqtlData {
-  std::vector<int> _esi_chr;
-  std::vector<std::string> _esi_rs;
-  std::vector<int> _esi_gd;
-  std::vector<int> _esi_bp;
-  std::vector<std::string> _esi_allele1;
-  std::vector<std::string> _esi_allele2;
-  std::vector<int> _esi_include;  // snp indices (lineNum in *.esi file), initialized in the readesi
-  std::unordered_map<std::string, int> _snp_name_map;
+  std::vector<int> esi_chr_;
+  std::vector<std::string> esi_rs_;
+  std::vector<int> esi_gd_;
+  std::vector<int> esi_bp_;
+  std::vector<std::string> esi_allele1_;
+  std::vector<std::string> esi_allele2_;
+  std::vector<int> esi_include_;  // snp indices (lineNum in *.esi file), initialized in the readesi
+  std::unordered_map<std::string, int> snp_name_map_;
 
-  std::vector<float> _esi_freq;
+  std::vector<float> esi_freq_;
 
-  std::vector<int> _epi_chr;
-  std::vector<std::string> _epi_prbID;
-  std::vector<int> _epi_gd;
-  std::vector<int> _epi_bp;
-  std::vector<std::string> _epi_gene;
-  std::vector<char> _epi_orien;
+  std::vector<int> epi_chr_;
+  std::vector<std::string> epi_prb_id_;
+  std::vector<int> epi_gd_;
+  std::vector<int> epi_bp_;
+  std::vector<std::string> epi_gene_;
+  std::vector<char> epi_orien_;
   // initialized in the readepi, probe_idx
-  std::vector<int> _include;
-  std::unordered_map<std::string, int> _probe_name_map;
+  std::vector<int> include_;
+  std::unordered_map<std::string, int> probe_name_map_;
   /* if no probe sequence region input, its size should be 0.
      for the probe not for probe sequence file, the value should be
      std::set as -9, no technical eQTL would be removed from this probe.
    */
-  std::vector<int> _epi_start;
-  std::vector<int> _epi_end;
+  std::vector<int> epi_start_;
+  std::vector<int> epi_end_;
 
   // for sparse
-  std::vector<std::uint64_t> _cols;
-  std::vector<std::uint32_t> _rowid;  // index of snp in _esi_include
-  std::vector<float> _val;
+  std::vector<std::uint64_t> cols_;
+  std::vector<std::uint32_t> rowid_;  // index of snp in _esi_include
+  std::vector<float> val_;
   // for dense
-  std::vector<std::vector<float>> _bxz;  // first dimension is probe, second is snp
-  std::vector<std::vector<float>> _sexz;
+  std::vector<std::vector<float>> bxz_;  // first dimension is probe, second is snp
+  std::vector<std::vector<float>> sexz_;
 
-  std::uint64_t _probNum;
-  std::uint64_t _snpNum;
-  std::uint64_t _valNum;
-  bool _esi_position_sorted = false;
+  std::uint64_t prob_num_;
+  std::uint64_t snp_num_;
+  std::uint64_t val_num_;
+  bool esi_position_sorted_ = false;
 
   void detect_esi_position_order() {
-    _esi_position_sorted = true;
-    for (size_t i = 1; i < _esi_chr.size(); ++i) {
-      if (_esi_chr[i - 1] > _esi_chr[i] ||
-          (_esi_chr[i - 1] == _esi_chr[i] && _esi_bp[i - 1] > _esi_bp[i])) {
-        _esi_position_sorted = false;
+    esi_position_sorted_ = true;
+    for (size_t i = 1; i < esi_chr_.size(); ++i) {
+      if (esi_chr_[i - 1] > esi_chr_[i] ||
+          (esi_chr_[i - 1] == esi_chr_[i] && esi_bp_[i - 1] > esi_bp_[i])) {
+        esi_position_sorted_ = false;
         break;
       }
     }
   }
 
   void reset_esi() {
-    _esi_chr.clear();
-    _esi_rs.clear();
-    _esi_gd.clear();
-    _esi_bp.clear();
-    _esi_allele1.clear();
-    _esi_allele2.clear();
-    _esi_include.clear();
-    _snp_name_map.clear();
-    _esi_freq.clear();
-    _esi_position_sorted = false;
+    esi_chr_.clear();
+    esi_rs_.clear();
+    esi_gd_.clear();
+    esi_bp_.clear();
+    esi_allele1_.clear();
+    esi_allele2_.clear();
+    esi_include_.clear();
+    snp_name_map_.clear();
+    esi_freq_.clear();
+    esi_position_sorted_ = false;
   }
 
   void reset_epi() {
-    _epi_chr.clear();
-    _epi_prbID.clear();
-    _epi_gd.clear();
-    _epi_bp.clear();
-    _epi_gene.clear();
-    _epi_orien.clear();
-    _include.clear();
-    _probe_name_map.clear();
+    epi_chr_.clear();
+    epi_prb_id_.clear();
+    epi_gd_.clear();
+    epi_bp_.clear();
+    epi_gene_.clear();
+    epi_orien_.clear();
+    include_.clear();
+    probe_name_map_.clear();
   }
 
   void reset_besd_sparse() {
-    _cols.clear();
-    _rowid.clear();
-    _val.clear();
-    _valNum = 0;
+    cols_.clear();
+    rowid_.clear();
+    val_.clear();
+    val_num_ = 0;
   }
 
   void reset_besd_dense() {
-    _bxz.clear();
-    _sexz.clear();
+    bxz_.clear();
+    sexz_.clear();
   }
 
-  bool containsSNP(const std::string& snp_name) const { return _snp_name_map.find(snp_name) != _snp_name_map.end(); }
+  bool containsSNP(const std::string& snp_name) const { return snp_name_map_.find(snp_name) != snp_name_map_.end(); }
 };
 
 struct probeinfolst {

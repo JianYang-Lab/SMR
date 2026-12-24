@@ -14,10 +14,10 @@ int get_ld_layout(BedData* bdata, int ldWind, std::vector<std::uint64_t>& cols);
 namespace {
 smr::BedData make_panel(const std::vector<int>& positions, const std::vector<int>& chromosomes = {}) {
   smr::BedData panel;
-  panel._bp = positions;
-  panel._chr = chromosomes.empty() ? std::vector<int>(positions.size(), 1) : chromosomes;
-  panel._include.resize(positions.size());
-  for (int i = 0; i < static_cast<int>(positions.size()); ++i) panel._include[i] = i;
+  panel.bp_ = positions;
+  panel.chr_ = chromosomes.empty() ? std::vector<int>(positions.size(), 1) : chromosomes;
+  panel.include_.resize(positions.size());
+  for (int i = 0; i < static_cast<int>(positions.size()); ++i) panel.include_[i] = i;
   return panel;
 }
 

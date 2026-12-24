@@ -32,27 +32,27 @@ void rm_unmatched_snp(GwasData* gdata, EqtlData* esdata) {
   std::vector<int> edId;
   edId.clear();
   std::vector<std::string> essnp;
-  if (esdata->_esi_include.size() < esdata->_snpNum) {
-    for (int i = 0; i < esdata->_esi_include.size(); i++) essnp.push_back(esdata->_esi_rs[esdata->_esi_include[i]]);
+  if (esdata->esi_include_.size() < esdata->snp_num_) {
+    for (int i = 0; i < esdata->esi_include_.size(); i++) essnp.push_back(esdata->esi_rs_[esdata->esi_include_[i]]);
     string_utils::match_only(essnp, gdata->snpName, gdId);
     if (gdId.empty()) throw std::runtime_error("Error: no common SNPs found.");
     for (int i : gdId) slctSNPs.push_back(gdata->snpName[i]);
   } else {
-    string_utils::match_only(esdata->_esi_rs, gdata->snpName, gdId);
+    string_utils::match_only(esdata->esi_rs_, gdata->snpName, gdId);
     if (gdId.empty()) throw std::runtime_error("Error: no common SNPs found.");
     for (int i : gdId) slctSNPs.push_back(gdata->snpName[i]);
   }
 
   // alleles check
-  string_utils::match(slctSNPs, esdata->_esi_rs, edId);
+  string_utils::match(slctSNPs, esdata->esi_rs_, edId);
   id_unmatched_esd.clear();
   id_unmatched_gwas.clear();
   for (int i = 0; i < edId.size(); i++) {
     std::string ga1, ga2, ea1, ea2;
     ga1 = gdata->allele_1[gdId[i]];
     ga2 = gdata->allele_2[gdId[i]];
-    ea1 = esdata->_esi_allele1[edId[i]];
-    ea2 = esdata->_esi_allele2[edId[i]];
+    ea1 = esdata->esi_allele1_[edId[i]];
+    ea2 = esdata->esi_allele2_[edId[i]];
     // use the allele in eQTL summary data as the reference allele. so we won't get the whole besd into memroy
     if (ea1 == ga1 && ea2 == ga2) {
     } else if (ea1 == ga2 && ea2 == ga1) {
@@ -65,16 +65,16 @@ void rm_unmatched_snp(GwasData* gdata, EqtlData* esdata) {
   }
   if (id_unmatched_esd.size() > 0) {
     std::vector<int> tmpvec;
-    esdata->_esi_include.swap(tmpvec);
-    set_complement(id_unmatched_esd, tmpvec, esdata->_esi_include);
+    esdata->esi_include_.swap(tmpvec);
+    set_complement(id_unmatched_esd, tmpvec, esdata->esi_include_);
   }
   if (id_unmatched_gwas.size() > 0) {
     std::vector<int> tmpvec;
-    gdata->_include.swap(tmpvec);
-    set_complement(id_unmatched_gwas, tmpvec, gdata->_include);
+    gdata->include_.swap(tmpvec);
+    set_complement(id_unmatched_gwas, tmpvec, gdata->include_);
   }
   std::cout << id_unmatched_esd.size() << " SNPs failed in allele check and have been excluded. Total "
-            << gdata->_include.size() << " SNPs left in GWAS summary dataset and " << esdata->_esi_include.size()
+            << gdata->include_.size() << " SNPs left in GWAS summary dataset and " << esdata->esi_include_.size()
             << " SNPs left in eQTL summary dtaset." << std::endl;
 }
 
@@ -92,45 +92,45 @@ void rm_unmatched_snp(EqtlData* etrait, EqtlData* esdata) {
   std::cout << logstr << std::endl;
   std::vector<std::string> etsnp;
   std::vector<std::string> essnp;
-  if (esdata->_esi_include.size() < esdata->_snpNum || etrait->_esi_include.size() < etrait->_snpNum) {
-    for (int i = 0; i < esdata->_esi_include.size(); i++) essnp.push_back(esdata->_esi_rs[esdata->_esi_include[i]]);
-    for (int i = 0; i < etrait->_esi_include.size(); i++) etsnp.push_back(etrait->_esi_rs[etrait->_esi_include[i]]);
+  if (esdata->esi_include_.size() < esdata->snp_num_ || etrait->esi_include_.size() < etrait->snp_num_) {
+    for (int i = 0; i < esdata->esi_include_.size(); i++) essnp.push_back(esdata->esi_rs_[esdata->esi_include_[i]]);
+    for (int i = 0; i < etrait->esi_include_.size(); i++) etsnp.push_back(etrait->esi_rs_[etrait->esi_include_[i]]);
     match_only(essnp, etsnp, gdId);
     if (gdId.empty()) throw std::runtime_error("Error: no SNPs in common.");
     for (int i : gdId) slctSNPs.push_back(etsnp[i]);
   } else {
-    string_utils::match_only(esdata->_esi_rs, etrait->_esi_rs, gdId);
+    string_utils::match_only(esdata->esi_rs_, etrait->esi_rs_, gdId);
     if (gdId.empty()) throw std::runtime_error("Error: no SNPs in common.");
-    for (int i : gdId) slctSNPs.push_back(etrait->_esi_rs[i]);
+    for (int i : gdId) slctSNPs.push_back(etrait->esi_rs_[i]);
   }
 
   // alleles check
-  match(slctSNPs, esdata->_esi_rs, edId);
+  match(slctSNPs, esdata->esi_rs_, edId);
   gdId.clear();
-  match(slctSNPs, etrait->_esi_rs, gdId);
+  match(slctSNPs, etrait->esi_rs_, gdId);
   cmmnSNPs.clear();
 
   for (int i = 0; i < edId.size(); i++) {
     std::string ta1, ta2, ea1, ea2;
 
-    ta1 = etrait->_esi_allele1[gdId[i]];
-    ta2 = etrait->_esi_allele2[gdId[i]];
-    ea1 = esdata->_esi_allele1[edId[i]];
-    ea2 = esdata->_esi_allele2[edId[i]];
+    ta1 = etrait->esi_allele1_[gdId[i]];
+    ta2 = etrait->esi_allele2_[gdId[i]];
+    ea1 = esdata->esi_allele1_[edId[i]];
+    ea2 = esdata->esi_allele2_[edId[i]];
     // use the allele in eQTL summary data as the reference allele. so we won't get the whole besd into memroy
     if (ea1 == ta1 && ea2 == ta2) {
     } else if (ea1 == ta2 && ea2 == ta1) {
-      if (etrait->_val.size() > 0) {
+      if (etrait->val_.size() > 0) {
         int count = 0;
-        for (int j = 0; j < etrait->_rowid.size(); j++) {
-          if (etrait->_rowid[j] == gdId[i]) {
+        for (int j = 0; j < etrait->rowid_.size(); j++) {
+          if (etrait->rowid_[j] == gdId[i]) {
             count++;
-            if (count & 1) etrait->_val[j] = -etrait->_val[j];
+            if (count & 1) etrait->val_[j] = -etrait->val_[j];
           }
         }
       } else {
-        for (int j = 0; j < etrait->_include.size(); j++)
-          if (etrait->_sexz[j][gdId[i]] + 9 > 1e-6) etrait->_bxz[j][gdId[i]] = -etrait->_bxz[j][gdId[i]];
+        for (int j = 0; j < etrait->include_.size(); j++)
+          if (etrait->sexz_[j][gdId[i]] + 9 > 1e-6) etrait->bxz_[j][gdId[i]] = -etrait->bxz_[j][gdId[i]];
       }
 
     } else {
@@ -141,18 +141,18 @@ void rm_unmatched_snp(EqtlData* etrait, EqtlData* esdata) {
 
   if (id_unmatched_esd.size() > 0) {
     std::vector<int> tmpvec;
-    esdata->_esi_include.swap(tmpvec);
-    set_complement(id_unmatched_esd, tmpvec, esdata->_esi_include);
+    esdata->esi_include_.swap(tmpvec);
+    set_complement(id_unmatched_esd, tmpvec, esdata->esi_include_);
   }
   if (id_unmatched_etrait.size() > 0) {
     std::vector<int> tmpvec;
-    etrait->_esi_include.swap(tmpvec);
-    set_complement(id_unmatched_etrait, tmpvec, etrait->_esi_include);
+    etrait->esi_include_.swap(tmpvec);
+    set_complement(id_unmatched_etrait, tmpvec, etrait->esi_include_);
   }
 
   std::cout << id_unmatched_esd.size() << " SNPs failed in allele check and have been excluded. Total "
-            << etrait->_esi_include.size() << " SNPs left in one eQTL summary dataset and "
-            << esdata->_esi_include.size() << " SNPs left in another eQTL summary dtaset." << std::endl;
+            << etrait->esi_include_.size() << " SNPs left in one eQTL summary dataset and "
+            << esdata->esi_include_.size() << " SNPs left in another eQTL summary dtaset." << std::endl;
 }
 
 void read_gene_anno_strand(char* geneAnnoName, std::vector<int>& chr, std::vector<std::string>& genename,
@@ -242,12 +242,12 @@ void sbat_read_snpset(BedData* bdata, char* snpset_file, std::vector<std::string
       int chr = 0;
       chr_map.clear();
       for (i = 1; i < vs_buf.size(); i++) {
-        iter = bdata->_snp_name_map.find(vs_buf[i]);
-        if (iter != bdata->_snp_name_map.end()) {
-          int snpbp = bdata->_bp[iter->second];
+        iter = bdata->snp_name_map_.find(vs_buf[i]);
+        if (iter != bdata->snp_name_map_.end()) {
+          int snpbp = bdata->bp_[iter->second];
           bp1 = bp1 < snpbp ? bp1 : snpbp;
           bp2 = bp2 > snpbp ? bp2 : snpbp;
-          chr = snpbp = bdata->_chr[iter->second];
+          chr = snpbp = bdata->chr_[iter->second];
           chr_map.emplace(chr, i);
           if (chr_map.size() > 1) {
             printf("ERROR: SNPs from different chromosomes found in SNP set: %s.\n", vs_buf[0].c_str());

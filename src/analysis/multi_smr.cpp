@@ -204,7 +204,7 @@ int smr_setbased_test(BedData* bdata, std::vector<std::uint32_t>& slctId, std::v
   }
   double chisq_o = 0;
   for (int j = 0; j < sub_indx.size(); j++) chisq_o += zsxysq_slct[j];
-  for (int j : sub_indx) snp4msmr.push_back(bdata->_snp_name[bdata->_include[Id4smr[j]]]);
+  for (int j : sub_indx) snp4msmr.push_back(bdata->snp_name_[bdata->include_[Id4smr[j]]]);
 
   printf("%ld SNPs are included in the multi-SNP SMR test.\n", sub_indx.size());
   if (sub_indx.size() == 1) {
@@ -269,7 +269,7 @@ int smr_setbased_test(LdData* ldinfo, FILE* ldfptr, EqtlData* esdata, std::vecto
   double chisq_o = 0;
   for (int j = 0; j < sub_indx.size(); j++) {
     chisq_o += zsxysq_slct[j];
-    snp4msmr.push_back(esdata->_esi_rs[Id4smr[sub_indx[j]]]);
+    snp4msmr.push_back(esdata->esi_rs_[Id4smr[sub_indx[j]]]);
   }
 
   /* save out byz,seyz,bxz,sexz*/
@@ -314,19 +314,19 @@ void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData
 
   std::map<std::string, int>::iterator iter;
   SmrWorkspace smrwk;
-  for (int ii = 0; ii < esdata->_include.size(); ii++) {
-    progr1 = 1.0 * ii / esdata->_include.size();
-    if (progr1 - progr0 - 0.05 > 1e-6 || ii + 1 == esdata->_include.size()) {
-      if (ii + 1 == esdata->_include.size()) progr1 = 1.0;
+  for (int ii = 0; ii < esdata->include_.size(); ii++) {
+    progr1 = 1.0 * ii / esdata->include_.size();
+    if (progr1 - progr0 - 0.05 > 1e-6 || ii + 1 == esdata->include_.size()) {
+      if (ii + 1 == esdata->include_.size()) progr1 = 1.0;
       progress_print(progr1);
       progr0 = progr1;
     }
-    int i = esdata->_include[ii];
-    int probebp = esdata->_epi_bp[i];
-    int probechr = esdata->_epi_chr[i];
-    std::string probename = esdata->_epi_prbID[i];
-    std::string probegene = esdata->_epi_gene[i];
-    char probeorien = esdata->_epi_orien[i];
+    int i = esdata->include_[ii];
+    int probebp = esdata->epi_bp_[i];
+    int probechr = esdata->epi_chr_[i];
+    std::string probename = esdata->epi_prb_id_[i];
+    std::string probegene = esdata->epi_gene_[i];
+    char probeorien = esdata->epi_orien_[i];
     init_smr_wk(&smrwk);
     smrwk.cur_prbidx = i;
     /* step1: get cis-eQTLs */
@@ -491,11 +491,11 @@ void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData
     currlt.Probe_bp = probebp;
     currlt.Orien = probeorien;
     currlt.SNP = topsnpname;
-    currlt.SNP_Chr = esdata->_esi_chr[out_raw_id];
-    currlt.SNP_bp = esdata->_esi_bp[out_raw_id];
-    currlt.A1 = esdata->_esi_allele1[out_raw_id];
-    currlt.A2 = esdata->_esi_allele2[out_raw_id];
-    currlt.Freq = bdata->_mu[bdata->_include[out_raw_id]] / 2;
+    currlt.SNP_Chr = esdata->esi_chr_[out_raw_id];
+    currlt.SNP_bp = esdata->esi_bp_[out_raw_id];
+    currlt.A1 = esdata->esi_allele1_[out_raw_id];
+    currlt.A2 = esdata->esi_allele2_[out_raw_id];
+    currlt.Freq = bdata->mu_[bdata->include_[out_raw_id]] / 2;
     currlt.b_GWAS = byz_max;
     currlt.se_GWAS = seyz_max;
     currlt.p_GWAS = pyz_max;
@@ -726,7 +726,7 @@ static void smr_multiple_snp_core(
     long int readBedUsed = readBedEnd - alleleCheckEnd;
     std::cout << "read bed computation time:" << readBedUsed << std::endl;
 
-    if (bdata._mu.empty()) calcu_mu(&bdata);
+    if (bdata.mu_.empty()) calcu_mu(&bdata);
 
     long int calcumuEnd = time(nullptr);
     long int calcumuUsed = calcumuEnd - readBedEnd;
@@ -762,12 +762,12 @@ static void smr_multiple_snp_core(
     if (perf_timer) perf_timer->elapsed("read ld esifile");
     ld_esi_man(&ldinfo, snplstName, snplst2exclde, chr, snprs, fromsnprs, tosnprs, snpWind, false, fromsnpkb, tosnpkb,
                nullptr);
-    bdata._chr = ldinfo._esi_chr;
-    bdata._bp = ldinfo._esi_bp;
-    for (int snp_index : ldinfo._esi_include) {
-      bdata._snp_name_map.emplace(ldinfo._esi_rs[snp_index], snp_index);
+    bdata.chr_ = ldinfo.esi_chr_;
+    bdata.bp_ = ldinfo.esi_bp_;
+    for (int snp_index : ldinfo.esi_include_) {
+      bdata.snp_name_map_.emplace(ldinfo.esi_rs_[snp_index], snp_index);
     }
-    if (ldinfo._esi_include.size() == 0) {
+    if (ldinfo.esi_include_.size() == 0) {
       printf("Error: no SNP included.\n");
       exit(EXIT_FAILURE);
     }
@@ -789,7 +789,7 @@ static void smr_multiple_snp_core(
     int indicator = headers[0];
     if (indicator == 0) printf("\nReading ld r from binary file %s...\n", inputname);
     else printf("\nReading ld r-squared from binary file %s...\n", inputname);
-    std::uint64_t valnum = readuint64(bld), colNum = ldinfo._snpNum + 1;
+    std::uint64_t valnum = readuint64(bld), colNum = ldinfo.snp_num_ + 1;
     std::uint64_t cur_pos = ftell(bld);
 
     fseek(bld, 0L, SEEK_END);
@@ -802,9 +802,9 @@ static void smr_multiple_snp_core(
       printf("ERROR: File %s is broken!\n", inputname);
       exit(EXIT_FAILURE);
     }
-    ldinfo._cols.resize(colNum);
-    fread(&ldinfo._cols[0], sizeof(std::uint64_t), colNum, bld);
-    ldinfo._bld_mapped = mmap_file(inputname);
+    ldinfo.cols_.resize(colNum);
+    fread(&ldinfo.cols_[0], sizeof(std::uint64_t), colNum, bld);
+    ldinfo.bld_mapped_ = mmap_file(inputname);
   }
 
   update_gwas(&gdata);
@@ -828,7 +828,7 @@ static void smr_multiple_snp_core(
 
   if (perf_timer) perf_timer->elapsed("read besd file");
 
-  if (esdata._rowid.empty() && esdata._bxz.empty()) {
+  if (esdata.rowid_.empty() && esdata.bxz_.empty()) {
     printf("No data included from %s in the analysis.\n", eqtlFileName);
     exit(ERROR_EQTL_NO_DATA);
   }
@@ -844,7 +844,7 @@ static void smr_multiple_snp_core(
   if (setlstName != nullptr) sbat_read_snpset(&bdata, setlstName, set_name, gene_chr, gene_bp1, gene_bp2, snpset);
   else if (geneAnnoFileName != nullptr) read_geneAnno(geneAnnoFileName, set_name, gene_chr, gene_bp1, gene_bp2);
 
-  unsigned int probNum = esdata._probNum;
+  unsigned int probNum = esdata.prob_num_;
 
   std::cout << std::endl << "Performing multi-SNP based SMR analysis..... " << std::endl;
   float progr0 = 0.0, progr1;
@@ -910,21 +910,21 @@ static void smr_multiple_snp_core(
 
       printf("\nInitiating the workspace of probe %s for multi-SNP SMR analysis....\n", set_name[ii].c_str());
       init_smr_wk(&smrwk);
-      iter = esdata._probe_name_map.find(set_name[ii]);
-      if (iter == esdata._probe_name_map.end()) {
+      iter = esdata.probe_name_map_.find(set_name[ii]);
+      if (iter == esdata.probe_name_map_.end()) {
         printf("%s is not found in BESD file.\n", set_name[ii].c_str());
         continue;
       } else {
         smrwk.cur_prbidx = iter->second;
-        if (gene_chr[ii] != esdata._epi_chr[iter->second]) {
+        if (gene_chr[ii] != esdata.epi_chr_[iter->second]) {
           printf("Error: Inconsistency of probe chromosome of probe %s in the BESD file and the set file.\n",
                  set_name[ii].c_str());
           printf("Currently this software only supports multi-SNP SMR analysis for the cis-region.\n");
           exit(EXIT_FAILURE);
         } else {
           smrwk.cur_chr = gene_chr[ii];
-          probebp = esdata._epi_bp[iter->second];
-          probegene = esdata._epi_gene[iter->second];
+          probebp = esdata.epi_bp_[iter->second];
+          probegene = esdata.epi_gene_[iter->second];
         }
       }
 
@@ -1080,9 +1080,9 @@ static void smr_multiple_snp_core(
       }
 
       outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + topsnpname + '\t' +
-               atos(esdata._esi_chr[out_raw_id]) + '\t' + atos(esdata._esi_bp[out_raw_id]) + '\t' +
-               esdata._esi_allele1[out_raw_id] + '\t' + esdata._esi_allele2[out_raw_id] + '\t' +
-               atos(bFileName ? bdata._mu[bdata._include[out_raw_id]] / 2 : smrwk.freq[slct_maxid]) + '\t';
+               atos(esdata.esi_chr_[out_raw_id]) + '\t' + atos(esdata.esi_bp_[out_raw_id]) + '\t' +
+               esdata.esi_allele1_[out_raw_id] + '\t' + esdata.esi_allele2_[out_raw_id] + '\t' +
+               atos(bFileName ? bdata.mu_[bdata.include_[out_raw_id]] / 2 : smrwk.freq[slct_maxid]) + '\t';
       outstr += atos(byz_max) + '\t' + atos(seyz_max) + '\t' + dtos(pyz_max) + '\t';
       outstr += atos(bxz_max) + '\t' + atos(sexz_max) + '\t' + dtos(pxz_max) + '\t';
       outstr += atos(bxy_max) + '\t' + atos(sexy_max) + '\t' + dtos(pxy_max) + '\t' + dtos(set_pval_smr) + '\t' +
@@ -1094,7 +1094,7 @@ static void smr_multiple_snp_core(
       write_count++;
     }
   } else {
-    std::cout << "before probeNum, esdata.esi_include.size(): " << esdata._esi_include.size() << std::endl;
+    std::cout << "before probeNum, esdata.esi_include.size(): " << esdata.esi_include_.size() << std::endl;
     // top-SNP (/ ref-SNP) based
     for (int i = 0; i < probNum; i++) {
       progr1 = 1.0 * i / probNum;
@@ -1104,11 +1104,11 @@ static void smr_multiple_snp_core(
         progr0 = progr1;
       }
 
-      int probebp = esdata._epi_bp[i];
-      int probechr = esdata._epi_chr[i];
+      int probebp = esdata.epi_bp_[i];
+      int probechr = esdata.epi_chr_[i];
 
-      std::string probename = esdata._epi_prbID[i];
-      std::string probegene = esdata._epi_gene[i];
+      std::string probename = esdata.epi_prb_id_[i];
+      std::string probegene = esdata.epi_gene_[i];
 
       init_smr_wk(&smrwk);
       smrwk.cur_prbidx = i;
@@ -1294,13 +1294,13 @@ static void smr_multiple_snp_core(
 
       if (bFileName) {
         outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + topsnpname +
-                 '\t' + atos(esdata._esi_chr[out_raw_id]) + '\t' + atos(esdata._esi_bp[out_raw_id]) + '\t' +
-                 esdata._esi_allele1[out_raw_id] + '\t' + esdata._esi_allele2[out_raw_id] + '\t' +
-                 atos(bdata._mu[bdata._include[out_raw_id]] / 2) + '\t';
+                 '\t' + atos(esdata.esi_chr_[out_raw_id]) + '\t' + atos(esdata.esi_bp_[out_raw_id]) + '\t' +
+                 esdata.esi_allele1_[out_raw_id] + '\t' + esdata.esi_allele2_[out_raw_id] + '\t' +
+                 atos(bdata.mu_[bdata.include_[out_raw_id]] / 2) + '\t';
       } else {
         outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + topsnpname +
-                 '\t' + atos(esdata._esi_chr[out_raw_id]) + '\t' + atos(esdata._esi_bp[out_raw_id]) + '\t' +
-                 esdata._esi_allele1[out_raw_id] + '\t' + esdata._esi_allele2[out_raw_id] + '\t' +
+                 '\t' + atos(esdata.esi_chr_[out_raw_id]) + '\t' + atos(esdata.esi_bp_[out_raw_id]) + '\t' +
+                 esdata.esi_allele1_[out_raw_id] + '\t' + esdata.esi_allele2_[out_raw_id] + '\t' +
                  atos(smrwk.freq[slct_maxid]) + '\t';
       }
 

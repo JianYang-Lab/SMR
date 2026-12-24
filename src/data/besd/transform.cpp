@@ -41,16 +41,16 @@ void combine_esi(std::vector<snpinfolst>& snpinfo, std::vector<std::string>& sma
     // the EqtlData structure contain esi and epi date, and for this momment only esi date was filled.
     read_esi_file(&etmp, esifile);
 
-    for (int j = 0; j < etmp._snpNum; j++) {
+    for (int j = 0; j < etmp.snp_num_; j++) {
       // make a std::string which combined esi name and its position.
-      std::string crsbpstr = etmp._esi_rs[j] + ":" + atos(etmp._esi_bp[j]);
+      std::string crsbpstr = etmp.esi_rs_[j] + ":" + atos(etmp.esi_bp_[j]);
 
-      rs_map.insert(std::pair<std::string, int>(etmp._esi_rs[j].c_str(), counter));
+      rs_map.insert(std::pair<std::string, int>(etmp.esi_rs_[j].c_str(), counter));
       rsbp_map.insert(std::pair<std::string, int>(crsbpstr.c_str(), counter));
       if (rs_map.size() != rsbp_map.size()) {
         // SNP in one esi file has BP1 but in another esi file has BP2
         printf("ERROR: inconsistent position for the SNP %s in different ESI files. Please check.\n",
-               etmp._esi_rs[j].c_str());
+               etmp.esi_rs_[j].c_str());
         exit(EXIT_FAILURE);
       }
 
@@ -58,13 +58,13 @@ void combine_esi(std::vector<snpinfolst>& snpinfo, std::vector<std::string>& sma
         // snpinfolst is structure container for only a line.
         snpinfolst snpinfotmp;
         counter = rs_map.size();
-        snpinfotmp.snpchr = etmp._esi_chr[j];
-        strcpy2(&snpinfotmp.snprs, etmp._esi_rs[j]);
-        snpinfotmp.bp = etmp._esi_bp[j];
-        snpinfotmp.gd = etmp._esi_gd[j];
-        strcpy2(&snpinfotmp.a1, etmp._esi_allele1[j]);
-        strcpy2(&snpinfotmp.a2, etmp._esi_allele2[j]);
-        snpinfotmp.freq = etmp._esi_freq[j];
+        snpinfotmp.snpchr = etmp.esi_chr_[j];
+        strcpy2(&snpinfotmp.snprs, etmp.esi_rs_[j]);
+        snpinfotmp.bp = etmp.esi_bp_[j];
+        snpinfotmp.gd = etmp.esi_gd_[j];
+        strcpy2(&snpinfotmp.a1, etmp.esi_allele1_[j]);
+        strcpy2(&snpinfotmp.a2, etmp.esi_allele2_[j]);
+        snpinfotmp.freq = etmp.esi_freq_[j];
         snpinfo.push_back(snpinfotmp);
       }
     }
@@ -83,25 +83,25 @@ void combine_epi(std::vector<probeinfolst2>& probeinfo, std::vector<std::string>
     EqtlData etmp;
     std::string epifile = smasName + ".epi";
     read_epi_file(&etmp, epifile);
-    for (int j = 0; j < etmp._probNum; j++) {
-      std::string crsbpstr = etmp._epi_prbID[j] + ":" + atos(etmp._epi_bp[j]);
-      prb_map.insert(std::pair<std::string, int>(etmp._epi_prbID[j].c_str(), counter));
+    for (int j = 0; j < etmp.prob_num_; j++) {
+      std::string crsbpstr = etmp.epi_prb_id_[j] + ":" + atos(etmp.epi_bp_[j]);
+      prb_map.insert(std::pair<std::string, int>(etmp.epi_prb_id_[j].c_str(), counter));
       prbbp_map.insert(std::pair<std::string, int>(crsbpstr.c_str(), counter));
       if (prb_map.size() != prbbp_map.size()) {
         printf("ERROR: inconsistent position for the probe %s  in different EPI files. Please check.\n",
-               etmp._epi_prbID[j].c_str());
+               etmp.epi_prb_id_[j].c_str());
         exit(EXIT_FAILURE);
       }
 
       if (counter < prb_map.size()) {
         probeinfolst2 probinfotmp;
         counter = prb_map.size();
-        probinfotmp.probechr = etmp._epi_chr[j];
-        strcpy2(&probinfotmp.probeId, etmp._epi_prbID[j]);
-        probinfotmp.bp = etmp._epi_bp[j];
-        probinfotmp.gd = etmp._epi_gd[j];
-        strcpy2(&probinfotmp.genename, etmp._epi_gene[j]);
-        probinfotmp.orien = etmp._epi_orien[j];
+        probinfotmp.probechr = etmp.epi_chr_[j];
+        strcpy2(&probinfotmp.probeId, etmp.epi_prb_id_[j]);
+        probinfotmp.bp = etmp.epi_bp_[j];
+        probinfotmp.gd = etmp.epi_gd_[j];
+        strcpy2(&probinfotmp.genename, etmp.epi_gene_[j]);
+        probinfotmp.orien = etmp.epi_orien_[j];
         probinfotmp.vnum = 0;
         probinfotmp.rowid = nullptr;
         probinfotmp.beta_se = nullptr;
@@ -111,7 +111,7 @@ void combine_epi(std::vector<probeinfolst2>& probeinfo, std::vector<std::string>
         probeinfo.push_back(probinfotmp);
 
       } else {
-        iter = prb_map.find(etmp._epi_prbID[j]);
+        iter = prb_map.find(etmp.epi_prb_id_[j]);
         probeinfo[iter->second].besdpath.push_back(smasName);
       }
     }
@@ -213,10 +213,10 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
       std::vector<std::string> _rs;
       std::vector<float> _beta;
       std::vector<float> _se;
-      std::vector<int> _chr;
+      std::vector<int> chr_;
       std::vector<std::string> _a1;
       std::vector<std::string> _a2;
-      std::vector<int> _bp;
+      std::vector<int> bp_;
       std::vector<float> _freq;
 
       read_epi_file(&eqtlinfo, std::string(k) + ".epi", prtscr);
@@ -236,41 +236,41 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
       }
       read_besd_file(&eqtlinfo, std::string(k) + ".besd", prtscr);
 
-      if (eqtlinfo._rowid.empty() && eqtlinfo._bxz.empty()) {
+      if (eqtlinfo.rowid_.empty() && eqtlinfo.bxz_.empty()) {
         continue;
       }
-      if (eqtlinfo._valNum == 0) {
-        for (std::uint32_t jj = 0; jj < eqtlinfo._snpNum; jj++) {
-          float beta = eqtlinfo._bxz[0][jj];
-          float se = eqtlinfo._sexz[0][jj];
+      if (eqtlinfo.val_num_ == 0) {
+        for (std::uint32_t jj = 0; jj < eqtlinfo.snp_num_; jj++) {
+          float beta = eqtlinfo.bxz_[0][jj];
+          float se = eqtlinfo.sexz_[0][jj];
           if (fabs(se + 9) < 1e-6) continue;
           _beta.push_back(beta);
           _se.push_back(se);
-          _rs.push_back(eqtlinfo._esi_rs[jj]);
-          _chr.push_back(eqtlinfo._esi_chr[jj]);
-          _a1.push_back(eqtlinfo._esi_allele1[jj]);
-          _a2.push_back(eqtlinfo._esi_allele2[jj]);
-          _bp.push_back(eqtlinfo._esi_bp[jj]);
-          _freq.push_back(eqtlinfo._esi_freq[jj]);
+          _rs.push_back(eqtlinfo.esi_rs_[jj]);
+          chr_.push_back(eqtlinfo.esi_chr_[jj]);
+          _a1.push_back(eqtlinfo.esi_allele1_[jj]);
+          _a2.push_back(eqtlinfo.esi_allele2_[jj]);
+          bp_.push_back(eqtlinfo.esi_bp_[jj]);
+          _freq.push_back(eqtlinfo.esi_freq_[jj]);
         }
       } else {
-        for (std::uint32_t ii = 0; ii < eqtlinfo._probNum; ii++) {
-          std::uint64_t proid = eqtlinfo._include[ii];
-          std::uint64_t pos = eqtlinfo._cols[proid << 1];
-          std::uint64_t pos1 = eqtlinfo._cols[(proid << 1) + 1];
+        for (std::uint32_t ii = 0; ii < eqtlinfo.prob_num_; ii++) {
+          std::uint64_t proid = eqtlinfo.include_[ii];
+          std::uint64_t pos = eqtlinfo.cols_[proid << 1];
+          std::uint64_t pos1 = eqtlinfo.cols_[(proid << 1) + 1];
           std::uint64_t num = pos1 - pos;
           for (int jj = 0; jj < num; jj++) {
-            double beta = eqtlinfo._val[pos + jj];
-            double se = eqtlinfo._val[pos + jj + num];
-            int rowid = eqtlinfo._rowid[pos + jj];
+            double beta = eqtlinfo.val_[pos + jj];
+            double se = eqtlinfo.val_[pos + jj + num];
+            int rowid = eqtlinfo.rowid_[pos + jj];
             _beta.push_back(beta);
             _se.push_back(se);
-            _rs.push_back(eqtlinfo._esi_rs[rowid]);
-            _chr.push_back(eqtlinfo._esi_chr[rowid]);
-            _a1.push_back(eqtlinfo._esi_allele1[rowid]);
-            _a2.push_back(eqtlinfo._esi_allele2[rowid]);
-            _bp.push_back(eqtlinfo._esi_bp[rowid]);
-            _freq.push_back(eqtlinfo._esi_freq[rowid]);
+            _rs.push_back(eqtlinfo.esi_rs_[rowid]);
+            chr_.push_back(eqtlinfo.esi_chr_[rowid]);
+            _a1.push_back(eqtlinfo.esi_allele1_[rowid]);
+            _a2.push_back(eqtlinfo.esi_allele2_[rowid]);
+            bp_.push_back(eqtlinfo.esi_bp_[rowid]);
+            _freq.push_back(eqtlinfo.esi_freq_[rowid]);
           }
         }
       }
@@ -353,7 +353,7 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
   std::unordered_map<std::string, int>::iterator iter;
   EqtlData eqtlinfo;
   read_esi_file(&eqtlinfo, std::string(probeinfo[0].besdpath[0]) + ".esi", prtscr);
-  if (esiNum != eqtlinfo._snpNum) {
+  if (esiNum != eqtlinfo.snp_num_) {
     printf("ERROR: the SNPs in the .esi files are not consistent. Please disable --geno-uni and have another try.\n");
     exit(EXIT_FAILURE);
   }
@@ -413,7 +413,7 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
       std::uint64_t rowSTART = 0;
       std::uint64_t valSTART = 0;
       if (filetype == SPARSE_FILE_TYPE_3F || filetype == SPARSE_FILE_TYPE_3) {
-        std::uint64_t colNum = (eqtlinfo._probNum << 1) + 1;
+        std::uint64_t colNum = (eqtlinfo.prob_num_ << 1) + 1;
         fseek(fptr, 0L, SEEK_END);
         std::uint64_t lSize = ftell(fptr);
         fseek(fptr, 0L, SEEK_SET);
@@ -432,13 +432,13 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
             }
           }
           tmp = readint(fptr);
-          if (tmp != eqtlinfo._snpNum) {
+          if (tmp != eqtlinfo.snp_num_) {
             printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n",
                    besdfile.c_str());
             exit(EXIT_FAILURE);
           }
           tmp = readint(fptr);
-          if (tmp != eqtlinfo._probNum) {
+          if (tmp != eqtlinfo.prob_num_) {
             printf("ERROR: The probes in your .epi file are not in consistency with the one in .besd file %s.\n",
                    besdfile.c_str());
             exit(EXIT_FAILURE);
@@ -483,8 +483,8 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
         for (int p : l.pid) {
           long curPrid = j * prbperloop + p;
           std::string curprb = probeinfo[curPrid].probeId;
-          iter = eqtlinfo._probe_name_map.find(curprb);
-          if (iter != eqtlinfo._probe_name_map.end()) {
+          iter = eqtlinfo.probe_name_map_.find(curprb);
+          if (iter != eqtlinfo.probe_name_map_.end()) {
             std::uint64_t pid = iter->second;
             std::uint64_t pos = *(ptr + (pid << 1));       // BETA START
             std::uint64_t pos1 = *(ptr + (pid << 1) + 1);  // SE START
@@ -536,13 +536,13 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
             }
           }
           tmp = readint(fptr);
-          if (tmp != eqtlinfo._snpNum) {
+          if (tmp != eqtlinfo.snp_num_) {
             printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n",
                    besdfile.c_str());
             exit(EXIT_FAILURE);
           }
           tmp = readint(fptr);
-          if (tmp != eqtlinfo._probNum) {
+          if (tmp != eqtlinfo.prob_num_) {
             printf("ERROR: The probes in your .epi file are not in consistency with the one in .besd file %s.\n",
                    besdfile.c_str());
             exit(EXIT_FAILURE);
@@ -553,12 +553,12 @@ void save_besds_dbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
         for (int p : l.pid) {
           long curPrid = j * prbperloop + p;
           std::string curprb = probeinfo[curPrid].probeId;
-          iter = eqtlinfo._probe_name_map.find(curprb);
-          if (iter != eqtlinfo._probe_name_map.end()) {
+          iter = eqtlinfo.probe_name_map_.find(curprb);
+          if (iter != eqtlinfo.probe_name_map_.end()) {
             std::uint64_t pid = iter->second;
-            fseek(fptr, ((pid << 1) * eqtlinfo._snpNum + descriptive) << 2, SEEK_SET);
+            fseek(fptr, ((pid << 1) * eqtlinfo.snp_num_ + descriptive) << 2, SEEK_SET);
             float* wptr = buffer + p * esiNum * 2;
-            fread(wptr, sizeof(char), eqtlinfo._snpNum << 3, fptr);
+            fread(wptr, sizeof(char), eqtlinfo.snp_num_ << 3, fptr);
           }
         }
       } else {
@@ -647,7 +647,7 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
     std::uint64_t rowSTART = 0;
     std::uint64_t valSTART = 0;
     if (filetype == SPARSE_FILE_TYPE_3F || filetype == SPARSE_FILE_TYPE_3) {
-      std::uint64_t colNum = (etmp._probNum << 1) + 1;
+      std::uint64_t colNum = (etmp.prob_num_ << 1) + 1;
       fseek(fptr, 0L, SEEK_END);
       std::uint64_t lSize = 0;
 #if defined(__linux__) || defined(__APPLE__)
@@ -679,13 +679,13 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
           }
         }
         tmp = readint(fptr);
-        if (tmp != etmp._snpNum) {
+        if (tmp != etmp.snp_num_) {
           printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n",
                  besdfile.c_str());
           exit(EXIT_FAILURE);
         }
         tmp = readint(fptr);
-        if (tmp != etmp._probNum) {
+        if (tmp != etmp.prob_num_) {
           printf("ERROR: The probes in your .epi file are not in consistency with the one in .besd file %s.\n",
                  besdfile.c_str());
           exit(EXIT_FAILURE);
@@ -727,8 +727,8 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
       valSTART = descriptive * sizeof(std::uint32_t) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t) +
                  valNum * sizeof(std::uint32_t);
 
-      for (int j = 0; j < etmp._probNum; j++) {
-        std::string curprb = etmp._epi_prbID[j];
+      for (int j = 0; j < etmp.prob_num_; j++) {
+        std::string curprb = etmp.epi_prb_id_[j];
         iter = epi_map.find(curprb);
         int prbindx = iter->second;
         if (probeinfo[prbindx].besdpath.size() > 1) {
@@ -769,9 +769,9 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
           _a1.reserve(num);
           _a2.reserve(num);
           for (int l = 0; l < num; l++) {
-            _rs.push_back(etmp._esi_rs[ridbuff[l]]);
-            _a1.push_back(etmp._esi_allele1[ridbuff[l]]);
-            _a2.push_back(etmp._esi_allele2[ridbuff[l]]);
+            _rs.push_back(etmp.esi_rs_[ridbuff[l]]);
+            _a1.push_back(etmp.esi_allele1_[ridbuff[l]]);
+            _a2.push_back(etmp.esi_allele2_[ridbuff[l]]);
           }
           for (int l = 0; l < _rs.size(); l++) {
             iter = esi_map.find(_rs[l]);
@@ -886,13 +886,13 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
           }
         }
         tmp = readint(fptr);
-        if (tmp != etmp._snpNum) {
+        if (tmp != etmp.snp_num_) {
           printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n",
                  besdfile.c_str());
           exit(EXIT_FAILURE);
         }
         tmp = readint(fptr);
-        if (tmp != etmp._probNum) {
+        if (tmp != etmp.prob_num_) {
           printf("ERROR: The probes in your .epi file are not in consistency with the one in .besd file %s.\n",
                  besdfile.c_str());
           exit(EXIT_FAILURE);
@@ -900,15 +900,15 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
         for (int k = 4; k < RESERVEDUNITS; k++) readint(fptr);
       }
 
-      auto* tmpbetase = static_cast<float*>(malloc(sizeof(float) * etmp._snpNum << 1));
+      auto* tmpbetase = static_cast<float*>(malloc(sizeof(float) * etmp.snp_num_ << 1));
       if (nullptr == tmpbetase) {
         printf("ERROR: Can't malloc the reading cols buffer for %llu MB.\n",
-               static_cast<unsigned long long>(etmp._snpNum >> 17));
+               static_cast<unsigned long long>(etmp.snp_num_ >> 17));
         exit(EXIT_FAILURE);
       }
 
-      for (int j = 0; j < etmp._probNum; j++) {
-        std::string curprb = etmp._epi_prbID[j];
+      for (int j = 0; j < etmp.prob_num_; j++) {
+        std::string curprb = etmp.epi_prb_id_[j];
         iter = epi_map.find(curprb);
         int prbindx = iter->second;
         if (probeinfo[prbindx].besdpath.size() > 1) {
@@ -918,12 +918,12 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
           printf("Reading summary data of the probe %s from %ld BESD files(%s).\n", curprb.c_str(),
                  probeinfo[prbindx].besdpath.size(), bpaths.c_str());
         }
-        memset(tmpbetase, 0, sizeof(float) * etmp._snpNum << 1);
-        fseek(fptr, ((j << 1) * etmp._snpNum + descriptive) << 2, SEEK_SET);
-        fread(tmpbetase, sizeof(float), etmp._snpNum << 1, fptr);
+        memset(tmpbetase, 0, sizeof(float) * etmp.snp_num_ << 1);
+        fseek(fptr, ((j << 1) * etmp.snp_num_ + descriptive) << 2, SEEK_SET);
+        fread(tmpbetase, sizeof(float), etmp.snp_num_ << 1, fptr);
         std::uint64_t realnum = 0;
-        for (int k = 0; k < etmp._snpNum; k++)
-          if (tmpbetase[etmp._snpNum + k] + 9 > 1e-6) realnum++;
+        for (int k = 0; k < etmp.snp_num_; k++)
+          if (tmpbetase[etmp.snp_num_ + k] + 9 > 1e-6) realnum++;
         if (realnum > 0) {
           auto* ridbuff = static_cast<std::uint32_t*>(malloc(realnum * 2 * sizeof(std::uint32_t)));
           if (nullptr == ridbuff) {
@@ -940,12 +940,12 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
           }
           memset(betasebuff, 0, realnum * 2 * sizeof(std::uint32_t));
           std::uint64_t numcount = 0;
-          for (int k = 0; k < etmp._snpNum; k++) {
-            if (tmpbetase[etmp._snpNum + k] + 9 > 1e-6) {
+          for (int k = 0; k < etmp.snp_num_; k++) {
+            if (tmpbetase[etmp.snp_num_ + k] + 9 > 1e-6) {
               ridbuff[numcount] = k;
               ridbuff[realnum + numcount] = k;
               betasebuff[numcount] = tmpbetase[k];
-              betasebuff[realnum + numcount] = tmpbetase[etmp._snpNum + k];
+              betasebuff[realnum + numcount] = tmpbetase[etmp.snp_num_ + k];
               numcount++;
             }
           }
@@ -957,9 +957,9 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
           _a1.reserve(realnum);
           _a2.reserve(realnum);
           for (int l = 0; l < realnum; l++) {
-            _rs.push_back(etmp._esi_rs[ridbuff[l]]);
-            _a1.push_back(etmp._esi_allele1[ridbuff[l]]);
-            _a2.push_back(etmp._esi_allele2[ridbuff[l]]);
+            _rs.push_back(etmp.esi_rs_[ridbuff[l]]);
+            _a1.push_back(etmp.esi_allele1_[ridbuff[l]]);
+            _a2.push_back(etmp.esi_allele2_[ridbuff[l]]);
           }
           for (int l = 0; l < _rs.size(); l++) {
             iter = esi_map.find(_rs[l]);
@@ -1127,7 +1127,7 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
 
   EqtlData etmp;
   read_esi_file(&etmp, std::string(probeinfo[0].besdpath[0]) + ".esi", prtscr);
-  if (esiNum != etmp._snpNum) {
+  if (esiNum != etmp.snp_num_) {
     printf("ERROR: The SNPs in your .esi files are not in consistency, please disable --geno-uni, then have a try.\n");
     exit(EXIT_FAILURE);
   }
@@ -1155,7 +1155,7 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
     std::uint64_t rowSTART = 0;
     std::uint64_t valSTART = 0;
     if (filetype == SPARSE_FILE_TYPE_3F || filetype == SPARSE_FILE_TYPE_3) {
-      std::uint64_t colNum = (etmp._probNum << 1) + 1;
+      std::uint64_t colNum = (etmp.prob_num_ << 1) + 1;
       fseek(fptr, 0L, SEEK_END);
       std::uint64_t lSize = ftell(fptr);
       fseek(fptr, 0L, SEEK_SET);
@@ -1174,13 +1174,13 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
           }
         }
         tmp = readint(fptr);
-        if (tmp != etmp._snpNum) {
+        if (tmp != etmp.snp_num_) {
           printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n",
                  besdfile.c_str());
           exit(EXIT_FAILURE);
         }
         tmp = readint(fptr);
-        if (tmp != etmp._probNum) {
+        if (tmp != etmp.prob_num_) {
           printf("ERROR: The probes in your .epi file are not in consistency with the one in .besd file %s.\n",
                  besdfile.c_str());
           exit(EXIT_FAILURE);
@@ -1221,8 +1221,8 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
       valSTART = descriptive * sizeof(int) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t) +
                  valNum * sizeof(std::uint32_t);
 
-      for (int j = 0; j < etmp._probNum; j++) {
-        std::string curprb = etmp._epi_prbID[j];
+      for (int j = 0; j < etmp.prob_num_; j++) {
+        std::string curprb = etmp.epi_prb_id_[j];
         iter = epi_map.find(curprb);
         int prbindx = iter->second;
         if (probeinfo[prbindx].besdpath.size() > 1)  // or if(probeinfo[prbindx].beta_se.size()>0)
@@ -1283,13 +1283,13 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
           }
         }
         tmp = readint(fptr);
-        if (tmp != etmp._snpNum) {
+        if (tmp != etmp.snp_num_) {
           printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n",
                  besdfile.c_str());
           exit(EXIT_FAILURE);
         }
         tmp = readint(fptr);
-        if (tmp != etmp._probNum) {
+        if (tmp != etmp.prob_num_) {
           printf("ERROR: The probes in your .epi file are not in consistency with the one in .besd file %s.\n",
                  besdfile.c_str());
           exit(EXIT_FAILURE);
@@ -1297,15 +1297,15 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
         for (int k = 4; k < RESERVEDUNITS; k++) readint(fptr);
       }
 
-      auto* tmpbetase = static_cast<float*>(malloc(sizeof(float) * etmp._snpNum << 1));
+      auto* tmpbetase = static_cast<float*>(malloc(sizeof(float) * etmp.snp_num_ << 1));
       if (nullptr == tmpbetase) {
         printf("ERROR: Can't malloc the reading cols buffer for %llu MB.\n",
-               static_cast<unsigned long long>(etmp._snpNum >> 17));
+               static_cast<unsigned long long>(etmp.snp_num_ >> 17));
         exit(EXIT_FAILURE);
       }
 
-      for (int j = 0; j < etmp._probNum; j++) {
-        std::string curprb = etmp._epi_prbID[j];
+      for (int j = 0; j < etmp.prob_num_; j++) {
+        std::string curprb = etmp.epi_prb_id_[j];
         iter = epi_map.find(curprb);
         int prbindx = iter->second;
         if (probeinfo[prbindx].besdpath.size() > 1) {
@@ -1316,12 +1316,12 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
               curprb.c_str(), probeinfo[prbindx].besdpath.size());
           exit(EXIT_FAILURE);
         }
-        memset(tmpbetase, 0, sizeof(float) * etmp._snpNum << 1);
-        fseek(fptr, ((j << 1) * etmp._snpNum + descriptive) << 2, SEEK_SET);
-        fread(tmpbetase, sizeof(float), etmp._snpNum << 1, fptr);
+        memset(tmpbetase, 0, sizeof(float) * etmp.snp_num_ << 1);
+        fseek(fptr, ((j << 1) * etmp.snp_num_ + descriptive) << 2, SEEK_SET);
+        fread(tmpbetase, sizeof(float), etmp.snp_num_ << 1, fptr);
         std::uint64_t realnum = 0;
-        for (int k = 0; k < etmp._snpNum; k++)
-          if (fabs(tmpbetase[etmp._snpNum + k] + 9) > 1e-6) realnum++;
+        for (int k = 0; k < etmp.snp_num_; k++)
+          if (fabs(tmpbetase[etmp.snp_num_ + k] + 9) > 1e-6) realnum++;
         probeinfo[prbindx].vnum = realnum;
         auto* ridbuff = static_cast<std::uint32_t*>(malloc(realnum * 2 * sizeof(std::uint32_t)));
         if (nullptr == ridbuff) {
@@ -1338,17 +1338,17 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
         }
         memset(betasebuff, 0, realnum * 2 * sizeof(std::uint32_t));
         realnum = 0;
-        for (int k = 0; k < etmp._snpNum; k++) {
-          if (fabs(tmpbetase[etmp._snpNum + k] + 9) > 1e-6) {
+        for (int k = 0; k < etmp.snp_num_; k++) {
+          if (fabs(tmpbetase[etmp.snp_num_ + k] + 9) > 1e-6) {
             ridbuff[realnum] = k;
             betasebuff[realnum] = tmpbetase[k];
             realnum++;
           }
         }
-        for (int k = 0; k < etmp._snpNum; k++) {
-          if (fabs(tmpbetase[etmp._snpNum + k] + 9) > 1e-6) {
+        for (int k = 0; k < etmp.snp_num_; k++) {
+          if (fabs(tmpbetase[etmp.snp_num_ + k] + 9) > 1e-6) {
             ridbuff[realnum] = k;
-            betasebuff[realnum] = tmpbetase[etmp._snpNum + k];
+            betasebuff[realnum] = tmpbetase[etmp.snp_num_ + k];
             realnum++;
           }
         }
@@ -1502,58 +1502,58 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
 
       read_besd_file(&eqtlinfo, std::string(k) + ".besd", prtscr);
 
-      if (eqtlinfo._rowid.empty() && eqtlinfo._bxz.empty()) {
+      if (eqtlinfo.rowid_.empty() && eqtlinfo.bxz_.empty()) {
         continue;
       }
-      if (eqtlinfo._valNum == 0) {
-        for (std::uint32_t jj = 0; jj < eqtlinfo._snpNum; jj++) {
-          float beta = eqtlinfo._bxz[0][jj];
-          float se = eqtlinfo._sexz[0][jj];
+      if (eqtlinfo.val_num_ == 0) {
+        for (std::uint32_t jj = 0; jj < eqtlinfo.snp_num_; jj++) {
+          float beta = eqtlinfo.bxz_[0][jj];
+          float se = eqtlinfo.sexz_[0][jj];
           if (fabs(se + 9) < 1e-6) continue;
-          snp_map.insert(std::pair<std::string, int>(eqtlinfo._esi_rs[jj], snpmapsize));
+          snp_map.insert(std::pair<std::string, int>(eqtlinfo.esi_rs_[jj], snpmapsize));
           if (snpmapsize < snp_map.size()) {
             snpinfolst tmpinfo;
             tmpinfo.beta = beta;
             tmpinfo.se = se;
-            tmpinfo.snpchr = eqtlinfo._esi_chr[jj];
-            strcpy2(&tmpinfo.snprs, eqtlinfo._esi_rs[jj]);
-            strcpy2(&tmpinfo.a1, eqtlinfo._esi_allele1[jj]);
-            strcpy2(&tmpinfo.a2, eqtlinfo._esi_allele2[jj]);
-            tmpinfo.bp = eqtlinfo._esi_bp[jj];
+            tmpinfo.snpchr = eqtlinfo.esi_chr_[jj];
+            strcpy2(&tmpinfo.snprs, eqtlinfo.esi_rs_[jj]);
+            strcpy2(&tmpinfo.a1, eqtlinfo.esi_allele1_[jj]);
+            strcpy2(&tmpinfo.a2, eqtlinfo.esi_allele2_[jj]);
+            tmpinfo.bp = eqtlinfo.esi_bp_[jj];
             snpinfo.push_back(tmpinfo);
             snpmapsize = snp_map.size();
           } else {
             printf("WARNING: duplicate SNP %s of probe %s found in different summary data files.\n",
-                   eqtlinfo._esi_rs[jj].c_str(), prbname.c_str());
+                   eqtlinfo.esi_rs_[jj].c_str(), prbname.c_str());
           }
         }
       } else {
-        for (std::uint32_t ii = 0; ii < eqtlinfo._probNum; ii++)  // eqtlinfo._probNum should be 1 here
+        for (std::uint32_t ii = 0; ii < eqtlinfo.prob_num_; ii++)  // eqtlinfo._probNum should be 1 here
         {
-          std::uint64_t proid = eqtlinfo._include[ii];
-          std::uint64_t pos = eqtlinfo._cols[proid << 1];
-          std::uint64_t pos1 = eqtlinfo._cols[(proid << 1) + 1];
+          std::uint64_t proid = eqtlinfo.include_[ii];
+          std::uint64_t pos = eqtlinfo.cols_[proid << 1];
+          std::uint64_t pos1 = eqtlinfo.cols_[(proid << 1) + 1];
           std::uint64_t num = pos1 - pos;
           for (int jj = 0; jj < num; jj++) {
-            double beta = eqtlinfo._val[pos + jj];
-            double se = eqtlinfo._val[pos + jj + num];
+            double beta = eqtlinfo.val_[pos + jj];
+            double se = eqtlinfo.val_[pos + jj + num];
             if (fabs(se + 9) < 1e-6) continue;
-            int rowid = eqtlinfo._rowid[pos + jj];
-            snp_map.insert(std::pair<std::string, int>(eqtlinfo._esi_rs[rowid], snpmapsize));
+            int rowid = eqtlinfo.rowid_[pos + jj];
+            snp_map.insert(std::pair<std::string, int>(eqtlinfo.esi_rs_[rowid], snpmapsize));
             if (snpmapsize < snp_map.size()) {
               snpinfolst tmpinfo;
               tmpinfo.beta = beta;
               tmpinfo.se = se;
-              tmpinfo.snpchr = eqtlinfo._esi_chr[rowid];
-              strcpy2(&tmpinfo.snprs, eqtlinfo._esi_rs[rowid]);
-              strcpy2(&tmpinfo.a1, eqtlinfo._esi_allele1[rowid]);
-              strcpy2(&tmpinfo.a2, eqtlinfo._esi_allele2[rowid]);
-              tmpinfo.bp = eqtlinfo._esi_bp[rowid];
+              tmpinfo.snpchr = eqtlinfo.esi_chr_[rowid];
+              strcpy2(&tmpinfo.snprs, eqtlinfo.esi_rs_[rowid]);
+              strcpy2(&tmpinfo.a1, eqtlinfo.esi_allele1_[rowid]);
+              strcpy2(&tmpinfo.a2, eqtlinfo.esi_allele2_[rowid]);
+              tmpinfo.bp = eqtlinfo.esi_bp_[rowid];
               snpinfo.push_back(tmpinfo);
               snpmapsize = snp_map.size();
             } else {
               printf("WARNING: duplicate SNP %s of probe %s found in different summary data files.\n",
-                     eqtlinfo._esi_rs[rowid].c_str(), prbname.c_str());
+                     eqtlinfo.esi_rs_[rowid].c_str(), prbname.c_str());
             }
           }
         }
@@ -1719,7 +1719,7 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
     std::uint64_t rowSTART = 0;
     std::uint64_t valSTART = 0;
     if (filetype == SPARSE_FILE_TYPE_3F || filetype == SPARSE_FILE_TYPE_3) {
-      std::uint64_t colNum = (eqtlinfo._probNum << 1) + 1;
+      std::uint64_t colNum = (eqtlinfo.prob_num_ << 1) + 1;
       fseek(fptr, 0L, SEEK_END);
       std::uint64_t lSize = ftell(fptr);
       fseek(fptr, 0L, SEEK_SET);
@@ -1738,13 +1738,13 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
           }
         }
         tmp = readint(fptr);
-        if (tmp != eqtlinfo._snpNum) {
+        if (tmp != eqtlinfo.snp_num_) {
           printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n",
                  besdfile.c_str());
           exit(EXIT_FAILURE);
         }
         tmp = readint(fptr);
-        if (tmp != eqtlinfo._probNum) {
+        if (tmp != eqtlinfo.prob_num_) {
           printf("ERROR: The probes in your .epi file are not in consistency with the one in .besd file %s.\n",
                  besdfile.c_str());
           exit(EXIT_FAILURE);
@@ -1786,9 +1786,9 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
       valSTART = descriptive * sizeof(std::uint32_t) + sizeof(std::uint64_t) + colNum * sizeof(std::uint64_t) +
                  valNum * sizeof(std::uint32_t);
 
-      for (int j = 0; j < eqtlinfo._probNum; j++) {
+      for (int j = 0; j < eqtlinfo.prob_num_; j++) {
         snpinfo.clear();
-        std::string curprb = eqtlinfo._epi_prbID[j];
+        std::string curprb = eqtlinfo.epi_prb_id_[j];
         iter = epi_map.find(curprb);
         int prbindx = iter->second;
         if (probeinfo[prbindx].besdpath.size() > 1)  // or if(probeinfo[prbindx].beta_se.size()>0)
@@ -1832,11 +1832,11 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
             snpinfolst tmpinfo;
             tmpinfo.beta = beta;
             tmpinfo.se = se;
-            tmpinfo.snpchr = eqtlinfo._esi_chr[rowid];
-            strcpy2(&tmpinfo.snprs, eqtlinfo._esi_rs[rowid]);
-            strcpy2(&tmpinfo.a1, eqtlinfo._esi_allele1[rowid]);
-            strcpy2(&tmpinfo.a2, eqtlinfo._esi_allele2[rowid]);
-            tmpinfo.bp = eqtlinfo._esi_bp[rowid];
+            tmpinfo.snpchr = eqtlinfo.esi_chr_[rowid];
+            strcpy2(&tmpinfo.snprs, eqtlinfo.esi_rs_[rowid]);
+            strcpy2(&tmpinfo.a1, eqtlinfo.esi_allele1_[rowid]);
+            strcpy2(&tmpinfo.a2, eqtlinfo.esi_allele2_[rowid]);
+            tmpinfo.bp = eqtlinfo.esi_bp_[rowid];
             snpinfo.push_back(tmpinfo);
             rowidx.push_back(rowid);
           }
@@ -1853,8 +1853,8 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
                             // sort should be implement here.
 
           probeinfolst prbifo;
-          prbifo.bp = eqtlinfo._epi_bp[j];         // probeinfo[prbindx].bp;
-          prbifo.probechr = eqtlinfo._epi_chr[j];  // probeinfo[prbindx].probechr;
+          prbifo.bp = eqtlinfo.epi_bp_[j];         // probeinfo[prbindx].bp;
+          prbifo.probechr = eqtlinfo.epi_chr_[j];  // probeinfo[prbindx].probechr;
           strcpy2(&prbifo.probeId, curprb);        // probeinfo[prbindx].probeId;
 
           std::vector<int> slct_idx;
@@ -1909,13 +1909,13 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
           }
         }
         tmp = readint(fptr);
-        if (tmp != eqtlinfo._snpNum) {
+        if (tmp != eqtlinfo.snp_num_) {
           printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n",
                  besdfile.c_str());
           exit(EXIT_FAILURE);
         }
         tmp = readint(fptr);
-        if (tmp != eqtlinfo._probNum) {
+        if (tmp != eqtlinfo.prob_num_) {
           printf("ERROR: The probes in your .epi file are not in consistency with the one in .besd file %s.\n",
                  besdfile.c_str());
           exit(EXIT_FAILURE);
@@ -1923,17 +1923,17 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
         for (int k = 4; k < RESERVEDUNITS; k++) readint(fptr);
       }
 
-      auto* tmpbetase = static_cast<float*>(malloc(sizeof(float) * eqtlinfo._snpNum << 1));
+      auto* tmpbetase = static_cast<float*>(malloc(sizeof(float) * eqtlinfo.snp_num_ << 1));
       if (nullptr == tmpbetase) {
         printf("ERROR: Can't malloc the reading cols buffer for %llu MB.\n",
-               static_cast<unsigned long long>(eqtlinfo._snpNum >> 17));
+               static_cast<unsigned long long>(eqtlinfo.snp_num_ >> 17));
         exit(EXIT_FAILURE);
       }
 
-      for (int j = 0; j < eqtlinfo._probNum; j++) {
+      for (int j = 0; j < eqtlinfo.prob_num_; j++) {
         snpinfo.clear();
         std::vector<std::uint32_t> rowidx;
-        std::string curprb = eqtlinfo._epi_prbID[j];
+        std::string curprb = eqtlinfo.epi_prb_id_[j];
         iter = epi_map.find(curprb);
         int prbindx = iter->second;
         if (probeinfo[prbindx].besdpath.size() > 1) {
@@ -1944,22 +1944,22 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
               curprb.c_str(), probeinfo[prbindx].besdpath.size());
           exit(EXIT_FAILURE);
         }
-        memset(tmpbetase, 0, sizeof(float) * eqtlinfo._snpNum << 1);
-        fseek(fptr, ((j << 1) * eqtlinfo._snpNum + descriptive) << 2, SEEK_SET);
-        fread(tmpbetase, sizeof(float), eqtlinfo._snpNum << 1, fptr);
-        for (std::uint32_t jj = 0; jj < eqtlinfo._snpNum; jj++) {
+        memset(tmpbetase, 0, sizeof(float) * eqtlinfo.snp_num_ << 1);
+        fseek(fptr, ((j << 1) * eqtlinfo.snp_num_ + descriptive) << 2, SEEK_SET);
+        fread(tmpbetase, sizeof(float), eqtlinfo.snp_num_ << 1, fptr);
+        for (std::uint32_t jj = 0; jj < eqtlinfo.snp_num_; jj++) {
           float beta = tmpbetase[jj];
-          float se = tmpbetase[jj + eqtlinfo._snpNum];
+          float se = tmpbetase[jj + eqtlinfo.snp_num_];
           if (fabs(se + 9) < 1e-6) continue;
 
           snpinfolst tmpinfo;
           tmpinfo.beta = beta;
           tmpinfo.se = se;
-          tmpinfo.snpchr = eqtlinfo._esi_chr[jj];
-          strcpy2(&tmpinfo.snprs, eqtlinfo._esi_rs[jj]);
-          strcpy2(&tmpinfo.a1, eqtlinfo._esi_allele1[jj]);
-          strcpy2(&tmpinfo.a2, eqtlinfo._esi_allele2[jj]);
-          tmpinfo.bp = eqtlinfo._esi_bp[jj];
+          tmpinfo.snpchr = eqtlinfo.esi_chr_[jj];
+          strcpy2(&tmpinfo.snprs, eqtlinfo.esi_rs_[jj]);
+          strcpy2(&tmpinfo.a1, eqtlinfo.esi_allele1_[jj]);
+          strcpy2(&tmpinfo.a2, eqtlinfo.esi_allele2_[jj]);
+          tmpinfo.bp = eqtlinfo.esi_bp_[jj];
           snpinfo.push_back(tmpinfo);
           rowidx.push_back(jj);
         }
@@ -1971,8 +1971,8 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
                             // sort should be implement here.
 
           probeinfolst prbifo;
-          prbifo.bp = eqtlinfo._epi_bp[j];         // probeinfo[prbindx].bp;
-          prbifo.probechr = eqtlinfo._epi_chr[j];  // probeinfo[prbindx].probechr;
+          prbifo.bp = eqtlinfo.epi_bp_[j];         // probeinfo[prbindx].bp;
+          prbifo.probechr = eqtlinfo.epi_chr_[j];  // probeinfo[prbindx].probechr;
           strcpy2(&prbifo.probeId, curprb);        // probeinfo[prbindx].probeId;
 
           std::vector<int> slct_idx;
@@ -2040,7 +2040,7 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
   } else {
     ten_ints[1] = -9;
   }
-  ten_ints[2] = static_cast<int>(eqtlinfo._snpNum);
+  ten_ints[2] = static_cast<int>(eqtlinfo.snp_num_);
   ten_ints[3] = static_cast<int>(epiNum);
   for (int i = 4; i < RESERVEDUNITS; i++) ten_ints[i] = -9;
   fwrite(&ten_ints[0], sizeof(int), RESERVEDUNITS, smr1);
@@ -2217,12 +2217,12 @@ void get_snpinfo_cur_prb_sparse(std::vector<snpinfolst>& snpinfo, FILE* fptr, st
   std::uint64_t pos1 = *(ptr + (pid << 1) + 1);  // SE START
   std::uint64_t num = pos1 - pos;
   std::uint64_t real_num = 0;
-  int probechr = etmp->_epi_chr[pid];
+  int probechr = etmp->epi_chr_[pid];
   int hybridstart = -9;
   int hybridend = -9;
   if (rmTechnicaleQTL) {
-    hybridstart = etmp->_epi_start[pid];
-    hybridend = etmp->_epi_end[pid];
+    hybridstart = etmp->epi_start_[pid];
+    hybridend = etmp->epi_end_[pid];
   }
   bool nufreqwarnflg = false;
   char* row_char_ptr;
@@ -2253,13 +2253,13 @@ void get_snpinfo_cur_prb_sparse(std::vector<snpinfolst>& snpinfo, FILE* fptr, st
     std::map<int, int>::iterator iter;
     iter = _incld_id_map.find(rid);
     if (iter != _incld_id_map.end()) {
-      strcpy2(&snpinfotmp.snprs, etmp->_esi_rs[rid]);
-      snpinfotmp.snpchr = etmp->_esi_chr[rid];
-      snpinfotmp.bp = etmp->_esi_bp[rid];
-      snpinfotmp.gd = etmp->_esi_gd[rid];
-      strcpy2(&snpinfotmp.a1, etmp->_esi_allele1[rid]);
-      strcpy2(&snpinfotmp.a2, etmp->_esi_allele2[rid]);
-      snpinfotmp.freq = etmp->_esi_freq[rid];
+      strcpy2(&snpinfotmp.snprs, etmp->esi_rs_[rid]);
+      snpinfotmp.snpchr = etmp->esi_chr_[rid];
+      snpinfotmp.bp = etmp->esi_bp_[rid];
+      snpinfotmp.gd = etmp->esi_gd_[rid];
+      strcpy2(&snpinfotmp.a1, etmp->esi_allele1_[rid]);
+      strcpy2(&snpinfotmp.a2, etmp->esi_allele2_[rid]);
+      snpinfotmp.freq = etmp->esi_freq_[rid];
       snpinfotmp.beta = *(val_ptr + j);
       snpinfotmp.se = *(val_ptr + j + num);
       double ztmp = snpinfotmp.beta / snpinfotmp.se;
@@ -2271,7 +2271,7 @@ void get_snpinfo_cur_prb_sparse(std::vector<snpinfolst>& snpinfo, FILE* fptr, st
         if (pval < pexsnp) continue;
       }
       if (rmTechnicaleQTL) {
-        if (etmp->_esi_chr[rid] == probechr && etmp->_esi_bp[rid] >= hybridstart && etmp->_esi_bp[rid] <= hybridend &&
+        if (etmp->esi_chr_[rid] == probechr && etmp->esi_bp_[rid] >= hybridstart && etmp->esi_bp_[rid] <= hybridend &&
             pval <= pTech) {
           techHit = true;
         }
@@ -2439,30 +2439,30 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
   std::string epifile = std::string(outFileName) + std::string(".epi");
   std::ofstream epi(epifile.c_str());
   if (!epi) throw std::runtime_error("Error: can not open the EPI file " + epifile + " to save!");
-  for (int j = 0; j < etmp._include.size(); j++) {
-    epi << etmp._epi_chr[etmp._include[j]] << '\t' << etmp._epi_prbID[etmp._include[j]] << '\t'
-        << etmp._epi_gd[etmp._include[j]] << '\t' << etmp._epi_bp[etmp._include[j]] << '\t'
-        << etmp._epi_gene[etmp._include[j]] << '\t' << etmp._epi_orien[etmp._include[j]] << '\n';
+  for (int j = 0; j < etmp.include_.size(); j++) {
+    epi << etmp.epi_chr_[etmp.include_[j]] << '\t' << etmp.epi_prb_id_[etmp.include_[j]] << '\t'
+        << etmp.epi_gd_[etmp.include_[j]] << '\t' << etmp.epi_bp_[etmp.include_[j]] << '\t'
+        << etmp.epi_gene_[etmp.include_[j]] << '\t' << etmp.epi_orien_[etmp.include_[j]] << '\n';
   }
   epi.close();
-  printf("%ld probes have been saved in the file %s.\n", etmp._include.size(), epifile.c_str());
+  printf("%ld probes have been saved in the file %s.\n", etmp.include_.size(), epifile.c_str());
 
   printf("\nGenerating the .esi file...\n");
   std::map<std::string, int> esi_map;
-  std::vector<std::string> esi_rs(etmp._esi_include.size());
+  std::vector<std::string> esi_rs(etmp.esi_include_.size());
   std::string esifile = std::string(outFileName) + std::string(".esi");
   std::ofstream esi(esifile.c_str());
   if (!esi) throw std::runtime_error("Error: can not open the ESI file to save.\n");
-  for (long j = 0; j < etmp._esi_include.size(); j++) {
-    esi << etmp._esi_chr[etmp._esi_include[j]] << '\t' << etmp._esi_rs[etmp._esi_include[j]] << '\t'
-        << etmp._esi_gd[etmp._esi_include[j]] << '\t' << etmp._esi_bp[etmp._esi_include[j]] << '\t'
-        << etmp._esi_allele1[etmp._esi_include[j]] << '\t' << etmp._esi_allele2[etmp._esi_include[j]] << '\t'
-        << etmp._esi_freq[etmp._esi_include[j]] << '\n';
-    esi_map.insert(std::pair<std::string, int>(etmp._esi_rs[etmp._esi_include[j]], j));
-    esi_rs[j] = etmp._esi_rs[etmp._esi_include[j]];
+  for (long j = 0; j < etmp.esi_include_.size(); j++) {
+    esi << etmp.esi_chr_[etmp.esi_include_[j]] << '\t' << etmp.esi_rs_[etmp.esi_include_[j]] << '\t'
+        << etmp.esi_gd_[etmp.esi_include_[j]] << '\t' << etmp.esi_bp_[etmp.esi_include_[j]] << '\t'
+        << etmp.esi_allele1_[etmp.esi_include_[j]] << '\t' << etmp.esi_allele2_[etmp.esi_include_[j]] << '\t'
+        << etmp.esi_freq_[etmp.esi_include_[j]] << '\n';
+    esi_map.insert(std::pair<std::string, int>(etmp.esi_rs_[etmp.esi_include_[j]], j));
+    esi_rs[j] = etmp.esi_rs_[etmp.esi_include_[j]];
   }
   esi.close();
-  printf("%ld SNPs have been saved in the file %s.\n", etmp._esi_include.size(), esifile.c_str());
+  printf("%ld SNPs have been saved in the file %s.\n", etmp.esi_include_.size(), esifile.c_str());
 
   printf("\nGenerating the .besd file...\n");
   std::string esdfile = std::string(outFileName) + std::string(".besd");
@@ -2475,7 +2475,7 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
   std::uint32_t ft2save = SPARSE_FILE_TYPE_3;
   int ssck = -9;
 
-  std::vector<std::uint64_t> cols((etmp._include.size() << 1) + 1);
+  std::vector<std::uint64_t> cols((etmp.include_.size() << 1) + 1);
   ;
   std::vector<std::uint32_t> rowids;
   std::vector<float> val;
@@ -2489,10 +2489,10 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
 
   std::map<int, int> _incld_id_map;
   long size = 0;
-  for (int i = 0; i < etmp._esi_include.size(); i++) {
-    _incld_id_map.insert(std::pair<int, int>(etmp._esi_include[i], i));
+  for (int i = 0; i < etmp.esi_include_.size(); i++) {
+    _incld_id_map.insert(std::pair<int, int>(etmp.esi_include_[i], i));
     if (size == _incld_id_map.size())
-      throw std::runtime_error("Error: Duplicated SNP IDs found: \"" + etmp._esi_rs[etmp._esi_include[i]] + "\".");
+      throw std::runtime_error("Error: Duplicated SNP IDs found: \"" + etmp.esi_rs_[etmp.esi_include_[i]] + "\".");
     size = _incld_id_map.size();
   }
   std::uint32_t filetype = readuint32(fptr);
@@ -2504,7 +2504,7 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
   std::uint64_t rowSTART = 0;
   std::uint64_t valSTART = 0;
   if (filetype == SPARSE_FILE_TYPE_3F || filetype == SPARSE_FILE_TYPE_3) {
-    std::uint64_t colNum = (etmp._probNum << 1) + 1;
+    std::uint64_t colNum = (etmp.prob_num_ << 1) + 1;
     fseek(fptr, 0L, SEEK_END);
     std::uint64_t lSize = ftell(fptr);
     fseek(fptr, 0L, SEEK_SET);
@@ -2515,13 +2515,13 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
         printf("The sample size is %d.\n", ssck);
       }
       int tmp = readint(fptr);
-      if (tmp != etmp._snpNum) {
+      if (tmp != etmp.snp_num_) {
         printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n",
                besdfile.c_str());
         exit(EXIT_FAILURE);
       }
       tmp = readint(fptr);
-      if (tmp != etmp._probNum) {
+      if (tmp != etmp.prob_num_) {
         printf("ERROR: The probes in your .epi file are not in consistency with the one in .besd file %s.\n",
                besdfile.c_str());
         exit(EXIT_FAILURE);
@@ -2571,13 +2571,13 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
         printf("The sample size is %d.\n", ssck);
       }
       int tmp = readint(fptr);
-      if (tmp != etmp._snpNum) {
+      if (tmp != etmp.snp_num_) {
         printf("ERROR: The SNPs in your .esi file are not in consistency with the one in .besd file %s.\n",
                besdfile.c_str());
         exit(EXIT_FAILURE);
       }
       tmp = readint(fptr);
-      if (tmp != etmp._probNum) {
+      if (tmp != etmp.prob_num_) {
         printf("ERROR: The probes in your .epi file are not in consistency with the one in .besd file %s.\n",
                besdfile.c_str());
         exit(EXIT_FAILURE);
@@ -2585,7 +2585,7 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
       for (int k = 4; k < RESERVEDUNITS; k++) readint(fptr);
     }
 
-    buffer = static_cast<char*>(malloc(sizeof(char) * etmp._snpNum << 3));
+    buffer = static_cast<char*>(malloc(sizeof(char) * etmp.snp_num_ << 3));
     if (buffer == nullptr) {
       printf("Memory error when reading dense BESD file.\n");
       exit(EXIT_FAILURE);
@@ -2644,46 +2644,46 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
     fflush(qcsryfptr);
   }
   double disp = 0;
-  for (int i = 0; i < etmp._include.size(); i++) {
-    progress(i, disp, static_cast<int>(etmp._include.size()));
+  for (int i = 0; i < etmp.include_.size(); i++) {
+    progress(i, disp, static_cast<int>(etmp.include_.size()));
 
     techHit = false;
     bool nufreqwarnflg = false;
-    std::string prbname = etmp._epi_prbID[etmp._include[i]];
-    int prbbp = etmp._epi_bp[etmp._include[i]];
+    std::string prbname = etmp.epi_prb_id_[etmp.include_[i]];
+    int prbbp = etmp.epi_bp_[etmp.include_[i]];
     std::vector<std::uint32_t> tmprid;
     std::vector<float> tmpse;
     snpinfo.clear();
-    std::uint64_t pid = etmp._include[i];
+    std::uint64_t pid = etmp.include_[i];
     if (filetype == SPARSE_FILE_TYPE_3F || filetype == SPARSE_FILE_TYPE_3)
       get_snpinfo_cur_prb_sparse(snpinfo, fptr, pid, ptr, rowSTART, valSTART, &etmp, _incld_id_map, qcflag,
                                  rmTechnicaleQTL, techHit, ptech, pinsnp, pexsnp);
     else {
-      int probechr = etmp._epi_chr[pid];
+      int probechr = etmp.epi_chr_[pid];
       int hybridstart = -9;
       int hybridend = -9;
       if (rmTechnicaleQTL) {
-        hybridstart = etmp._epi_start[pid];
-        hybridend = etmp._epi_end[pid];
+        hybridstart = etmp.epi_start_[pid];
+        hybridend = etmp.epi_end_[pid];
       }
 
-      fseek(fptr, ((pid << 1) * etmp._snpNum + descriptive) << 2, SEEK_SET);
-      memset(buffer, 0, sizeof(char) * etmp._snpNum << 3);
-      fread(buffer, sizeof(char), etmp._snpNum << 3, fptr);
+      fseek(fptr, ((pid << 1) * etmp.snp_num_ + descriptive) << 2, SEEK_SET);
+      memset(buffer, 0, sizeof(char) * etmp.snp_num_ << 3);
+      fread(buffer, sizeof(char), etmp.snp_num_ << 3, fptr);
       auto* ft = reinterpret_cast<float*>(buffer);
-      float* se_ptr = ft + etmp._snpNum;
-      for (int j = 0; j < etmp._esi_include.size(); j++) {
-        float se = *(se_ptr + etmp._esi_include[j]);
+      float* se_ptr = ft + etmp.snp_num_;
+      for (int j = 0; j < etmp.esi_include_.size(); j++) {
+        float se = *(se_ptr + etmp.esi_include_[j]);
         if (fabs(se + 9) > 1e-6) {
           snpinfolst snpinfotmp;
-          strcpy2(&snpinfotmp.snprs, etmp._esi_rs[etmp._esi_include[j]]);
-          snpinfotmp.snpchr = etmp._esi_chr[etmp._esi_include[j]];
-          snpinfotmp.bp = etmp._esi_bp[etmp._esi_include[j]];
-          snpinfotmp.gd = etmp._esi_gd[etmp._esi_include[j]];
-          strcpy2(&snpinfotmp.a1, etmp._esi_allele1[etmp._esi_include[j]]);
-          strcpy2(&snpinfotmp.a2, etmp._esi_allele2[etmp._esi_include[j]]);
-          snpinfotmp.freq = etmp._esi_freq[etmp._esi_include[j]];
-          snpinfotmp.beta = *(ft + etmp._esi_include[j]);
+          strcpy2(&snpinfotmp.snprs, etmp.esi_rs_[etmp.esi_include_[j]]);
+          snpinfotmp.snpchr = etmp.esi_chr_[etmp.esi_include_[j]];
+          snpinfotmp.bp = etmp.esi_bp_[etmp.esi_include_[j]];
+          snpinfotmp.gd = etmp.esi_gd_[etmp.esi_include_[j]];
+          strcpy2(&snpinfotmp.a1, etmp.esi_allele1_[etmp.esi_include_[j]]);
+          strcpy2(&snpinfotmp.a2, etmp.esi_allele2_[etmp.esi_include_[j]]);
+          snpinfotmp.freq = etmp.esi_freq_[etmp.esi_include_[j]];
+          snpinfotmp.beta = *(ft + etmp.esi_include_[j]);
           snpinfotmp.se = se;
           double ztmp = snpinfotmp.beta / snpinfotmp.se;
           double pval = pchisq(ztmp * ztmp, 1);
@@ -2694,8 +2694,8 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
             if (pval < pexsnp) continue;
           }
           if (rmTechnicaleQTL) {
-            if (etmp._esi_chr[etmp._esi_include[j]] == probechr && etmp._esi_bp[etmp._esi_include[j]] >= hybridstart &&
-                etmp._esi_bp[etmp._esi_include[j]] <= hybridend && pval <= ptech) {
+            if (etmp.esi_chr_[etmp.esi_include_[j]] == probechr && etmp.esi_bp_[etmp.esi_include_[j]] >= hybridstart &&
+                etmp.esi_bp_[etmp.esi_include_[j]] <= hybridend && pval <= ptech) {
               techHit = true;
             }
           }
@@ -2726,15 +2726,15 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
     if (rmTechnicaleQTL && techHit)
       printf("Probe %s contains technical SNPs. The cis-region of this probe would be removed.\n", prbname.c_str());
     probeinfolst prbifo;
-    prbifo.bp = etmp._epi_bp[etmp._include[i]];
-    prbifo.probechr = etmp._epi_chr[etmp._include[i]];
-    strcpy2(&prbifo.probeId, etmp._epi_prbID[etmp._include[i]]);
-    strcpy2(&prbifo.genename, etmp._epi_gene[etmp._include[i]]);
-    prbifo.orien = etmp._epi_orien[etmp._include[i]];
-    if (etmp._epi_start.size() > 0 && etmp._epi_end.size() > 0)  // remove technical eQTL
+    prbifo.bp = etmp.epi_bp_[etmp.include_[i]];
+    prbifo.probechr = etmp.epi_chr_[etmp.include_[i]];
+    strcpy2(&prbifo.probeId, etmp.epi_prb_id_[etmp.include_[i]]);
+    strcpy2(&prbifo.genename, etmp.epi_gene_[etmp.include_[i]]);
+    prbifo.orien = etmp.epi_orien_[etmp.include_[i]];
+    if (etmp.epi_start_.size() > 0 && etmp.epi_end_.size() > 0)  // remove technical eQTL
     {
-      prbifo.start = etmp._epi_start[etmp._include[i]];
-      prbifo.end = etmp._epi_end[etmp._include[i]];
+      prbifo.start = etmp.epi_start_[etmp.include_[i]];
+      prbifo.end = etmp.epi_end_[etmp.include_[i]];
     }
 
     //  QC
@@ -2804,8 +2804,8 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
   } else {
     ten_ints[1] = -9;
   }
-  ten_ints[2] = static_cast<int>(etmp._esi_include.size());
-  ten_ints[3] = static_cast<int>(etmp._include.size());
+  ten_ints[2] = static_cast<int>(etmp.esi_include_.size());
+  ten_ints[3] = static_cast<int>(etmp.include_.size());
   for (int i = 4; i < RESERVEDUNITS; i++) ten_ints[i] = -9;
   fwrite(&ten_ints[0], sizeof(int), RESERVEDUNITS, smr1);
 
@@ -2817,7 +2817,7 @@ void make_sparse_besd(char* eqtlFileName, char* outFileName, int cis_itvl, int t
   fclose(smr1);
 
   printf("Summary data of the specified SNPs and probes has been saved in %s.\n", logfname.c_str());
-  std::cout << "\nEffect sizes (beta) and SE for " << etmp._include.size()
+  std::cout << "\nEffect sizes (beta) and SE for " << etmp.include_.size()
             << " Probes have been saved in a binary file [" + esdfile + "]." << std::endl;
 
   if (buffer) free(buffer);

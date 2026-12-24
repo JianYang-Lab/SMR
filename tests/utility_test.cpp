@@ -261,13 +261,13 @@ void test_mmap_fstat_failure() {
 
 void test_binfo_is_x() {
   smr::BedData bdata{};
-  bdata._autosome_num = 22;
+  bdata.autosome_num_ = 22;
   check(!bdata.is_x(0), "is_x zero false");
   check(!bdata.is_x(1), "is_x chr1 false");
   check(!bdata.is_x(22), "is_x chr22 false");
   check(bdata.is_x(23), "is_x chrX (23) true");
   check(!bdata.is_x(24), "is_x chrY (24) false");
-  bdata._autosome_num = 19;
+  bdata.autosome_num_ = 19;
   check(bdata.is_x(20), "is_x uses configured autosome count");
 }
 

@@ -62,8 +62,8 @@ void read_gwas_data(GwasData* gdata, char* gwasFileName, bool enableGwasComments
   gdata->seyz.reserve(est_lines);
   gdata->pvalue.reserve(est_lines);
   gdata->splSize.reserve(est_lines);
-  gdata->_include.reserve(est_lines);
-  gdata->_snp_name_map.reserve(est_lines);
+  gdata->include_.reserve(est_lines);
+  gdata->snp_name_map_.reserve(est_lines);
 
   std::string_view cols[12];
   while (std::fgets(buf, static_cast<int>(MAX_LINE_SIZE), gwas_fp)) {
@@ -94,7 +94,7 @@ void read_gwas_data(GwasData* gdata, char* gwasFileName, bool enableGwasComments
       fmt::print("WARNING: Duplicated SNP ID '{}' has been changed to '{}'.\n", snp_id, renamed);
       snp_id = std::move(renamed);
     }
-    gdata->_snp_name_map.emplace(snp_id, lineNumNoComments);
+    gdata->snp_name_map_.emplace(snp_id, lineNumNoComments);
     gdata->snpName.push_back(std::move(snp_id));
     if (is_na_view(cols[1])) {
       std::fclose(gwas_fp);
@@ -136,11 +136,11 @@ void read_gwas_data(GwasData* gdata, char* gwasFileName, bool enableGwasComments
 
     gdata->pvalue.push_back(parse_double_view(cols[6]));
     gdata->splSize.push_back(parse_int_view(cols[7]));
-    gdata->_include.push_back(lineNumNoComments);
+    gdata->include_.push_back(lineNumNoComments);
     lineNumNoComments++;
     lineNumWithComments++;
   }
-  gdata->snpNum = gdata->_include.size();
+  gdata->snpNum = gdata->include_.size();
   fmt::print("GWAS summary data of {} SNPs to be included from [{}].\n", gdata->snpNum, gwasFileName);
   std::fclose(gwas_fp);
 }

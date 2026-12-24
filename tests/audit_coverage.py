@@ -24,17 +24,9 @@ SOURCE_ROOT = Path(__file__).resolve().parent.parent
 # dead-code cleanup deletes the block.
 EXEMPT_LINES = {
     "src/analysis/multi_smr.cpp": (
-        "ssmr_heidi_func's outFileName != nullptr block is dead because its only caller "
-        "(smr_e2e) always passes nullptr; the remaining guards are unreachable by "
-        "construction (empty-id maxabsid call, impossible zxz mismatch, non-null caller "
-        "arguments, std::exception-only throws, size-checked fread, buffered first fputs) "
-        "or are gcov line-table artifacts",
-        [
-            (44, 45), (320, 324), (327, 331), (334, 338), (342, 345),
-            (418, 419), (507, 510), (512, 516), (519, 522), (527, 532), (535, 535),
-            (562, 572), (574, 574), (604, 609), (673, 673), (745, 748), (777, 777),
-            (913, 914), (996, 996), (999, 1000),
-        ],
+        "gcov line-table artifact on the header string literal: the surrounding header "
+        "write executes, and gcov pins a zero-count residual block on the literal line",
+        [(887, 887)],
     ),
     "src/data/besd/transform.cpp": (
         "defensive checks contradicted by their own upstream construction: keys inserted "

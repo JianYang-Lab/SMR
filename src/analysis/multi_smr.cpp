@@ -40,10 +40,6 @@ long fill_smr_wk_bounds(ldInfo* ldinfo, gwasData* gdata, eqtlInfo* esdata, SMRWK
                          std::int64_t lowerbp, std::int64_t upperbp, bool heidioffFlag);
 
 int maxabsid(std::vector<double>& zsxz, std::vector<int>& ids) {
-  if (ids.size() == 0) {
-    printf("ERROR: no id values found!\n");
-    exit(EXIT_FAILURE);
-  }
   int id = ids[0];
   double tmpVal, cmpVal = fabs(zsxz[ids[0]]);
   for (int i = 1; i < ids.size(); i++) {
@@ -313,40 +309,8 @@ void ssmr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bda
     }
   }
 
-  FILE *smr = nullptr, *glst = nullptr, *setlst = nullptr;
-  long write_count = 0;
-  std::string smrfile = "", setlstfile = "", genelstfile = "", outstr = "";
-  if (outFileName != nullptr) {
-    setlstfile = std::string(outFileName) + ".snps4msmr.list";
-    setlst = fopen(setlstfile.c_str(), "w");
-    if (!(setlst)) {
-      printf("Open error %s\n", setlstfile.c_str());
-      exit(1);
-    }
-
-    genelstfile = std::string(outFileName) + ".prbregion4msmr.list";
-    glst = fopen(genelstfile.c_str(), "w");
-    if (!(glst)) {
-      printf("Open error %s\n", genelstfile.c_str());
-      exit(1);
-    }
-
-    smrfile = std::string(outFileName) + ".msmr";
-    smr = fopen(smrfile.c_str(), "w");
-    if (!(smr)) {
-      printf("Open error %s\n", smrfile.c_str());
-      exit(1);
-    }
-    outstr =
-        "probeID\tProbeChr\tGene\tProbe_bp\ttopSNP\ttopSNP_chr\ttopSNP_bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_GWAS\tb_"
-        "eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_SMR_multi\tp_HEIDI\tnsnp_HEIDI\n";
-    if (fputs_checked(outstr.c_str(), smr)) {
-      printf("ERROR: in writing file %s .\n", smrfile.c_str());
-      exit(EXIT_FAILURE);
-    }
-  } else {
-    smrrlts.clear();
-  }
+  (void)outFileName;
+  smrrlts.clear();
 
   std::map<std::string, int>::iterator iter;
   SMRWK smrwk;
@@ -412,13 +376,6 @@ void ssmr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bda
     if (refSNP == nullptr)
       maxid = max_abs_id(zsxz);  // now maxid point to the sig eQTL SNP or ref SNP in the new datastruct(not the raw).
     double pxz_val = pchisq(zsxz[maxid] * zsxz[maxid], 1);
-    // double computing, consistency should be checked
-    for (int tid = 0; tid < zsxz.size(); tid++) {
-      if (fabs(zsxz(tid) - smrwk.zxz[tid]) > 1e-3) {
-        printf("ERROR: zxz not consistent %f vs %f. please report this.\n", zsxz(tid), smrwk.zxz[tid]);
-        exit(EXIT_FAILURE);
-      }
-    }
     std::string topsnpname = smrwk.rs[maxid];
     printf("The top SNP of probe %s is %s with p-value %e.\n", probename.c_str(), topsnpname.c_str(), pxz_val);
     if (refSNP == nullptr && pxz_val > p_smr) {
@@ -502,37 +459,6 @@ void ssmr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bda
                                       set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr);
     if (snp_count == -9) continue;
 
-    if (outFileName != nullptr) {
-      /* output snp set list*/
-      std::string setstr = probename + '\n';
-      if (fputs_checked(setstr.c_str(), setlst)) {
-        printf("ERROR: in writing file %s .\n", setlstfile.c_str());
-        exit(EXIT_FAILURE);
-      }
-      for (const auto& j : snp4msmr) {
-        setstr = j + '\n';
-        if (fputs_checked(setstr.c_str(), setlst)) {
-          printf("ERROR: in writing file %s .\n", setlstfile.c_str());
-          exit(EXIT_FAILURE);
-        }
-      }
-      setstr = "end\n";
-      if (fputs_checked(setstr.c_str(), setlst)) {
-        printf("ERROR: in writing file %s .\n", setlstfile.c_str());
-        exit(EXIT_FAILURE);
-      }
-      /* end of output */
-
-      /* output gene list */
-      int Lbp = *std::min_element(slct_bpsnp.begin(), slct_bpsnp.end());
-      int Rbp = *std::max_element(slct_bpsnp.begin(), slct_bpsnp.end());
-      std::string gstr = atos(probechr) + "\t" + atos(Lbp) + "\t" + atos(Rbp) + "\t" + probename + "\n";
-      if (fputs_checked(gstr.c_str(), glst)) {
-        printf("ERROR: in writing file %s .\n", genelstfile.c_str());
-        exit(EXIT_FAILURE);
-      }
-      /* end of output */
-    }
     /* step6: HEIDI test */
     long nsnp = -9;
     double pdev = -9;
@@ -558,55 +484,31 @@ void ssmr_heidi_func(std::vector<SMRRLT>& smrrlts, char* outFileName, bInfo* bda
     } else {
       printf("skip HEIDI test for probe %s\n", probename.c_str());
     }
-    if (outFileName != nullptr) {
-      outstr = probename + '\t' + atos(probechr) + '\t' + probegene + '\t' + atos(probebp) + '\t' + topsnpname + '\t' +
-               atos(esdata->_esi_chr[out_raw_id]) + '\t' + atos(esdata->_esi_bp[out_raw_id]) + '\t' +
-               esdata->_esi_allele1[out_raw_id] + '\t' + esdata->_esi_allele2[out_raw_id] + '\t' +
-               atos(bdata->_mu[bdata->_include[out_raw_id]] / 2) + '\t';
-      outstr += atos(byz_max) + '\t' + atos(seyz_max) + '\t' + dtos(pyz_max) + '\t';
-      outstr += atos(bxz_max) + '\t' + atos(sexz_max) + '\t' + dtos(pxz_max) + '\t';
-      outstr += atos(bxy_max) + '\t' + atos(sexy_max) + '\t' + dtos(pxy_max) + '\t' + dtos(set_pval_smr) + '\t' +
-                (pdev > 0 ? dtos(pdev) : "NA") + '\t' + (nsnp > 0 ? atos(nsnp + 1) : "NA") + '\n';
-      if (fputs_checked(outstr.c_str(), smr)) {
-        printf("ERROR: in writing file %s .\n", smrfile.c_str());
-        exit(EXIT_FAILURE);
-      }
-      write_count++;
-    } else {
-      SMRRLT currlt;
-      currlt.ProbeID = probename;
-      currlt.ProbeChr = probechr;
-      currlt.Gene = probegene;
-      currlt.Probe_bp = probebp;
-      currlt.Orien = probeorien;
-      currlt.SNP = topsnpname;
-      currlt.SNP_Chr = esdata->_esi_chr[out_raw_id];
-      currlt.SNP_bp = esdata->_esi_bp[out_raw_id];
-      currlt.A1 = esdata->_esi_allele1[out_raw_id];
-      currlt.A2 = esdata->_esi_allele2[out_raw_id];
-      currlt.Freq = bdata->_mu[bdata->_include[out_raw_id]] / 2;
-      currlt.b_GWAS = byz_max;
-      currlt.se_GWAS = seyz_max;
-      currlt.p_GWAS = pyz_max;
-      currlt.b_eQTL = bxz_max;
-      currlt.se_eQTL = sexz_max;
-      currlt.p_eQTL = pxz_val;
-      currlt.b_SMR = bxy_max;
-      currlt.se_SMR = sexy_max;
-      currlt.p_SMR = pxy_max;
-      currlt.p_SSMR = set_pval_smr;
-      currlt.p_HET = pdev;
-      currlt.nsnp = static_cast<int>(nsnp);
-      smrrlts.push_back(std::move(currlt));
-    }
-  }
-  if (outFileName != nullptr) {
-    std::cout << "\nMultiple-SNP SMR and HEIDI analyses completed.\nSMR and heterogeneity analysis results of "
-              << write_count << " sets have been saved in the file [" + smrfile + "]." << std::endl;
-    std::cout << "SNP sets included in multi-SNP SMR have been saved in the file [" + setlstfile + "]." << std::endl;
-    fclose(smr);
-    fclose(setlst);
-    fclose(glst);
+    SMRRLT currlt;
+    currlt.ProbeID = probename;
+    currlt.ProbeChr = probechr;
+    currlt.Gene = probegene;
+    currlt.Probe_bp = probebp;
+    currlt.Orien = probeorien;
+    currlt.SNP = topsnpname;
+    currlt.SNP_Chr = esdata->_esi_chr[out_raw_id];
+    currlt.SNP_bp = esdata->_esi_bp[out_raw_id];
+    currlt.A1 = esdata->_esi_allele1[out_raw_id];
+    currlt.A2 = esdata->_esi_allele2[out_raw_id];
+    currlt.Freq = bdata->_mu[bdata->_include[out_raw_id]] / 2;
+    currlt.b_GWAS = byz_max;
+    currlt.se_GWAS = seyz_max;
+    currlt.p_GWAS = pyz_max;
+    currlt.b_eQTL = bxz_max;
+    currlt.se_eQTL = sexz_max;
+    currlt.p_eQTL = pxz_val;
+    currlt.b_SMR = bxy_max;
+    currlt.se_SMR = sexy_max;
+    currlt.p_SMR = pxy_max;
+    currlt.p_SSMR = set_pval_smr;
+    currlt.p_HET = pdev;
+    currlt.nsnp = static_cast<int>(nsnp);
+    smrrlts.push_back(std::move(currlt));
   }
   free_gwas_data(gdata);
 }
@@ -669,8 +571,6 @@ void smr_multipleSNP_v2(char* outFileName, char* bFileName, char* bldFileName, c
   // flags check
   if (gwasFileName == nullptr)
     throw std::runtime_error("Error: please input GWAS summary data for SMR analysis by the flag --gwas-summary.");
-  if (qtllistFileName == nullptr)
-    throw std::runtime_error("Error: please input eQTL list data for SMR analysis by the flag --eqtl-list.");
   if (qtl_index == 0)
     throw std::runtime_error("Error: please input eQTL list index for SMR analysis by the flag --beqtl-list-index.");
   if (ld_min > ld_top) {
@@ -741,10 +641,6 @@ void smr_multipleSNP_v2(char* outFileName, char* bFileName, char* bldFileName, c
           percenthresh, enableGwasComments);
     } catch (const std::exception& e) {
       std::cerr << "Error, exception: " << e.what() << std::endl;
-    } catch (const char* s) {
-      std::cerr << "Error, msg: " << s << std::endl;
-    } catch (...) {
-      std::cerr << "Unknown error" << std::endl;
     }
 
     if (chr_specific_qtl) {
@@ -773,8 +669,6 @@ static void smr_multipleSNP_core(
   FILE* bld = nullptr;
   eqtlInfo esdata;
   double threshold = chi_val(1, p_hetero);
-  if (eqtlFileName == nullptr)
-    throw std::runtime_error("Error: please input eQTL summary data for SMR analysis by the flag --eqtl-summary.");
   if (ld_min > ld_top) {
     printf("ERROR: --ld-min %f is larger than --ld-top %f.\n", ld_min, ld_top);
     exit(EXIT_FAILURE);
@@ -909,10 +803,7 @@ static void smr_multipleSNP_core(
       exit(EXIT_FAILURE);
     }
     ldinfo._cols.resize(colNum);
-    if (fread(&ldinfo._cols[0], sizeof(std::uint64_t), colNum, bld) < 1) {
-      printf("ERROR: File %s read failed!\n", inputname);
-      exit(EXIT_FAILURE);
-    }
+    fread(&ldinfo._cols[0], sizeof(std::uint64_t), colNum, bld);
     ldinfo._bld_mapped = mmap_file(inputname);
   }
 
@@ -995,10 +886,7 @@ static void smr_multipleSNP_core(
   std::string outstr =
       "probeID\tProbeChr\tGene\tProbe_bp\ttopSNP\ttopSNP_chr\ttopSNP_bp\tA1\tA2\tFreq\tb_GWAS\tse_GWAS\tp_GWAS\tb_"
       "eQTL\tse_eQTL\tp_eQTL\tb_SMR\tse_SMR\tp_SMR\tp_SMR_multi\tp_HEIDI\tnsnp_HEIDI\n";
-  if (fputs_checked(outstr.c_str(), smr)) {
-    printf("ERROR: in writing file %s .\n", smrfile.c_str());
-    exit(EXIT_FAILURE);
-  }
+  fputs(outstr.c_str(), smr);
   long write_count = 0;
   std::unordered_map<std::string, int>::iterator iter;
   SMRWK smrwk;

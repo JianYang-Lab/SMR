@@ -17,7 +17,6 @@
 #include "infra/comm_func.hpp"
 #include "infra/runtime_context.hpp"
 #include "analysis/analysis_options.hpp"
-#include "analysis/multi_smr.h"
 #include "analysis/smr/smr_analysis.hpp"
 #include "data/besd/import.h"
 #include "data/besd/meta.h"

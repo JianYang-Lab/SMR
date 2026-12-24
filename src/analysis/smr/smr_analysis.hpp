@@ -5,9 +5,42 @@
 #include <unordered_map>
 #include <vector>
 
-#include "SMR_data.hpp"
+#include "data/besd/transform.h"
+#include "data/genotype/bed_file.hpp"
+#include "data/genotype/ld_matrix.hpp"
+#include "data/summary/epi_esi_reader.hpp"
+#include "data/summary/gwas_reader.hpp"
 
 namespace smr {
+
+struct AnalysisOptions;
+struct RuntimeContext;
+
+struct SmrResult {
+  std::string probe_id_;
+  int probe_chr_;
+  std::string gene_;
+  int probe_bp_;
+  std::string snp_;
+  int snp_chr_;
+  int snp_bp_;
+  std::string a1_;
+  std::string a2_;
+  float freq_;
+  float b_gwas_;
+  float se_gwas_;
+  double p_gwas_;
+  float b_eqtl_;
+  float se_eqtl_;
+  double p_eqtl_;
+  float b_smr_;
+  float se_smr_;
+  double p_smr_;
+  double p_het_;
+  int nsnp_;
+  char orien_;
+  double p_ssmr_;
+};
 
 void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData* bdata, GwasData* gdata, EqtlData* esdata,
                     int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP, double p_hetero,

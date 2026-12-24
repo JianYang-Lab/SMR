@@ -17,6 +17,10 @@
 #include <fmt/base.h>
 #include <spdlog/spdlog.h>
 
+#include "data/genotype/bed_file.hpp"
+#include "data/genotype/ld_matrix.hpp"
+#include "data/summary/epi_esi_reader.hpp"
+#include "data/summary/gwas_reader.hpp"
 #include "infra/comm_func.hpp"
 #include "SMR_data.hpp"
 #include "infra/distributions.hpp"

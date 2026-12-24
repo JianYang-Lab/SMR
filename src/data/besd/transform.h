@@ -5,10 +5,43 @@
 
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
+#include "data/besd/import.h"
+
 namespace smr {
+
+struct probeinfolst2 {
+  std::vector<std::string> besdpath_;
+  char* probe_id_;
+  char* genename_;
+  int probechr_;
+  int gd_;
+  int bp_;
+  char orien_;
+  std::uint64_t vnum_;
+  std::uint32_t* rowid_;
+  float* beta_se_;
+  snpinfolst* sinfo_;
+};
+
+struct info4trans {
+  char* snprs_;
+  char* a1_;
+  char* a2_;
+  int snpchr_;
+  int gd_;  // to store curID
+  int bp_;
+  float beta_;
+  float se_;
+  float freq_;
+  float byz_;
+  float seyz_;
+  float pyz_;
+};
+
 struct F2Prb {
   std::vector<int> pid_;
   std::string besdpath_;

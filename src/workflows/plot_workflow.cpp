@@ -27,6 +27,8 @@
 #include "analysis/smr/smr_analysis.hpp"
 #include "analysis/smr/smr_workspace.hpp"
 #include "analysis/analysis_options.hpp"
+#include "data/besd/import.h"
+#include "data/besd/transform.h"
 #include "infra/comm_func.hpp"
 #include "infra/runtime_context.hpp"
 #include "SMR_data.hpp"

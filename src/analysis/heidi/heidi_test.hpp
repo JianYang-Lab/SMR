@@ -1,9 +1,12 @@
 #pragma once
 
+#include <cstdio>
 #include <string>
 #include <vector>
 
-#include "SMR_data.hpp"
+#include "analysis/smr/smr_workspace.hpp"
+#include "data/genotype/bed_file.hpp"
+#include "data/genotype/ld_matrix.hpp"
 
 namespace smr {
 

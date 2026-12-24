@@ -22,8 +22,10 @@
 
 #include "analysis/heidi/heidi_test.hpp"
 #include "analysis/heidi/ld_covariance.hpp"
+#include "analysis/smr/smr_analysis.hpp"
 #include "analysis/smr/smr_workspace.hpp"
 #include "analysis/analysis_options.hpp"
+#include "SMR_data.hpp"
 #include "infra/comm_func.hpp"
 #include "infra/runtime_context.hpp"
 #include "infra/distributions.hpp"

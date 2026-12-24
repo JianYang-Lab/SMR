@@ -13,6 +13,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "analysis/multi_smr.h"
 #include "analysis/smr/smr_analysis.hpp"
 #include "analysis/analysis_options.hpp"
 #include "infra/comm_func.hpp"

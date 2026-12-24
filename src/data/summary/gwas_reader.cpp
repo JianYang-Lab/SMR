@@ -14,7 +14,6 @@
 #include <fmt/base.h>
 
 #include "infra/comm_func.hpp"
-#include "SMR_data.hpp"
 #include "data/summary/text_parse.hpp"
 
 using namespace comm_func;

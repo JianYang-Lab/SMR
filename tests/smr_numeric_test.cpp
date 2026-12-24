@@ -1,6 +1,14 @@
 #include "SMR_data.hpp"
+#include "analysis/heidi/heidi_test.hpp"
+#include "analysis/heidi/ld_covariance.hpp"
+#include "analysis/smr/smr_analysis.hpp"
+#include "analysis/smr/smr_workspace.hpp"
+#include "data/besd/import.h"
+#include "data/besd/transform.h"
 #include "data/genotype/bed_file.hpp"
 #include "data/genotype/ld_matrix.hpp"
+#include "data/summary/epi_esi_reader.hpp"
+#include "data/summary/gwas_reader.hpp"
 
 #include <cmath>
 #include <cstdint>

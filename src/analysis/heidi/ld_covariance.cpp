@@ -18,7 +18,6 @@
 #include <spdlog/spdlog.h>
 
 #include "infra/comm_func.hpp"
-#include "SMR_data.hpp"
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
 #include "error_codes.hpp"

@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 
+#include "data/summary/epi_esi_reader.hpp"
 #include "infra/comm_func.hpp"
 #include "SMR_data.hpp"
 #include "infra/distributions.hpp"

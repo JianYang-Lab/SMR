@@ -1,12 +1,44 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 #include <utility>
 #include <vector>
 
-#include "SMR_data.hpp"
+#include "data/genotype/bed_file.hpp"
+#include "data/genotype/ld_matrix.hpp"
+#include "data/summary/epi_esi_reader.hpp"
+#include "data/summary/gwas_reader.hpp"
 
 namespace smr {
+
+struct SmrWorkspace {
+  int cur_chr_;
+  int cur_prbidx_;
+  std::vector<double> bxz_, sexz_, freq_, byz_, seyz_;
+  std::vector<double> pyz_, zxz_;
+  std::vector<std::uint32_t> cur_id_;
+  std::vector<int> bpsnp_, snpchrom_;
+  std::vector<std::string> rs_, allele1_, allele2_;
+
+  void init(int chr, int prbidx, size_t data_size) {
+    cur_chr_ = chr;
+    cur_prbidx_ = prbidx;
+    bxz_.reserve(data_size);
+    sexz_.reserve(data_size);
+    freq_.reserve(data_size);
+    byz_.reserve(data_size);
+    seyz_.reserve(data_size);
+    pyz_.reserve(data_size);
+    zxz_.reserve(data_size);
+    cur_id_.reserve(data_size);
+    bpsnp_.reserve(data_size);
+    snpchrom_.reserve(data_size);
+    rs_.reserve(data_size);
+    allele1_.reserve(data_size);
+    allele2_.reserve(data_size);
+  }
+};
 
 /// Clear all per-SNP vectors in `smrwk` (effects, standard errors, frequencies,
 /// GWAS effects/standard errors/p-values, eQTL $z$ scores, raw SNP row indices,

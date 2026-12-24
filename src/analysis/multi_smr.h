@@ -2,10 +2,21 @@
 
 #pragma once
 
-#include "SMR_data.hpp"
+#include "analysis/smr/smr_analysis.hpp"
+#include "analysis/smr/smr_workspace.hpp"
+#include "data/genotype/bed_file.hpp"
+#include "data/summary/epi_esi_reader.hpp"
+#include "data/summary/gwas_reader.hpp"
 #include "infra/mmap_read.hpp"
 
 namespace smr {
+
+struct AnalysisOptions;
+struct RuntimeContext;
+void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData* bdata, GwasData* gdata, EqtlData* esdata,
+    int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP, double p_hetero,
+    double ld_top, int m_hetero, double p_smr, double threshpsmrest, double ld_min, int opt_hetero,
+    int expanWind, bool sampleoverlap, double pmecs, int minCor, double ld_top_multi, const RuntimeContext& runtime, const AnalysisOptions& analysis_options);
 void smr_multiple_snp(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName,
                      double maf, char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero,
                      double ld_top, int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde,

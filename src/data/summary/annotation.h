@@ -3,7 +3,9 @@
 #include <string>
 #include <vector>
 
-#include "SMR_data.hpp"
+#include "data/genotype/bed_file.hpp"
+#include "data/summary/epi_esi_reader.hpp"
+#include "data/summary/gwas_reader.hpp"
 
 namespace smr {
 

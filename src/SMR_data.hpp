@@ -12,8 +12,13 @@
 #include <unordered_map>
 #include <vector>
 
+#include "data/besd/import.h"
+#include "data/besd/meta.h"
+#include "data/besd/transform.h"
 #include "data/genotype/bed_file.hpp"
 #include "data/genotype/ld_matrix.hpp"
+#include "data/summary/epi_esi_reader.hpp"
+#include "data/summary/gwas_reader.hpp"
 #include "infra/mmap_read.hpp"
 
 extern FILE* techeQTLfile;
@@ -22,265 +27,6 @@ namespace smr {
 
 struct AnalysisOptions;
 struct RuntimeContext;
-
-struct GwasData {
-  long snp_num_;
-  std::vector<std::string> snp_name_;
-  std::vector<int> snp_bp_;
-  std::vector<std::string> allele_1_;
-  std::vector<std::string> allele_2_;
-  std::vector<double> freq_;
-  std::vector<double> byz_;
-  std::vector<double> seyz_;
-  std::vector<double> pvalue_;
-  std::vector<std::uint32_t> spl_size_;
-  std::vector<int> include_;
-  std::unordered_map<std::string, int> snp_name_map_;
-
-  void reset() {
-    snp_num_ = 0;
-    include_.clear();
-    snp_name_map_.clear();
-    snp_name_.clear();
-    snp_bp_.clear();
-    allele_1_.clear();
-    allele_2_.clear();
-    freq_.clear();
-    byz_.clear();
-    seyz_.clear();
-    pvalue_.clear();
-    spl_size_.clear();
-  }
-
-  bool containsSNP(const std::string& snp_name) const { return snp_name_map_.find(snp_name) != snp_name_map_.end(); }
-};
-
-struct EqtlData {
-  std::vector<int> esi_chr_;
-  std::vector<std::string> esi_rs_;
-  std::vector<int> esi_gd_;
-  std::vector<int> esi_bp_;
-  std::vector<std::string> esi_allele1_;
-  std::vector<std::string> esi_allele2_;
-  std::vector<int> esi_include_;  // snp indices (lineNum in *.esi file), initialized in the readesi
-  std::unordered_map<std::string, int> snp_name_map_;
-
-  std::vector<float> esi_freq_;
-
-  std::vector<int> epi_chr_;
-  std::vector<std::string> epi_prb_id_;
-  std::vector<int> epi_gd_;
-  std::vector<int> epi_bp_;
-  std::vector<std::string> epi_gene_;
-  std::vector<char> epi_orien_;
-  // initialized in the readepi, probe_idx
-  std::vector<int> include_;
-  std::unordered_map<std::string, int> probe_name_map_;
-  /* if no probe sequence region input, its size should be 0.
-     for the probe not for probe sequence file, the value should be
-     std::set as -9, no technical eQTL would be removed from this probe.
-   */
-  std::vector<int> epi_start_;
-  std::vector<int> epi_end_;
-
-  // for sparse
-  std::vector<std::uint64_t> cols_;
-  std::vector<std::uint32_t> rowid_;  // index of snp in _esi_include
-  std::vector<float> val_;
-  // for dense
-  std::vector<std::vector<float>> bxz_;  // first dimension is probe, second is snp
-  std::vector<std::vector<float>> sexz_;
-
-  std::uint64_t prob_num_;
-  std::uint64_t snp_num_;
-  std::uint64_t val_num_;
-  bool esi_position_sorted_ = false;
-
-  void detect_esi_position_order() {
-    esi_position_sorted_ = true;
-    for (size_t i = 1; i < esi_chr_.size(); ++i) {
-      if (esi_chr_[i - 1] > esi_chr_[i] ||
-          (esi_chr_[i - 1] == esi_chr_[i] && esi_bp_[i - 1] > esi_bp_[i])) {
-        esi_position_sorted_ = false;
-        break;
-      }
-    }
-  }
-
-  void reset_esi() {
-    esi_chr_.clear();
-    esi_rs_.clear();
-    esi_gd_.clear();
-    esi_bp_.clear();
-    esi_allele1_.clear();
-    esi_allele2_.clear();
-    esi_include_.clear();
-    snp_name_map_.clear();
-    esi_freq_.clear();
-    esi_position_sorted_ = false;
-  }
-
-  void reset_epi() {
-    epi_chr_.clear();
-    epi_prb_id_.clear();
-    epi_gd_.clear();
-    epi_bp_.clear();
-    epi_gene_.clear();
-    epi_orien_.clear();
-    include_.clear();
-    probe_name_map_.clear();
-  }
-
-  void reset_besd_sparse() {
-    cols_.clear();
-    rowid_.clear();
-    val_.clear();
-    val_num_ = 0;
-  }
-
-  void reset_besd_dense() {
-    bxz_.clear();
-    sexz_.clear();
-  }
-
-  bool containsSNP(const std::string& snp_name) const { return snp_name_map_.find(snp_name) != snp_name_map_.end(); }
-};
-
-struct probeinfolst {
-  char* probe_id_;
-  char* genename_;
-  char* esdpath_;
-  char* bfilepath_;
-  int probechr_;
-  int gd_;
-  int bp_;
-  char orien_;
-  int start_;
-  int end_;
-};
-
-struct snpinfolst {
-  char* snprs_;
-  char* a1_;
-  char* a2_;
-  int snpchr_;
-  int gd_;
-  int bp_;
-  float beta_;
-  float se_;
-  float freq_;
-  float estn_;
-};
-
-struct probeinfolst2 {
-  std::vector<std::string> besdpath_;
-  char* probe_id_;
-  char* genename_;
-  int probechr_;
-  int gd_;
-  int bp_;
-  char orien_;
-  std::uint64_t vnum_;
-  std::uint32_t* rowid_;
-  float* beta_se_;
-  snpinfolst* sinfo_;
-};
-
-struct info4trans {
-  char* snprs_;
-  char* a1_;
-  char* a2_;
-  int snpchr_;
-  int gd_;  // to store curID
-  int bp_;
-  float beta_;
-  float se_;
-  float freq_;
-  float byz_;
-  float seyz_;
-  float pyz_;
-};
-
-struct SmrWorkspace {
-  int cur_chr_;
-  int cur_prbidx_;
-  std::vector<double> bxz_, sexz_, freq_, byz_, seyz_;
-  std::vector<double> pyz_, zxz_;
-  std::vector<std::uint32_t> cur_id_;
-  std::vector<int> bpsnp_, snpchrom_;
-  std::vector<std::string> rs_, allele1_, allele2_;
-
-  void init(int chr, int prbidx, size_t data_size) {
-    cur_chr_ = chr;
-    cur_prbidx_ = prbidx;
-    bxz_.reserve(data_size);
-    sexz_.reserve(data_size);
-    freq_.reserve(data_size);
-    byz_.reserve(data_size);
-    seyz_.reserve(data_size);
-    pyz_.reserve(data_size);
-    zxz_.reserve(data_size);
-    cur_id_.reserve(data_size);
-    bpsnp_.reserve(data_size);
-    snpchrom_.reserve(data_size);
-    rs_.reserve(data_size);
-    allele1_.reserve(data_size);
-    allele2_.reserve(data_size);
-  }
-};
-
-struct SmrResult {
-  std::string probe_id_;
-  int probe_chr_;
-  std::string gene_;
-  int probe_bp_;
-  std::string snp_;
-  int snp_chr_;
-  int snp_bp_;
-  std::string a1_;
-  std::string a2_;
-  float freq_;
-  float b_gwas_;
-  float se_gwas_;
-  double p_gwas_;
-  float b_eqtl_;
-  float se_eqtl_;
-  double p_eqtl_;
-  float b_smr_;
-  float se_smr_;
-  double p_smr_;
-  double p_het_;
-  int nsnp_;
-  char orien_;
-  double p_ssmr_;
-};
-
-struct smr_probeinfo {
-  int* ptr_;
-  char* probe_id_;
-  char* genename_;
-  char* esdpath_;
-  char* bfilepath_;
-  int probechr_;
-  int gd_;
-  int bp_;
-  char orien_;
-};
-
-struct smr_snpinfo {
-  int* rstr_;
-  bool* revs_;
-  char* snprs_;
-  char* a1_;
-  char* a2_;
-  int snpchr_;
-  int gd_;
-  int bp_;
-  float beta_;
-  float se_;
-  float freq_;
-  float estn_;
-};
 
 void read_bim_file(BedData* bdata, const std::string& bimfile);
 void read_fam_file(BedData* bdata, const std::string& famfile);
@@ -332,10 +78,6 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
              double ld_top_multi, char* targetsnpproblstName, char* snpproblstName, double afthresh,
              double percenthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options);
 
-void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData* bdata, GwasData* gdata, EqtlData* esdata,
-                     int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP, double p_hetero,
-                     double ld_top, int m_hetero, double p_smr, double threshpsmrest, double ld_min, int opt_hetero,
-                     int expanWind, bool sampleoverlap, double pmecs, int minCor, double ld_top_multi, const RuntimeContext& runtime, const AnalysisOptions& analysis_options);
 int comp_esi(const void* a, const void* b);
 int comp(const void* a, const void* b);
 int comp2(const void* a, const void* b);
@@ -391,8 +133,3 @@ void allele_check(EqtlData* etrait, EqtlData* esdata);
 void extract_targets(EqtlData* eqtlinfo, const std::string& snpprblistfile,
                      std::unordered_map<std::string, std::string>& prb_snp);
 }  // namespace smr
-
-#include "analysis/heidi/heidi_test.hpp"
-#include "analysis/heidi/ld_covariance.hpp"
-#include "analysis/smr/smr_analysis.hpp"
-#include "analysis/smr/smr_workspace.hpp"

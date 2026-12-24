@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "infra/comm_func.hpp"
+#include "data/summary/epi_esi_reader.hpp"
 #include "data/summary/text_parse.hpp"
 #include "SMR_data.hpp"
 #include "infra/string_utils.hpp"

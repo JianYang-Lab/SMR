@@ -16,7 +16,6 @@
 #include <fmt/base.h>
 
 #include "infra/comm_func.hpp"
-#include "SMR_data.hpp"
 #include "infra/string_utils.hpp"
 #include "data/summary/text_parse.hpp"
 

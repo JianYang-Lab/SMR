@@ -4,7 +4,7 @@
 
 #include <string>
 
-#include "SMR_data.hpp"
+#include "data/summary/epi_esi_reader.hpp"
 
 namespace smr {
 

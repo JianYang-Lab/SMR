@@ -1,5 +1,6 @@
 #include "SMR_data.hpp"
-#include "bfile.hpp"
+#include "data/genotype/bed_file.hpp"
+#include "data/genotype/ld_matrix.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -1697,6 +1698,59 @@ bool test_comp_equal_branches() {
   return ok;
 }
 
+bool test_nonpacked_mu_and_zscore_vec() {
+  bool ok = true;
+  SMRDATA::bInfo b{};
+  b._autosome_num = 22;
+  b._snp_num = 2;
+  b._chr = {1, 1};
+  b._include = {0, 1};
+  b._keep = {0, 1, 2};
+  b._sex = {1, 2, 1};
+  b._allele1 = {"A", "G"};
+  b._allele2 = {"G", "A"};
+  b._ref_A = {"A", "A"};
+  b._snp_1 = {{false, false, true}, {true, false, true}};
+  b._snp_2 = {{false, true, true}, {false, true, true}};
+
+  SMRDATA::calcu_mu(&b);
+  ok &= check_int("calcu_mu bitplane mu size", b._mu.size(), 2);
+  ok &= check_double_tol("calcu_mu bitplane unflipped mu", b._mu[0], 1.0, 1e-12);
+  ok &= check_double_tol("calcu_mu bitplane flipped missing mu", b._mu[1], 0.5, 1e-12);
+
+  Eigen::VectorXf x;
+  SMRDATA::make_geno_zscore_vec(&b, 0, x, true);
+  ok &= check_int("make_geno_zscore_vec bitplane unflipped size", x.size(), 3);
+  const double expected_x[] = {-1.0, 0.0, 1.0};
+  for (Eigen::Index i = 0; i < x.size(); ++i) {
+    ok &= check_double_tol("make_geno_zscore_vec bitplane unflipped[" + std::to_string(i) + "]",
+                           x(i), expected_x[i], 1e-12);
+  }
+
+  Eigen::VectorXf x2(3);
+  SMRDATA::make_geno_zscore_vec(&b, 1, x2, false);
+  ok &= check_int("make_geno_zscore_vec bitplane flipped size", x2.size(), 3);
+  const double expected_x2[] = {0.0, 1.0, -1.0};
+  for (Eigen::Index i = 0; i < x2.size(); ++i) {
+    ok &= check_double_tol("make_geno_zscore_vec bitplane flipped[" + std::to_string(i) + "]",
+                           x2(i), expected_x2[i], 1e-12);
+  }
+  return ok;
+}
+
+bool test_ld_calc_o2m_centered() {
+  bool ok = true;
+  Eigen::MatrixXd X(3, 2);
+  X.col(0) << 1, 2, 2;
+  X.col(1) << 2, 2, -1;
+  Eigen::VectorXd ld_v;
+  SMRDATA::ld_calc_o2m(ld_v, 1, X, true);
+  ok &= check_int("ld_calc_o2m centered size", ld_v.size(), 2);
+  ok &= check_double_tol("ld_calc_o2m centered col0", ld_v(0), 4.0 / 9.0, 1e-12);
+  ok &= check_double_tol("ld_calc_o2m centered col1", ld_v(1), 1.0, 1e-12);
+  return ok;
+}
+
 }  // namespace
 
 int main() {
@@ -1725,6 +1779,8 @@ int main() {
   failures += !test_allele_check_eqtl_sparse();
   failures += !test_allele_check_binfo_etrait_dense();
   failures += !test_allele_check_binfo_etrait_sparse();
+  failures += !test_nonpacked_mu_and_zscore_vec();
+  failures += !test_ld_calc_o2m_centered();
   if (failures != 0) {
     std::cerr << failures << " numeric cases failed\n";
     return 1;

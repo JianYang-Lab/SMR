@@ -70,7 +70,8 @@ smr_add_module(smr_infra SOURCES
 target_link_libraries(smr_infra PUBLIC smr_dcdflib spdlog::spdlog fmt::fmt)
 
 smr_add_module(smr_plink SOURCES
-    src/bfile.cpp)
+    src/data/genotype/bed_file.cpp
+    src/data/genotype/ld_matrix.cpp)
 target_link_libraries(smr_plink PUBLIC smr_infra gcta::linalg)
 
 smr_add_module(smr_data_summary SOURCES

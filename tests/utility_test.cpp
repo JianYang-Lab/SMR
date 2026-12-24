@@ -26,7 +26,7 @@
 #include "infra/perf_timer.hpp"
 #undef private
 
-#include "bfile.hpp"
+#include "data/genotype/bed_file.hpp"
 
 namespace {
 

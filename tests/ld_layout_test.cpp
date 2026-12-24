@@ -1,4 +1,5 @@
-#include "bfile.hpp"
+#include "data/genotype/bed_file.hpp"
+#include "data/genotype/ld_matrix.hpp"
 
 #include <climits>
 #include <cstdint>

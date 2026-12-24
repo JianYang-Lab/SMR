@@ -12,7 +12,8 @@
 #include <unordered_map>
 #include <vector>
 
-#include "bfile.hpp"
+#include "data/genotype/bed_file.hpp"
+#include "data/genotype/ld_matrix.hpp"
 #include "infra/mmap_read.hpp"
 
 extern int thread_num;

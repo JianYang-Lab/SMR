@@ -23,7 +23,9 @@
 #include "analysis/heidi/heidi_test.hpp"
 #include "analysis/heidi/ld_covariance.hpp"
 #include "analysis/smr/smr_workspace.hpp"
+#include "analysis/analysis_options.hpp"
 #include "infra/comm_func.hpp"
+#include "infra/runtime_context.hpp"
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
 #include "data/summary/annotation.h"
@@ -74,7 +76,7 @@ void rm_cor_sbat(MatrixXd& R, double R_cutoff, int m, std::vector<int>& rm_ID1, 
 }
 
 void sbat_calcu_lambda(MatrixXd& X, VectorXd& eigenval, VectorXd& eigenvalxy, int& snp_count, double sbat_ld_cutoff,
-                       std::vector<int>& sub_indx, std::vector<double>& zxz4smr, std::vector<double>& zyz4smr) {
+                       std::vector<int>& sub_indx, std::vector<double>& zxz4smr, std::vector<double>& zyz4smr, int num_threads) {
   int m = snp_count;
 
   std::vector<int> rm_ID1;
@@ -82,7 +84,7 @@ void sbat_calcu_lambda(MatrixXd& X, VectorXd& eigenval, VectorXd& eigenvalxy, in
   int qi = 0;  // alternate index
 
   MatrixXd C;
-  cor_calc(C, X);
+  cor_calc(C, X, num_threads);
   if (sbat_ld_cutoff < 1) rm_cor_sbat(C, R_cutoff, m, rm_ID1, zxz4smr);
   // Create new index
   for (int i = 0; i < m; i++) {
@@ -103,14 +105,14 @@ void sbat_calcu_lambda(MatrixXd& X, VectorXd& eigenval, VectorXd& eigenvalxy, in
     C = D;
   }
 
-  const gcta_linalg::ExecutionContext context{thread_num};
+  const gcta_linalg::ExecutionContext context{num_threads};
   eigenval = gcta_linalg::symmetric_eigen(context, C).eigenvalues_;
   eigenvalxy.resize(0);
 }
 
 void sbat_calcu_lambda(LdData* ldinfo, FILE* ldfptr, std::vector<std::uint32_t>& curId, VectorXd& eigenval,
                        VectorXd& eigenvalxy, int& snp_count, double sbat_ld_cutoff, std::vector<int>& sub_indx,
-                       std::vector<double>& zxz4smr, std::vector<double>& zyz4smr) {
+                       std::vector<double>& zxz4smr, std::vector<double>& zyz4smr, int num_threads) {
   int m = snp_count;
 
   std::vector<int> rm_ID1;
@@ -145,7 +147,7 @@ void sbat_calcu_lambda(LdData* ldinfo, FILE* ldfptr, std::vector<std::uint32_t>&
     C = D;
   }
 
-  const gcta_linalg::ExecutionContext context{thread_num};
+  const gcta_linalg::ExecutionContext context{num_threads};
   eigenval = gcta_linalg::symmetric_eigen(context, C).eigenvalues_;
   eigenvalxy.resize(0);
 }
@@ -153,7 +155,7 @@ void sbat_calcu_lambda(LdData* ldinfo, FILE* ldfptr, std::vector<std::uint32_t>&
 int smr_setbased_test(BedData* bdata, std::vector<std::uint32_t>& slctId, std::vector<double>& slct_bxz,
                       std::vector<double>& slct_sexz, std::vector<double>& slct_byz, std::vector<double>& slct_seyz,
                       double p_smr, double ld_top, double& set_pval_smr, double& set_pval_gwas, double& set_pval_eqtl,
-                      std::vector<std::string>& snp4msmr) {
+                      std::vector<std::string>& snp4msmr, int num_threads) {
   /* step4: Filter out the SNPs with p-smr threshold and ld-pruning */
   printf("Conducting multi-SNP SMR test...\n");
   std::vector<std::uint32_t> Id4smr;
@@ -189,7 +191,7 @@ int smr_setbased_test(BedData* bdata, std::vector<std::uint32_t>& slctId, std::v
   make_x_mat(bdata, Id4smr, _X);  //_X: one row one individual, one column one SNP
   double sbat_ld_cutoff = sqrt(ld_top);
   sbat_calcu_lambda(_X, eigenval, eigenvalxy, snp_count, sbat_ld_cutoff, sub_indx, zxz4smr,
-                    zyz4smr);  // the index of slectId, snp_count can chage here
+                    zyz4smr, num_threads);  // the index of slectId, snp_count can chage here
   printf("%ld SNPs passed LD-square threshold %6.2f and %ld SNPs are excluded.\n", sub_indx.size(), ld_top,
          Id4smr.size() - sub_indx.size());
   std::vector<double> zsxysq_slct(sub_indx.size());
@@ -223,7 +225,7 @@ int smr_setbased_test(BedData* bdata, std::vector<std::uint32_t>& slctId, std::v
 int smr_setbased_test(LdData* ldinfo, FILE* ldfptr, EqtlData* esdata, std::vector<std::uint32_t>& slctId,
                       std::vector<double>& slct_bxz, std::vector<double>& slct_sexz, std::vector<double>& slct_byz,
                       std::vector<double>& slct_seyz, double p_smr, double ld_top, double& set_pval_smr,
-                      double& set_pval_gwas, double& set_pval_eqtl, std::vector<std::string>& snp4msmr) {
+                      double& set_pval_gwas, double& set_pval_eqtl, std::vector<std::string>& snp4msmr, int num_threads) {
   /* step4: Filter out the SNPs with p-smr threshold and ld-pruning */
   std::vector<std::uint32_t> Id4smr;
   std::vector<double> bxz4smr;
@@ -255,7 +257,7 @@ int smr_setbased_test(LdData* ldinfo, FILE* ldfptr, EqtlData* esdata, std::vecto
   double sbat_ld_cutoff = sqrt(ld_top);
 
   sbat_calcu_lambda(ldinfo, ldfptr, Id4smr, eigenval, eigenvalxy, snp_count, sbat_ld_cutoff, sub_indx, zxz4smr,
-                    zyz4smr);
+                    zyz4smr, num_threads);
   std::vector<double> zsxysq_slct(sub_indx.size());
   double chisq_zy = 0;
   double chisq_zx = 0;
@@ -290,7 +292,7 @@ int smr_setbased_test(LdData* ldinfo, FILE* ldfptr, EqtlData* esdata, std::vecto
 void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData* bdata, GwasData* gdata, EqtlData* esdata,
                      int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP, double p_hetero,
                      double ld_top, int m_hetero, double p_smr, double threshpsmrest, double ld_min, int opt_hetero,
-                     int expanWind, bool sampleoverlap, double pmecs, int minCor, double ld_top_multi) {
+                     int expanWind, bool sampleoverlap, double pmecs, int minCor, double ld_top_multi, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
   std::vector<std::string> set_name;
   std::vector<std::vector<std::string>> snpset;
   std::vector<int> gene_chr, gene_bp1, gene_bp2;
@@ -456,7 +458,7 @@ void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData
     double set_pval_eqtl = -9;
     std::vector<std::string> snp4msmr;
     int snp_count = smr_setbased_test(bdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, p_smr, ld_top_multi,
-                                      set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr);
+                                      set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr, runtime.num_threads_);
     if (snp_count == -9) continue;
 
     /* step6: HEIDI test */
@@ -479,7 +481,7 @@ void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData
     if (!heidioffFlag && pxy_max < heidiskipthresh) {
       printf("Conducting HEIDI test...\n");
       pdev =
-          heidi_test_new(bdata, &smrwk, ld_top, thresh_heidi, m_hetero, nsnp, ld_min, opt_hetero, sampleoverlap, theta);
+          heidi_test_new(bdata, &smrwk, ld_top, thresh_heidi, m_hetero, nsnp, ld_min, opt_hetero, sampleoverlap, theta, runtime.num_threads_, analysis_options.max_num_ld_);
       printf("HEIDI test complete.\n");
     } else {
       printf("skip HEIDI test for probe %s\n", probename.c_str());
@@ -522,7 +524,7 @@ static void smr_multiple_snp_core(
     char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* setlstName,
     char* geneAnnoFileName, int expanWind, double ld_min, double threshpsmrest, bool sampleoverlap, double pmecs,
     int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments,
-    const char* freq_check_out_file_name);
+    const char* freq_check_out_file_name, const RuntimeContext& runtime, const AnalysisOptions& analysis_options);
 
 void smr_multiple_snp(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName, char* eqtlFileName,
                      double maf, char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero,
@@ -533,7 +535,7 @@ void smr_multiple_snp(char* outFileName, char* bFileName, char* bldFileName, cha
                      int snpchr, char* snprs, char* fromsnprs, char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb,
                      bool snpwindFlag, bool cis_flag, char* setlstName, char* geneAnnoFileName, int expanWind,
                      double ld_min, double threshpsmrest, bool sampleoverlap, double pmecs, int minCor,
-                     double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments) {
+                     double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
   if (gwasFileName == nullptr)
     throw std::runtime_error("Error: please input GWAS summary data for SMR analysis by the flag --gwas-summary.");
 
@@ -554,7 +556,7 @@ void smr_multiple_snp(char* outFileName, char* bFileName, char* bldFileName, cha
                        prbwindFlag, genename, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb,
                        snpwindFlag, cis_flag, setlstName, geneAnnoFileName, expanWind, ld_min, threshpsmrest,
                        sampleoverlap, pmecs, minCor, ld_top_multi, afthresh, percenthresh, enableGwasComments,
-                       outFileName);
+                       outFileName, runtime, analysis_options);
 }
 
 void smr_multiple_snp_v2(char* outFileName, char* bFileName, char* bldFileName, char* gwasFileName,
@@ -567,7 +569,7 @@ void smr_multiple_snp_v2(char* outFileName, char* bFileName, char* bldFileName, 
                         char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag,
                         char* setlstName, char* geneAnnoFileName, int expanWind, double ld_min, double threshpsmrest,
                         bool sampleoverlap, double pmecs, int minCor, double ld_top_multi, double afthresh,
-                        double percenthresh, bool enableGwasComments) {
+                        double percenthresh, bool enableGwasComments, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
   auto start_mem = get_memory_usage();
 
   // flags check
@@ -640,7 +642,7 @@ void smr_multiple_snp_v2(char* outFileName, char* bFileName, char* bldFileName, 
           genelistName, chr, prbchr, prbname, fromprbname, toprbname, prbWind, fromprbkb, toprbkb, prbwindFlag,
           genename, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb, snpwindFlag, cis_flag, setlstName,
           geneAnnoFileName, expanWind, ld_min, threshpsmrest, sampleoverlap, pmecs, minCor, ld_top_multi, afthresh,
-          percenthresh, enableGwasComments, outFileName);
+          percenthresh, enableGwasComments, outFileName, runtime, analysis_options);
     } catch (const std::exception& e) {
       std::cerr << "Error, exception: " << e.what() << std::endl;
     }
@@ -663,9 +665,9 @@ static void smr_multiple_snp_core(
     char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* setlstName,
     char* geneAnnoFileName, int expanWind, double ld_min, double threshpsmrest, bool sampleoverlap, double pmecs,
     int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments,
-    const char* freq_check_out_file_name) {
+    const char* freq_check_out_file_name, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
   double theta = 0;
-  setNbThreads(thread_num);
+  setNbThreads(runtime.num_threads_);
 
   BedData bdata;
   LdData ldinfo;
@@ -739,7 +741,7 @@ static void smr_multiple_snp_core(
       filter_snp_maf(&bdata, maf);
       update_geIndx(&bdata, &gdata, &esdata);
     }
-    if (forcefrqck) {
+    if (analysis_options.force_freq_check_) {
       double prop = freq_check(&bdata, &gdata, &esdata, afthresh, percenthresh, freq_check_out_file_name);
       if (prop > percenthresh) {
         printf(
@@ -1024,10 +1026,10 @@ static void smr_multiple_snp_core(
       int snp_count;
       if (bFileName) {
         snp_count = smr_setbased_test(&bdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, p_smr, ld_top_multi,
-                                      set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr);
+                                      set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr, runtime.num_threads_);
       } else {
         snp_count = smr_setbased_test(&ldinfo, bld, &esdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, p_smr,
-                                      ld_top_multi, set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr);
+                                      ld_top_multi, set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr, runtime.num_threads_);
       }
       if (snp_count == -9) continue;
 
@@ -1073,10 +1075,10 @@ static void smr_multiple_snp_core(
         printf("Conducting HEIDI test...\n");
         if (bFileName) {
           pdev = heidi_test_new(&bdata, &smrwk, ld_top, threshold, m_hetero, nsnp, ld_min, opt_hetero, sampleoverlap,
-                                theta);
+                                theta, runtime.num_threads_, analysis_options.max_num_ld_);
         } else {
           pdev = heidi_test_new(&ldinfo, bld, &smrwk, ld_top, threshold, m_hetero, nsnp, ld_min, opt_hetero,
-                                sampleoverlap, theta);
+                                sampleoverlap, theta, runtime.num_threads_, analysis_options.max_num_ld_);
         }
       } else {
         printf("skip HEIDI test for probe %s\n", probename.c_str());
@@ -1228,10 +1230,10 @@ static void smr_multiple_snp_core(
 
       if (bFileName) {
         snp_count = smr_setbased_test(&bdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, p_smr, ld_top_multi,
-                                      set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr);
+                                      set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr, runtime.num_threads_);
       } else {
         snp_count = smr_setbased_test(&ldinfo, bld, &esdata, slctId, slct_bxz, slct_sexz, slct_byz, slct_seyz, p_smr,
-                                      ld_top_multi, set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr);
+                                      ld_top_multi, set_pval_smr, set_pval_gwas, set_pval_eqtl, snp4msmr, runtime.num_threads_);
       }
 
       if (snp_count == -9) continue;
@@ -1285,10 +1287,10 @@ static void smr_multiple_snp_core(
       if (!heidioffFlag && pxy_max < heidiskipthresh) {
         if (bFileName) {
           pdev = heidi_test_new(&bdata, &smrwk, ld_top, threshold, m_hetero, nsnp, ld_min, opt_hetero, sampleoverlap,
-                                theta);
+                                theta, runtime.num_threads_, analysis_options.max_num_ld_);
         } else {
           pdev = heidi_test_new(&ldinfo, bld, &smrwk, ld_top, threshold, m_hetero, nsnp, ld_min, opt_hetero,
-                                sampleoverlap, theta);
+                                sampleoverlap, theta, runtime.num_threads_, analysis_options.max_num_ld_);
         }
 
       } else {
@@ -1345,7 +1347,7 @@ void smr_multiple_snp_for_each_chr(
     char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* setlstName,
     char* geneAnnoFileName, int expanWind, double ld_min, double threshpsmrest, bool sampleoverlap, double pmecs,
     int minCor, double ld_top_multi, double afthresh, double percenthresh, bool enableGwasComments,
-    const char* freq_check_out_file_name) {
+    const char* freq_check_out_file_name, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
   smr_multiple_snp_core(gdata, outFileName, bFileName, bldFileName, eqtlFileName, &besd_mapped, true, maf, indilstName,
                        snplstName, problstName, bFlag, p_hetero, ld_top, m_hetero, opt_hetero, indilst2remove,
                        snplst2exclde, problst2exclde, p_smr, refSNP, heidioffFlag, heidiskipthresh, cis_itvl,
@@ -1353,6 +1355,6 @@ void smr_multiple_snp_for_each_chr(
                        prbwindFlag, genename, snpchr, snprs, fromsnprs, tosnprs, snpWind, fromsnpkb, tosnpkb,
                        snpwindFlag, cis_flag, setlstName, geneAnnoFileName, expanWind, ld_min, threshpsmrest,
                        sampleoverlap, pmecs, minCor, ld_top_multi, afthresh, percenthresh, enableGwasComments,
-                       freq_check_out_file_name);
+                       freq_check_out_file_name, runtime, analysis_options);
 }
 }  // namespace smr

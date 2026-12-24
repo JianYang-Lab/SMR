@@ -15,6 +15,8 @@
 #include <spdlog/spdlog.h>
 
 #include "infra/comm_func.hpp"
+#include "infra/runtime_context.hpp"
+#include "analysis/analysis_options.hpp"
 #include "analysis/multi_smr.h"
 #include "analysis/smr/smr_analysis.hpp"
 #include "data/besd/import.h"
@@ -29,12 +31,9 @@
 using namespace comm_func;
 using namespace smr;
 
-extern int MAX_NUM_LD;
-
 namespace smr::cli {
 
 CliOptions parse_options(int option_num, char* option_str[]) {
-  thread_num = 1;
   CliOptions options;
 
   /* parsing options and arguments, using flage to indicat whether the
@@ -322,9 +321,9 @@ CliOptions parse_options(int option_num, char* option_str[]) {
         exit(EXIT_FAILURE);
       }
     } else if (0 == strcmp(option_str[i], "--thread-num")) {
-      thread_num = atoi(option_str[++i]);
-      printf("--thread-num %d\n", thread_num);
-      if (thread_num < 1) {
+      options.thread_num_ = atoi(option_str[++i]);
+      printf("--thread-num %d\n", options.thread_num_);
+      if (options.thread_num_ < 1) {
         printf("ERROR: --thread-num must be a positive integer.\n");
         exit(EXIT_FAILURE);
       }
@@ -688,7 +687,7 @@ CliOptions parse_options(int option_num, char* option_str[]) {
       printf("--extract-snp-probe %s\n", options.snpproblst_name_);
       file_exist(options.snpproblst_name_);
     } else if (0 == strcmp(option_str[i], "--disable-freq-ck")) {
-      forcefrqck = false;
+      options.force_freq_check_ = false;
       printf("--disable-freq-ck\n");
     } else if (0 == strcmp(option_str[i], "--diff-freq")) {
       options.diff_freq_ = atof(option_str[++i]);
@@ -742,8 +741,8 @@ CliOptions parse_options(int option_num, char* option_str[]) {
         exit(EXIT_FAILURE);
       }
 
-      MAX_NUM_LD = static_cast<int>(val);
-      printf("--max_num_ld %d\n", MAX_NUM_LD);
+      options.max_num_ld_ = static_cast<int>(val);
+      printf("--max_num_ld %d\n", options.max_num_ld_);
     } else if (0 == strcmp(option_str[i], "--enable-gwas-comments")) {
       options.enable_gwas_comments_ = true;
       printf("--enable-gwas-comments \n");
@@ -755,12 +754,12 @@ CliOptions parse_options(int option_num, char* option_str[]) {
 void dispatch_options(const CliOptions& options) {
 #ifndef __APPLE__
   #if defined _WIN64 || defined _WIN32
-  omp_set_num_threads(thread_num);
+  omp_set_num_threads(options.thread_num_);
   #else
   std::stringstream ss;
-  ss << thread_num;
+  ss << options.thread_num_;
   setenv("OMP_NUM_THREADS", ss.str().c_str(), 1);
-  omp_set_num_threads(thread_num);
+  omp_set_num_threads(options.thread_num_);
 
   #endif
 #endif
@@ -768,6 +767,8 @@ void dispatch_options(const CliOptions& options) {
   std::cout << std::endl;
   char default_out_name[] = "smr";
   char* out_file_name = options.out_file_name_ != nullptr ? options.out_file_name_ : default_out_name;
+  const RuntimeContext runtime{options.thread_num_, false};
+  const AnalysisOptions analysis_options{options.force_freq_check_, options.max_num_ld_};
 
   /*
       show sample size/
@@ -805,7 +806,7 @@ void dispatch_options(const CliOptions& options) {
   else if (options.metaflg_)
     meta(options.eqtlsmaslst_name_, out_file_name, options.meta_mtd_, options.pmecs_, options.cis_flag_, options.cis_itvl_, options.nmecs_, options.problst_name_, options.problst2exclde_,
          options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_,
-         options.snplst_name_, options.snplst2exclde_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_, options.snpwind_flag_);
+         options.snplst_name_, options.snplst2exclde_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_, options.snpwind_flag_, options.thread_num_);
 
   else if (options.combine_flg_ && !options.metaflg_)
     combine_besd(options.eqtlsmaslst_name_, out_file_name, options.save_dense_flag_, options.cis_itvl_, options.trans_itvl_, options.trans_thres_, options.rest_thres_, options.genouni_,
@@ -830,7 +831,7 @@ void dispatch_options(const CliOptions& options) {
                 options.prbname_, options.prb_wind_, options.prbwind_flag_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_,
                 options.snpwind_flag_, options.cis_flag_, options.gene_anno_name_, options.pthres_me2esmr_, options.threshpsmrest_, options.new_het_mth_, options.threshphet_,
                 options.opt_slct_flag_, options.ld_min_, options.sampleoverlap_, options.pmecs_, options.minsnpcor_, options.targetsnpproblst_name_, options.diff_freq_,
-                options.diff_freq_ratio_, options.heidiskipthresh_);
+                options.diff_freq_ratio_, options.heidiskipthresh_, runtime, analysis_options);
 
   else if (options.plotflg_)
     plot_newheidi(out_file_name, options.b_file_name_, options.gwas_file_name_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_, options.b_flag_,
@@ -838,7 +839,7 @@ void dispatch_options(const CliOptions& options) {
                   options.ref_snp_, options.heidioff_flag_, options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_,
                   options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_,
                   options.tosnpkb_, options.snpwind_flag_, options.cis_flag_, options.gene_anno_name_, options.threshpsmrest_, options.new_het_mth_, options.threshphet_, options.ld_min_,
-                  options.sampleoverlap_, options.pmecs_, options.minsnpcor_, options.diff_freq_, options.diff_freq_ratio_);
+                  options.sampleoverlap_, options.pmecs_, options.minsnpcor_, options.diff_freq_, options.diff_freq_ratio_, runtime, analysis_options);
 
   // step 1, smr_e2e is in SMR_data.cpp
   else if (options.eqtl_file_name2_ != nullptr)
@@ -847,7 +848,7 @@ void dispatch_options(const CliOptions& options) {
             options.problst2exclde_, options.oproblst2exclde_, options.eproblst2exclde_, options.p_smr_, options.ref_snp_, options.heidioff_flag_, options.heidiskipthresh_, options.cis_itvl_,
             options.traitlst_name_, options.outcome_prb_wind_, options.oprobe_, options.eprobe_, options.oprobe2rm_, options.eprobe2rm_, options.threshpsmrest_, options.new_het_mth_,
             options.opt_slct_flag_, options.ld_min_, options.cis2all_, options.sampleoverlap_, options.pmecs_, options.minsnpcor_, options.ssmrflg_, options.set_wind_, options.ld_prune_multi_,
-            options.targetsnpproblst_name_, options.snpproblst_name_, options.diff_freq_, options.diff_freq_ratio_);
+            options.targetsnpproblst_name_, options.snpproblst_name_, options.diff_freq_, options.diff_freq_ratio_, runtime, analysis_options);
 
   // Query by p_value. triggered by --query flag. and lookup_flag will be set to true
   // by this flag.
@@ -918,7 +919,7 @@ void dispatch_options(const CliOptions& options) {
                     options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_,
                     options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_, options.snpwind_flag_, options.cis_flag_, options.setlst_name_, options.gene_anno_name_,
                     options.set_wind_, options.ld_min_, options.threshpsmrest_, options.sampleoverlap_, options.pmecs_, options.minsnpcor_, options.ld_prune_multi_, options.diff_freq_,
-                    options.diff_freq_ratio_, options.enable_gwas_comments_);
+                    options.diff_freq_ratio_, options.enable_gwas_comments_, runtime, analysis_options);
   }
 
   else if (options.ssmrflg_ && options.eqtllist_file_name_) {
@@ -928,7 +929,7 @@ void dispatch_options(const CliOptions& options) {
                        options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_,
                        options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_,
                        options.snpwind_flag_, options.cis_flag_, options.setlst_name_, options.gene_anno_name_, options.set_wind_, options.ld_min_, options.threshpsmrest_, options.sampleoverlap_,
-                       options.pmecs_, options.minsnpcor_, options.ld_prune_multi_, options.diff_freq_, options.diff_freq_ratio_, options.enable_gwas_comments_);
+                       options.pmecs_, options.minsnpcor_, options.ld_prune_multi_, options.diff_freq_, options.diff_freq_ratio_, options.enable_gwas_comments_, runtime, analysis_options);
   }
 
   else if (options.smr_flag_ && !options.smr_trans_flag_)
@@ -937,7 +938,7 @@ void dispatch_options(const CliOptions& options) {
         options.heidioff_flag_, options.heidiskipthresh_, options.cis_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_, options.fromprbname_, options.toprbname_, options.prb_wind_,
         options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_, options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_,
         options.snpwind_flag_, options.cis_flag_, options.threshpsmrest_, options.new_het_mth_, options.opt_slct_flag_, options.prbseqregion_, options.ld_min_, options.sampleoverlap_, options.pmecs_,
-        options.minsnpcor_, options.targetsnpproblst_name_, options.snpproblst_name_, options.diff_freq_, options.diff_freq_ratio_);
+        options.minsnpcor_, options.targetsnpproblst_name_, options.snpproblst_name_, options.diff_freq_, options.diff_freq_ratio_, runtime, analysis_options);
 
   else if (options.est_effe_spl_size_flg_)
     est_effect_splsize(options.eqtlsmaslst_name_, options.eqtl_file_name_, options.snplst_name_, options.problst_name_, options.snplst2exclde_, options.problst2exclde_, options.p_smr_);
@@ -948,7 +949,7 @@ void dispatch_options(const CliOptions& options) {
                      options.trans_thres_, options.ref_snp_, options.heidioff_flag_, options.cis_itvl_, options.trans_itvl_, options.genelist_name_, options.chr_, options.prbchr_, options.prbname_,
                      options.fromprbname_, options.toprbname_, options.prb_wind_, options.fromprbkb_, options.toprbkb_, options.prbwind_flag_, options.genename_, options.snpchr_, options.snprs_,
                      options.fromsnprs_, options.tosnprs_, options.snp_wind_, options.fromsnpkb_, options.tosnpkb_, options.snpwind_flag_, options.cis_flag_, options.threshpsmrest_, options.new_het_mth_,
-                     options.p_smr_, options.opt_slct_flag_, options.ld_min_, options.diff_freq_, options.diff_freq_ratio_);
+                     options.p_smr_, options.opt_slct_flag_, options.ld_min_, options.diff_freq_, options.diff_freq_ratio_, runtime, analysis_options);
 }
 
 void run(int option_num, char* option_str[]) {

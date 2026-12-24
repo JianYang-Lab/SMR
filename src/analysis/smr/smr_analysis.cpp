@@ -17,7 +17,9 @@
 #include <fmt/base.h>
 #include <spdlog/spdlog.h>
 
+#include "analysis/analysis_options.hpp"
 #include "infra/comm_func.hpp"
+#include "infra/runtime_context.hpp"
 #include "SMR_data.hpp"
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
@@ -31,8 +33,6 @@
 using namespace comm_func;
 using namespace distributions;
 using namespace string_utils;
-
-extern int MAX_NUM_LD;
 
 namespace smr {
 
@@ -108,7 +108,7 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
                     int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP, double p_hetero,
                     double ld_top, int m_hetero, double p_smr, double threshpsmrest, bool new_heidi_mth, bool opt,
                     double ld_min, int opt_hetero, bool sampleoverlap, double pmecs, int minCor,
-                    std::unordered_map<std::string, std::string>& prb_snp, bool targetLstFlg) {
+                    std::unordered_map<std::string, std::string>& prb_snp, bool targetLstFlg, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
   std::uint64_t probNum = esdata->include_.size();
   double thresh_heidi = chi_val(1, p_hetero), theta = 0;
   VectorXd zsxz;
@@ -137,7 +137,7 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
   }
   int numsigprobe = get_num_probes(esdata, p_smr, cis_itvl);
   SmrWorkspace smrwk;
-  if (!mute) {
+  if (!runtime.mute_) {
     printf(
         "\nPerforming SMR analysis (SMR and HEIDI tests) for %d probes (with at least a cis-eQTL at p < %0.2e)... \n",
         numsigprobe, p_smr);
@@ -151,7 +151,7 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
   cis_itvl = cis_itvl * 1000;
   double cr = 0;
   for (int ii = 0; ii < probNum; ii++) {
-    if (!mute) progress(ii, cr, static_cast<int>(probNum));
+    if (!runtime.mute_) progress(ii, cr, static_cast<int>(probNum));
     int i = esdata->include_[ii];
     int probebp = esdata->epi_bp_[i];
     int probechr = esdata->epi_chr_[i];
@@ -315,11 +315,11 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
         if (new_heidi_mth) {
           if (refSNP != nullptr)
             pdev = heidi_test_ref_new(bdata, &smrwk, ld_top, thresh_heidi, m_hetero, nsnp, static_cast<int>(maxid),
-                                      ld_min, opt_hetero, sampleoverlap, theta);
+                                      ld_min, opt_hetero, sampleoverlap, theta, runtime.num_threads_, analysis_options.max_num_ld_);
           else
             pdev = heidi_test_new(bdata, &smrwk, ld_top, thresh_heidi, m_hetero, nsnp, ld_min, opt_hetero,
-                                  sampleoverlap, theta);
-        } else pdev = heidi_test(bdata, &smrwk, maxid, ld_top, thresh_heidi, m_hetero, nsnp);
+                                  sampleoverlap, theta, runtime.num_threads_, analysis_options.max_num_ld_);
+        } else pdev = heidi_test(bdata, &smrwk, maxid, ld_top, thresh_heidi, m_hetero, nsnp, runtime.num_threads_);
       }
       if (smr) {
         outstr += (pdev >= 0 ? dtos(pdev) : "NA") + '\t' + (nsnp > 0 ? atos(nsnp + 1) : "NA") + '\n';
@@ -339,14 +339,14 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData*
     printf("Results of %ld probes have been saved in file %s.\n", write_count, smrfile.c_str());
     fclose(smr);
   } else {
-    if (!mute) printf("Results of %ld probes have been returned.\n", smrrlts.size());
+    if (!runtime.mute_) printf("Results of %ld probes have been returned.\n", smrrlts.size());
   }
 }
 void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* ldinfo, FILE* ldfptr, GwasData* gdata,
                     EqtlData* esdata, int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP,
                     double p_hetero, double ld_top, int m_hetero, double p_smr, double threshpsmrest,
                     bool new_heidi_mth, bool opt, double ld_min, int opt_hetero, bool sampleoverlap, double pmecs,
-                    int minCor, std::unordered_map<std::string, std::string>& prb_snp, bool targetLstFlg) {
+                    int minCor, std::unordered_map<std::string, std::string>& prb_snp, bool targetLstFlg, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
   std::uint64_t probNum = esdata->include_.size();
   double thresh_heidi = chi_val(1, p_hetero), theta = 0;
   VectorXd _byz, _seyz, bxz_, sexz_, _zsxz, ld_v, zsxz;
@@ -511,7 +511,7 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, LdData* 
       double pdev = -9;
       if (!heidioffFlag) {
         pdev = heidi_test_ref_new(ldinfo, ldfptr, &smrwk, ld_top, thresh_heidi, m_hetero, nsnp, static_cast<int>(maxid),
-                                  ld_min, opt_hetero, sampleoverlap, theta);
+                                  ld_min, opt_hetero, sampleoverlap, theta, runtime.num_threads_, analysis_options.max_num_ld_);
       }
       if (smr) {
         outstr += (pdev >= 0 ? dtos(pdev) : "NA") + '\t' + (nsnp > 0 ? atos(nsnp + 1) : "NA") + '\n';
@@ -536,7 +536,7 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
          bool prbwindFlag, char* genename, int snpchr, char* snprs, char* fromsnprs, char* tosnprs, int snpWind,
          int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, double threshpsmrest, bool new_het_mth, bool opt,
          char* prbseqregion, double ld_min, bool sampleoverlap, double pmecs, int minCor, char* targetsnpproblstName,
-         char* snpproblstName, double afthresh, double percenthresh) {
+         char* snpproblstName, double afthresh, double percenthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
   if (ld_min > ld_top) {
     printf("ERROR: --ld-min %f is larger than --ld-top %f.\n", ld_min, ld_top);
     exit(EXIT_FAILURE);
@@ -550,7 +550,7 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
         "ERROR: --extract-target-snp-probe and --extract-snp-probe both found in your command. please disable one.\n");
     exit(EXIT_FAILURE);
   }
-  setNbThreads(thread_num);
+  setNbThreads(runtime.num_threads_);
 
   BedData bdata;
   LdData ldinfo;
@@ -590,7 +590,7 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
         filter_snp_maf(&bdata, maf);
         update_geIndx(&bdata, &gdata, &esdata);
       }
-      if (forcefrqck) {
+      if (analysis_options.force_freq_check_) {
         double prop = freq_check(&bdata, &gdata, &esdata, afthresh, percenthresh, outFileName);
         if (prop > percenthresh) {
           printf(
@@ -646,7 +646,7 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
     }
   } else {
     allele_check(&gdata, &esdata);
-    if (forcefrqck) {
+    if (analysis_options.force_freq_check_) {
       double prop = freq_check(&gdata, &esdata, afthresh, percenthresh, outFileName);
       if (prop > percenthresh) {
         printf(
@@ -683,11 +683,11 @@ void run_smr(char* outFileName, char* bFileName, char* bldFileName, char* gwasFi
   if (bFileName)
     smr_heidi_func(smrrlts, outFileName, &bdata, &gdata, &esdata, cis_itvl, heidioffFlag, heidiskipthresh, refSNP,
                    p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mth, opt, ld_min, opt_hetero,
-                   sampleoverlap, pmecs, minCor, prb_snp, targetLstflg);
+                   sampleoverlap, pmecs, minCor, prb_snp, targetLstflg, runtime, analysis_options);
   else {
     smr_heidi_func(smrrlts, outFileName, &ldinfo, bld, &gdata, &esdata, cis_itvl, heidioffFlag, heidiskipthresh, refSNP,
                    p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mth, opt, ld_min, opt_hetero,
-                   sampleoverlap, pmecs, minCor, prb_snp, targetLstflg);
+                   sampleoverlap, pmecs, minCor, prb_snp, targetLstflg, runtime, analysis_options);
     if (bld) {
       fclose(bld);
     }
@@ -826,7 +826,7 @@ void slct_trans_per_prb(std::vector<int>& slct_idx, std::vector<int>& regionChr,
 void smr_heidi_trans_region_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData* bdata, GwasData* gdata,
                                  EqtlData* esdata, int cis_itvl, int trans_itvl, double p_trans, bool heidioffFlag,
                                  const char* refSNP, double p_hetero, double ld_top, int m_hetero, double p_smr,
-                                 double threshpsmrest, bool new_heidi_mth, bool opt, double ld_min, int opt_hetero) {
+                                 double threshpsmrest, bool new_heidi_mth, bool opt, double ld_min, int opt_hetero, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
   bool sampleoverlap = false;
   double theta = 0;
   // select trans-eQTL using --peqtl-trans. run SMR analysis using --peqtl-smr.
@@ -1044,8 +1044,8 @@ void smr_heidi_trans_region_func(std::vector<SmrResult>& smrrlts, char* outFileN
         if (!heidioffFlag) {
           if (new_heidi_mth)
             pdev = heidi_test_ref_new(bdata, &smrwk, ld_top, thresh_heidi, m_hetero, nsnp, static_cast<int>(maxid),
-                                      ld_min, opt_hetero, sampleoverlap, theta);
-          else pdev = heidi_test(bdata, &smrwk, maxid, ld_top, thresh_heidi, m_hetero, nsnp);
+                                      ld_min, opt_hetero, sampleoverlap, theta, runtime.num_threads_, analysis_options.max_num_ld_);
+          else pdev = heidi_test(bdata, &smrwk, maxid, ld_top, thresh_heidi, m_hetero, nsnp, runtime.num_threads_);
         }
         if (smr) {
           outstr += (pdev > 0 ? dtos(pdev) : "NA") + '\t' + (nsnp > 0 ? atos(nsnp + 1) : "NA") + '\n';
@@ -1074,8 +1074,8 @@ void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, ch
                       char* toprbname, int prbWind, int fromprbkb, int toprbkb, bool prbwindFlag, char* genename,
                       int snpchr, char* snprs, char* fromsnprs, char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb,
                       bool snpwindFlag, bool cis_flag, double threshpsmrest, bool new_het_mth, double p_smr, bool opt,
-                      double ld_min, double afthresh, double percenthresh) {
-  setNbThreads(thread_num);
+                      double ld_min, double afthresh, double percenthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
+  setNbThreads(runtime.num_threads_);
   if (ld_min > ld_top) {
     printf("ERROR: --ld-min %f is larger than --ld-top %f.\n", ld_min, ld_top);
     exit(EXIT_FAILURE);
@@ -1112,7 +1112,7 @@ void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, ch
       filter_snp_maf(&bdata, maf);
       update_geIndx(&bdata, &gdata, &esdata);
     }
-    if (forcefrqck) {
+    if (analysis_options.force_freq_check_) {
       double prop = freq_check(&bdata, &gdata, &esdata, afthresh, percenthresh, outFileName);
       if (prop > percenthresh) {
         printf(
@@ -1125,7 +1125,7 @@ void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, ch
 
   } else {
     allele_check(&gdata, &esdata);
-    if (forcefrqck) {
+    if (analysis_options.force_freq_check_) {
       double prop = freq_check(&gdata, &esdata, afthresh, percenthresh, outFileName);
       if (prop > percenthresh) {
         printf(
@@ -1151,7 +1151,7 @@ void smr_trans_region(char* outFileName, char* bFileName, char* gwasFileName, ch
   std::vector<SmrResult> smrrlts;
   smr_heidi_trans_region_func(smrrlts, outFileName, &bdata, &gdata, &esdata, cis_itvl, trans_itvl, p_trans,
                               heidioffFlag, refSNP, p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mth, opt,
-                              ld_min, opt_hetero);
+                              ld_min, opt_hetero, runtime, analysis_options);
 }
 
 }  // namespace smr

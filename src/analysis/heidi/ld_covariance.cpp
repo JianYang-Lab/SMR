@@ -30,8 +30,6 @@ using namespace comm_func;
 using namespace distributions;
 using namespace string_utils;
 
-extern int MAX_NUM_LD;
-
 namespace smr {
 
 void make_x_mat(BedData* bdata, std::vector<std::uint32_t>& snpids, MatrixXd& X, bool minus_2p) {
@@ -114,7 +112,7 @@ void cor_calc(MatrixXd& LD, LdData* ldinfo, FILE* ldfprt, const std::vector<std:
     }
   }
 }
-void cor_calc(MatrixXd& LD, MatrixXd& X) {
+void cor_calc(MatrixXd& LD, MatrixXd& X, int num_threads) {
   const Eigen::Index n = X.rows();
   const Eigen::Index p = X.cols();
 
@@ -139,7 +137,7 @@ void cor_calc(MatrixXd& LD, MatrixXd& X) {
   LD.resize(p, p);
   LD.setZero();
   const MatrixXd x_transposed = X.transpose();
-  const gcta_linalg::ExecutionContext context{thread_num};
+  const gcta_linalg::ExecutionContext context{num_threads};
   gcta_linalg::syrk_lower<double>(context, gcta_linalg::ConstMatrixView<double>(x_transposed),
                                   gcta_linalg::MatrixView<double>(LD));
 

@@ -10,6 +10,9 @@
 #define __SMR_CPP__SMR_plot__
 
 namespace smr {
+
+struct AnalysisOptions;
+struct RuntimeContext;
 void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char* eqtlFileName, double maf,
                    char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero, double ld_top,
                    int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde, char* problst2exclde,
@@ -18,7 +21,7 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
                    bool prbwindFlag, char* genename, int snpchr, char* snprs, char* fromsnprs, char* tosnprs,
                    int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* geneAnnoName,
                    double threshpsmrest, bool new_het_mtd, double threshphet, double ld_min, bool sampleoverlap,
-                   double pmecs, int minCor, double afthresh, double percenthresh);
+                   double pmecs, int minCor, double afthresh, double percenthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options);
 
 void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* eqtlFileName, char* meqtlFileName,
                  double maf, char* indilstName, char* snplstName, double p_hetero, double ld_top, int m_hetero,
@@ -27,7 +30,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
                  int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* geneAnnoName,
                  double pthres_me2esmr, double threshpsmrest, bool new_het_mtd, double threshphet, bool opt,
                  double ld_min, bool sampleoverlap, double pmecs, int minCor, char* targetsnpproblstName,
-                 double afthresh, double percenthresh, double heidiskipthresh);
+                 double afthresh, double percenthresh, double heidiskipthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options);
 void count_trans(char* outFileName, char* eqtlFileName, double transThres, long cis_itvl, long trans_itvl);
 void count_cis(char* outFileName, char* eqtlFileName, double p_smr, int cis_itvl);
 }  // namespace smr

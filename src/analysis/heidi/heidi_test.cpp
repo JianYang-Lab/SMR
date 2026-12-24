@@ -31,8 +31,6 @@ using namespace comm_func;
 using namespace distributions;
 using namespace string_utils;
 
-extern int MAX_NUM_LD;
-
 namespace smr {
 
 void get_square_idxes(std::vector<int>& sn_ids, VectorXd& zsxz, double threshold) {
@@ -90,7 +88,7 @@ void est_cov_bxy_so(MatrixXd& covbxy, VectorXd& _byz, VectorXd& bxz_, VectorXd& 
 // weighted chi-square mixture is evaluated by saddlepoint approximation
 // (pchisqsum; Kuonen 1999, Biometrika 86:929-935).
 double bxy_hetero3(VectorXd& _byz, VectorXd& bxz_, VectorXd& _seyz, VectorXd& sexz_, VectorXd& _zsxz,
-                   MatrixXd& _LD_heidi, long* snp_num) {
+                   MatrixXd& _LD_heidi, long* snp_num, int num_threads) {
   VectorXd _bxy;
   VectorXd _sexy;
   VectorXd dev;
@@ -150,7 +148,7 @@ double bxy_hetero3(VectorXd& _byz, VectorXd& bxz_, VectorXd& _seyz, VectorXd& se
     covbxy.resize(nsnp - 1, nsnp - 1);
     covbxy = vdev.array() / sqrt((vdev.diagonal() * vdev.diagonal().transpose()).array());
 
-    const gcta_linalg::ExecutionContext context{thread_num};
+    const gcta_linalg::ExecutionContext context{num_threads};
     const gcta_linalg::SymmetricEigenResult decomposed = gcta_linalg::symmetric_eigen(context, covbxy);
     VectorXd lambda = decomposed.eigenvalues_;
 
@@ -162,7 +160,7 @@ double bxy_hetero3(VectorXd& _byz, VectorXd& bxz_, VectorXd& _seyz, VectorXd& se
   return (pdev);
 }
 float bxy_mltheter_so(VectorXd& _byz, VectorXd& bxz_, VectorXd& _seyz, VectorXd& sexz_, VectorXd& _zsxz,
-                      MatrixXd& _LD_heidi, long* snp_num, double theta) {
+                      MatrixXd& _LD_heidi, long* snp_num, double theta, int num_threads) {
   VectorXd _bxy;
   VectorXd _sexy;
   VectorXd dev;
@@ -223,7 +221,7 @@ float bxy_mltheter_so(VectorXd& _byz, VectorXd& bxz_, VectorXd& _seyz, VectorXd&
     covbxy = vdev.array() / sqrt((vdev.diagonal() * vdev.diagonal().transpose()).array());
     covbxy.triangularView<Lower>() = covbxy.transpose();  // they make the matrix symmetrical in the Rscript
 
-    const gcta_linalg::ExecutionContext context{thread_num};
+    const gcta_linalg::ExecutionContext context{num_threads};
     const gcta_linalg::SymmetricEigenResult decomposed = gcta_linalg::symmetric_eigen(context, covbxy);
     VectorXd lambda = decomposed.eigenvalues_;
 
@@ -234,7 +232,7 @@ float bxy_mltheter_so(VectorXd& _byz, VectorXd& bxz_, VectorXd& _seyz, VectorXd&
 
   return (pdev);
 }
-double heidi_test(BedData* bdata, SmrWorkspace* smrwk, long maxid, double ld_top, double threshold, int m_hetero, long& nsnp) {
+double heidi_test(BedData* bdata, SmrWorkspace* smrwk, long maxid, double ld_top, double threshold, int m_hetero, long& nsnp, int num_threads) {
   VectorXd ld_v;
   MatrixXd _X;
   std::vector<int> sn_ids;
@@ -271,12 +269,12 @@ double heidi_test(BedData* bdata, SmrWorkspace* smrwk, long maxid, double ld_top
     _X_heidi.col(j) = _X.col(sn_ids[j]);
   }
   _X.resize(0, 0);
-  cor_calc(_LD_heidi, _X_heidi);
+  cor_calc(_LD_heidi, _X_heidi, num_threads);
 
   _X_heidi.resize(0, 0);
 
   nsnp = sn_ids.size();
-  double pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, _LD_heidi, &nsnp);
+  double pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, _LD_heidi, &nsnp, num_threads);
 
   return pdev;
 }
@@ -450,7 +448,7 @@ void update_smrwk_x(SmrWorkspace* smrwk, std::vector<int>& sn_ids, MatrixXd& X) 
 // prune by LD against the top SNP (ld_top / ld_min), and test heterogeneity on
 // the remaining top-m SNPs (Zhu et al. 2016; SMR documentation).
 double heidi_test_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, double threshold, int m_hetero, long& nsnp,
-                      double ld_min, int opt_hetero, bool sampleoverlap, double theta) {
+                      double ld_min, int opt_hetero, bool sampleoverlap, double theta, int num_threads, int max_num_ld) {
   // the new method would calcualte maxid after each filtering
   VectorXd ld_v;
   MatrixXd _X;
@@ -462,7 +460,7 @@ double heidi_test_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, doub
   if (sn_ids.size() < m_hetero) {
     return -9;
   }
-  update_snidx(smrwk, sn_ids, MAX_NUM_LD, "LD pruning");
+  update_snidx(smrwk, sn_ids, max_num_ld, "LD pruning");
 
   SmrWorkspace smrwk_heidi;
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
@@ -496,7 +494,7 @@ double heidi_test_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, doub
   int m = static_cast<int>(smrwk_heidi.bxz.size());
   std::vector<int> rm_ID1;
   MatrixXd C;
-  cor_calc(C, _X);
+  cor_calc(C, _X, num_threads);
 
   double ld_top = sqrt(ldr2_top);
   if (ld_top < 1) rm_cor_sbat(C, ld_top, m, rm_ID1);
@@ -542,13 +540,13 @@ double heidi_test_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, doub
   }
   nsnp = sn_ids.size();
   double pdev = -9;
-  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, theta);
-  else pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp);
+  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, theta, num_threads);
+  else pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, num_threads);
 
   return pdev;
 }
 double heidi_test_ref_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, double threshold, int m_hetero, long& nsnp,
-                          int refid, double ld_min, int opt_hetero, bool sampleoverlap, double theta) {
+                          int refid, double ld_min, int opt_hetero, bool sampleoverlap, double theta, int num_threads, int max_num_ld) {
   // refid is the id in smrwk for the target eQTL
   VectorXd ld_v;
   MatrixXd _X;
@@ -561,7 +559,7 @@ double heidi_test_ref_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, 
   if (sn_ids.size() < m_hetero) {
     return -9;
   }
-  update_snidx(smrwk, sn_ids, MAX_NUM_LD, "LD pruning");
+  update_snidx(smrwk, sn_ids, max_num_ld, "LD pruning");
 
   if (std::find(sn_ids.begin(), sn_ids.end(), refid) == sn_ids.end()) sn_ids.push_back(refid);
   SmrWorkspace smrwk_heidi;
@@ -590,7 +588,7 @@ double heidi_test_ref_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, 
   int m = static_cast<int>(smrwk_heidi.bxz.size());
   std::vector<int> rm_ID1;
   MatrixXd C;
-  cor_calc(C, _X);
+  cor_calc(C, _X, num_threads);
   double ld_top = sqrt(ldr2_top);
   if (ld_top < 1) rm_cor_sbat(C, ld_top, m, rm_ID1);
   if (m - rm_ID1.size() < m_hetero) {
@@ -638,13 +636,13 @@ double heidi_test_ref_new(BedData* bdata, SmrWorkspace* smrwk, double ldr2_top, 
 
   nsnp = sn_ids.size();
   double pdev = -9;
-  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, theta);
-  else pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp);
+  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, theta, num_threads);
+  else pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, num_threads);
 
   return pdev;
 }
 double heidi_test_ref_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, double ldr2_top, double threshold, int m_hetero,
-                          long& nsnp, int refid, double ld_min, int opt_hetero, bool sampleoverlap, double theta) {
+                          long& nsnp, int refid, double ld_min, int opt_hetero, bool sampleoverlap, double theta, int num_threads, int max_num_ld) {
   std::vector<int> sn_ids;
   std::string refrs = smrwk->rs[refid];
 
@@ -655,7 +653,7 @@ double heidi_test_ref_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, dou
   if (sn_ids.size() < m_hetero) {
     return -9;
   }
-  update_snidx(smrwk, sn_ids, MAX_NUM_LD, "LD pruning");
+  update_snidx(smrwk, sn_ids, max_num_ld, "LD pruning");
   if (std::find(sn_ids.begin(), sn_ids.end(), refid) == sn_ids.end()) sn_ids.push_back(refid);
 
   SmrWorkspace smrwk_heidi;
@@ -734,12 +732,12 @@ double heidi_test_ref_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, dou
   }
   nsnp = sn_ids.size();
   double pdev = -9;
-  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, theta);
-  else pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp);
+  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, theta, num_threads);
+  else pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, num_threads);
   return pdev;
 }
 double heidi_test_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, double ldr2_top, double threshold, int m_hetero,
-                      long& nsnp, double ld_min, int opt_hetero, bool sampleoverlap, double theta) {
+                      long& nsnp, double ld_min, int opt_hetero, bool sampleoverlap, double theta, int num_threads, int max_num_ld) {
   std::vector<int> sn_ids;
   double pthres = pchisq(threshold, 1);
   for (int i = 0; i < smrwk->zxz.size(); i++) {
@@ -748,7 +746,7 @@ double heidi_test_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, double 
   if (sn_ids.size() < m_hetero) {
     return -9;
   }
-  update_snidx(smrwk, sn_ids, MAX_NUM_LD, "LD pruning");
+  update_snidx(smrwk, sn_ids, max_num_ld, "LD pruning");
 
   SmrWorkspace smrwk_heidi;
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
@@ -825,8 +823,8 @@ double heidi_test_new(LdData* ldinfo, FILE* ldfptr, SmrWorkspace* smrwk, double 
   }
   nsnp = sn_ids.size();
   double pdev = -9;
-  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, theta);
-  else pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp);
+  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, theta, num_threads);
+  else pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, num_threads);
   return pdev;
 }
 

@@ -16,11 +16,6 @@
 
 #include "config.h"
 
-int thread_num;
-bool mute = false;
-bool forcefrqck = true;
-int MAX_NUM_LD = 500;
-
 std::string get_os_name() {
 #ifdef _WIN32
   return "Windows";

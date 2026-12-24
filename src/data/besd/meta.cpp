@@ -26,8 +26,8 @@ using namespace string_utils;
 
 namespace smr {
 
-void inverse_V(MatrixXd& Vi, bool& determinant_zero) {
-  const gcta_linalg::ExecutionContext context{thread_num};
+void inverse_V(MatrixXd& Vi, bool& determinant_zero, int num_threads) {
+  const gcta_linalg::ExecutionContext context{num_threads};
   const gcta_linalg::SymmetricEigenResult decomposed = gcta_linalg::symmetric_eigen(context, Vi);
   VectorXd eval = decomposed.eigenvalues_;
   for (int i = 0; i < eval.size(); i++) {
@@ -378,7 +378,7 @@ void subMatrix_symm(MatrixXd& to, MatrixXd& from, std::vector<int>& idx) {
     for (int j = i; j < num; j++) to(i, j) = to(j, i) = from(idx[i], idx[j]);
 }
 bool mecs_per_prob(float* buffer_beta, float* buffer_se, long snpnum, long cohortnum, double pmecs,
-                   std::vector<int>& noninvertible, std::vector<int>& negativedeno, int nmecs) {
+                   std::vector<int>& noninvertible, std::vector<int>& negativedeno, int nmecs, int num_threads) {
   MatrixXd Corr(cohortnum, cohortnum);
   bool enoughsnp = pcc(Corr, buffer_beta, buffer_se, snpnum, cohortnum, pmecs, nmecs);
   if (!enoughsnp) return false;
@@ -420,7 +420,7 @@ bool mecs_per_prob(float* buffer_beta, float* buffer_se, long snpnum, long cohor
         MatrixXd W = sev * sev.transpose();
         W = W.array() * Corr_work.array();
         bool determinant_zero = false;
-        inverse_V(W, determinant_zero);
+        inverse_V(W, determinant_zero, num_threads);
         if (determinant_zero) noninvertible_th.push_back(j);
         double deno = W.sum();
         if (deno <= 0) {
@@ -480,7 +480,7 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
           int nmecs, char* problstName, char* problst2exclde, char* genelistName, int chr, int prbchr,
           const char* prbname, char* fromprbname, char* toprbname, int prbWind, int fromprbkb, int toprbkb,
           bool prbwindFlag, char* genename, char* snplstName, char* snplst2exclde, int snpchr, char* snprs,
-          char* fromsnprs, char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool smpwindFlag) {
+          char* fromsnprs, char* tosnprs, int snpWind, int fromsnpkb, int tosnpkb, bool smpwindFlag, int num_threads) {
   cis_flag = true;  // for later update. !!!
   printf("NOTE: Only the data in the cis-region would be used.\n");
 
@@ -722,7 +722,7 @@ void meta(char* besdlistFileName, char* outFileName, int meta_mth, double pthres
       if (meta_mth) {
         std::vector<int> noninvertible, negativedeno;
         bool mecsflag =
-            mecs_per_prob(buffer_beta, buffer_se, metaSNPnum, cohortnum, pthresh, noninvertible, negativedeno, nmecs);
+            mecs_per_prob(buffer_beta, buffer_se, metaSNPnum, cohortnum, pthresh, noninvertible, negativedeno, nmecs, num_threads);
         if (!mecsflag) snpdeficent.emplace_back(probeinfo[i].probeId);
         else {
           if (noninvertible.size() > 0) {

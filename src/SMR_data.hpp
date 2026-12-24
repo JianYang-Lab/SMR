@@ -16,12 +16,12 @@
 #include "data/genotype/ld_matrix.hpp"
 #include "infra/mmap_read.hpp"
 
-extern int thread_num;
-extern bool mute;
-extern bool forcefrqck;
 extern FILE* techeQTLfile;
 
 namespace smr {
+
+struct AnalysisOptions;
+struct RuntimeContext;
 
 struct GwasData {
   long snpNum;
@@ -330,12 +330,12 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
              char* eprobe, char* oprobe2rm, char* eprobe2rm, double prepsmrthres, bool new_het_mth, bool opt,
              double ld_min, bool cis2all, bool sampleoverlap, double pmecs, int minCor, bool ssmrflg, int expanWind,
              double ld_top_multi, char* targetsnpproblstName, char* snpproblstName, double afthresh,
-             double percenthresh);
+             double percenthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options);
 
 void ssmr_heidi_func(std::vector<SmrResult>& smrrlts, char* outFileName, BedData* bdata, GwasData* gdata, EqtlData* esdata,
                      int cis_itvl, bool heidioffFlag, double heidiskipthresh, const char* refSNP, double p_hetero,
                      double ld_top, int m_hetero, double p_smr, double threshpsmrest, double ld_min, int opt_hetero,
-                     int expanWind, bool sampleoverlap, double pmecs, int minCor, double ld_top_multi);
+                     int expanWind, bool sampleoverlap, double pmecs, int minCor, double ld_top_multi, const RuntimeContext& runtime, const AnalysisOptions& analysis_options);
 int comp_esi(const void* a, const void* b);
 int comp(const void* a, const void* b);
 int comp2(const void* a, const void* b);

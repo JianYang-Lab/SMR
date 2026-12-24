@@ -14,7 +14,9 @@
 #include <vector>
 
 #include "analysis/smr/smr_analysis.hpp"
+#include "analysis/analysis_options.hpp"
 #include "infra/comm_func.hpp"
+#include "infra/runtime_context.hpp"
 #include "SMR_data.hpp"
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
@@ -33,11 +35,11 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
              char* eprobe, char* oprobe2rm, char* eprobe2rm, double threshpsmrest, bool new_het_mth, bool opt,
              double ld_min, bool cis2all, bool sampleoverlap, double pmecs, int minCor, bool ssmrflag, int expanWind,
              double ld_top_multi, char* targetsnpproblstName, char* snpproblstName, double afthresh,
-             double percenthresh) {
+             double percenthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
   // here eqtlFileName is the outcome and eqtlFileName2 is the exposure.
   // in the main we pass the outcome (eqtlFileName2) to eqtlFileName
   // and the exposure (eqtlFileName) to eqtlFileName2
-  setNbThreads(thread_num);
+  setNbThreads(runtime.num_threads_);
   std::string logstr;
   if (oproblstName != nullptr && oprobe != nullptr) {
     logstr =
@@ -124,7 +126,7 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
       filter_snp_maf(&bdata, maf);
       update_geIndx(&bdata, &etrait, &esdata);
     }
-    if (forcefrqck) {
+    if (analysis_options.force_freq_check_) {
       double prop = freq_check(&bdata, &etrait, &esdata, afthresh, percenthresh, outFileName);
       if (prop > percenthresh) {
         printf(
@@ -137,7 +139,7 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
 
   } else {
     allele_check(&etrait, &esdata);
-    if (forcefrqck) {
+    if (analysis_options.force_freq_check_) {
       double prop = freq_check(&etrait, &esdata, afthresh, percenthresh, outFileName);
       if (prop > percenthresh) {
         printf(
@@ -213,7 +215,8 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
 
   int outcome_probe_wind = op_wind * 1000;
   double disp = 0.0;
-  const bool prev_mute = mute;
+  RuntimeContext inner_runtime = runtime;
+  inner_runtime.mute_ = true;
   for (int ii = 0; ii < etrait.prob_num_; ii++) {
     progress(ii, disp, static_cast<int>(etrait.prob_num_));
     gdata.allele_1.resize(num_outcome_snps);
@@ -282,15 +285,14 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
       if (esdata.include_.size() == 0) continue;
     }
     std::vector<SmrResult> smrrlts;
-    mute = true;
     if (ssmrflag)
       ssmr_heidi_func(smrrlts, nullptr, &bdata, &gdata, &esdata, cis_itvl, heidioffFlag, heidiskipthresh, refSNP,
                       p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, ld_min, opt_hetero, expanWind, sampleoverlap,
-                      pmecs, minCor, ld_top_multi);
+                      pmecs, minCor, ld_top_multi, inner_runtime, analysis_options);
     else
       smr_heidi_func(smrrlts, nullptr, &bdata, &gdata, &esdata, cis_itvl, heidioffFlag, heidiskipthresh, refSNP,
                      p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mth, opt, ld_min, opt_hetero,
-                     sampleoverlap, pmecs, minCor, prb_snp, targetLstflg);
+                     sampleoverlap, pmecs, minCor, prb_snp, targetLstflg, inner_runtime, analysis_options);
     if (smrrlts.size() > 0) {
       etraitcount++;
       itemcount += smrrlts.size();
@@ -315,7 +317,6 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
       }
     }
   }
-  mute = prev_mute;
   fclose(smr);
   if (ssmrflag)
     printf(

@@ -26,7 +26,7 @@ EXEMPT_LINES = {
     "src/analysis/multi_smr.cpp": (
         "gcov line-table artifact on the header string literal: the surrounding header "
         "write executes, and gcov pins a zero-count residual block on the literal line",
-        [(887, 887)],
+        [(892, 892)],
     ),
     "src/data/summary/qc_filter.cpp": (
         "gcov line-table artifacts whose neighbouring lines execute (inlined fmt::println "

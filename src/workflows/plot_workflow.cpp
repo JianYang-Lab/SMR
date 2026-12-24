@@ -26,7 +26,9 @@
 #include "analysis/heidi/ld_covariance.hpp"
 #include "analysis/smr/smr_analysis.hpp"
 #include "analysis/smr/smr_workspace.hpp"
+#include "analysis/analysis_options.hpp"
 #include "infra/comm_func.hpp"
+#include "infra/runtime_context.hpp"
 #include "SMR_data.hpp"
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
@@ -35,9 +37,6 @@ using namespace comm_func;
 using namespace distributions;
 using namespace string_utils;
 using namespace Eigen;
-
-extern int thread_num;
-extern int MAX_NUM_LD;
 
 namespace smr {
 
@@ -105,7 +104,7 @@ void psudoclone(BedData* bdata, BedData* bdata2) {
 double heidi_test_new_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>& ldnperprb, std::vector<std::string>& ldrs,
                            std::vector<double>& outld, long maxid, double ldr2_top, double threshold, int m_hetero,
                            long& nsnp, double threshpheidiest, double ld_min, int opt_hetero, bool sampleoverlap,
-                           double theta) {
+                           double theta, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
   VectorXd ld_v;
   MatrixXd _X;
   std::vector<int> sn_ids;
@@ -116,7 +115,7 @@ double heidi_test_new_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>
   if (sn_ids.size() < m_hetero) {
     return -9;
   }
-  update_snidx(smrwk, sn_ids, MAX_NUM_LD, "LD pruning");
+  update_snidx(smrwk, sn_ids, analysis_options.max_num_ld_, "LD pruning");
 
   SmrWorkspace smrwk_heidi;
   extract_smrwk(smrwk, sn_ids, &smrwk_heidi);
@@ -144,7 +143,7 @@ double heidi_test_new_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>
   int m = static_cast<int>(smrwk_heidi.bxz.size());
   std::vector<int> rm_ID1;
   MatrixXd C;
-  cor_calc(C, _X);
+  cor_calc(C, _X, runtime.num_threads_);
   double ld_top = sqrt(ldr2_top);
   if (ld_top < 1) rm_cor_sbat(C, ld_top, m, rm_ID1);
   if (m - rm_ID1.size() < m_hetero) {
@@ -200,8 +199,8 @@ double heidi_test_new_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>
 
   nsnp = sn_ids.size();
   double pdev = -9;
-  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, theta);
-  else pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp);
+  if (sampleoverlap) pdev = bxy_mltheter_so(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, theta, runtime.num_threads_);
+  else pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, C, &nsnp, runtime.num_threads_);
 
   if (pdev >= threshpheidiest) {
     // if after pairwise LD pruning, the SNP number > 20, id should be 0. otherwise id should also recalulated
@@ -216,7 +215,7 @@ double heidi_test_new_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>
 }
 double heidi_test_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>& ldnperprb, std::vector<std::string>& ldrs,
                        std::vector<double>& outld, long maxid, double ld_top, double threshold, int m_hetero,
-                       long& nsnp, double threshpheidiest) {
+                       long& nsnp, double threshpheidiest, const RuntimeContext& runtime) {
   VectorXd ld_v;
   MatrixXd _X;
   std::vector<int> sn_ids;
@@ -254,12 +253,12 @@ double heidi_test_plot(BedData* bdata, SmrWorkspace* smrwk, std::vector<int>& ld
     _X_heidi.col(j) = _X.col(sn_ids[j]);
   }
   _X.resize(0, 0);
-  cor_calc(_LD_heidi, _X_heidi);
+  cor_calc(_LD_heidi, _X_heidi, runtime.num_threads_);
 
   _X_heidi.resize(0, 0);
 
   nsnp = sn_ids.size();
-  double pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, _LD_heidi, &nsnp);
+  double pdev = bxy_hetero3(_byz, bxz_, _seyz, sexz_, _zsxz, _LD_heidi, &nsnp, runtime.num_threads_);
 
   if (pdev >= threshpheidiest) {
     // out ld
@@ -278,7 +277,7 @@ void smr_heidi_plot(std::vector<SmrResult>& smrrlts, std::vector<int>& ldprbid, 
                     BedData* bdata, GwasData* gdata, EqtlData* esdata, int cis_itvl, bool heidioffFlag,
                     const char* refSNP, double p_hetero, double ld_top, int m_hetero, double p_smr,
                     double threshpsmrest, double threshpheidiest, double ld_min, bool new_heidi_mth, int opt_hetero,
-                    bool sampleoverlap, double pmecs, int minCor) {
+                    bool sampleoverlap, double pmecs, int minCor, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
   ldnperprb.push_back(0);
 
   std::uint64_t probNum = esdata->include_.size();
@@ -402,10 +401,10 @@ void smr_heidi_plot(std::vector<SmrResult>& smrrlts, std::vector<int>& ldprbid, 
       if (!heidioffFlag) {
         if (new_heidi_mth)
           pdev = heidi_test_new_plot(bdata, &smrwk, ldnperprb, ldrs, outld, maxid, ld_top, thresh_heidi, m_hetero, nsnp,
-                                     threshpheidiest, ld_min, opt_hetero, sampleoverlap, theta);
+                                     threshpheidiest, ld_min, opt_hetero, sampleoverlap, theta, runtime, analysis_options);
         else
           pdev = heidi_test_plot(bdata, &smrwk, ldnperprb, ldrs, outld, maxid, ld_top, thresh_heidi, m_hetero, nsnp,
-                                 threshpheidiest);
+                                 threshpheidiest, runtime);
         if (pdev >= threshpheidiest) {
           ldprbid.push_back(i);
           ldprb.push_back(probename);
@@ -477,8 +476,8 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
                  int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* geneAnnoName,
                  double pthres_me2esmr, double threshpsmrest, bool new_het_mtd, double threshphet, bool opt,
                  double ld_min, bool sampleoverlap, double pmecs, int minCor, char* targetsnpproblstName,
-                 double afthresh, double percenthresh, double heidiskipthresh) {
-  setNbThreads(thread_num);
+                 double afthresh, double percenthresh, double heidiskipthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
+  setNbThreads(runtime.num_threads_);
   if (prbname == nullptr) throw std::runtime_error("Error: please input probe to plot by the flag --probe.");
   if (!prbwindFlag) throw std::runtime_error("Error: please input probe window by the flag --probe-wind.");
   if (bFileName == nullptr) throw std::runtime_error("Error: please input Plink file by the flag --bfile.");
@@ -603,7 +602,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
     filter_snp_maf(&bdata_clone, maf);
     update_geIndx(&bdata_clone, &gdata_clone, &edata_clone);
   }
-  if (forcefrqck) {
+  if (analysis_options.force_freq_check_) {
     double prop = freq_check(&bdata_clone, &gdata_clone, &edata_clone, afthresh, percenthresh, outFileName);
     if (prop > percenthresh) {
       printf(
@@ -623,7 +622,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   std::vector<SmrResult> smrrlts;
   smr_heidi_func(smrrlts, nullptr, &bdata_clone, &gdata_clone, &edata_clone, cis_itvl, false, heidiskipthresh, refSNP,
                  p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mtd, opt, ld_min, opt_hetero, sampleoverlap,
-                 pmecs, minCor, prb_snp, targetLstFlg);
+                 pmecs, minCor, prb_snp, targetLstFlg, runtime, analysis_options);
   std::vector<int> egstart;
   std::vector<int> egend;
   for (auto& smrrlt : smrrlts) {
@@ -650,7 +649,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
     filter_snp_maf(&bdata_clone, maf);
     update_geIndx(&bdata_clone, &gdata_clone, &mdata_clone);
   }
-  if (forcefrqck) {
+  if (analysis_options.force_freq_check_) {
     double prop = freq_check(&bdata_clone, &gdata_clone, &mdata_clone, afthresh, percenthresh, outFileName);
     if (prop > percenthresh) {
       printf(
@@ -670,7 +669,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
   std::vector<SmrResult> msmrrlts;
   smr_heidi_func(msmrrlts, nullptr, &bdata_clone, &gdata_clone, &mdata_clone, cis_itvl, false, heidiskipthresh, refSNP,
                  p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, new_het_mtd, opt, ld_min, opt_hetero, sampleoverlap,
-                 pmecs, minCor, prb_snp, targetLstFlg);
+                 pmecs, minCor, prb_snp, targetLstFlg, runtime, analysis_options);
   std::vector<int> mgstart;
   std::vector<int> mgend;
   for (auto& msmrrlt : msmrrlts) {
@@ -709,7 +708,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
     filter_snp_maf(&bdata_clone, maf);
     update_geIndx(&bdata_clone, &gdata_clone, &mdata_clone);
   }
-  if (forcefrqck) {
+  if (analysis_options.force_freq_check_) {
     double prop = freq_check(&bdata_clone, &gdata_clone, &mdata_clone, afthresh, percenthresh, outFileName);
     if (prop > percenthresh) {
       printf(
@@ -736,7 +735,7 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
 
   smr_heidi_plot(e2msmrrlts, ldprbid, ldprb, ldnperprb, ldrs, outld, &bdata_clone, &gdata_clone, &mdata_clone, cis_itvl,
                  false, refSNP, p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, threshphet, ld_min, new_het_mtd,
-                 opt_hetero, sampleoverlap, pmecs, minCor);
+                 opt_hetero, sampleoverlap, pmecs, minCor, runtime, analysis_options);
   std::vector<int> e2mgstart;
   std::vector<int> e2mgend;
   for (auto& e2msmrrlt : e2msmrrlts) {
@@ -1197,8 +1196,8 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
                    bool prbwindFlag, char* genename, int snpchr, char* snprs, char* fromsnprs, char* tosnprs,
                    int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* geneAnnoName,
                    double threshpsmrest, bool new_het_mtd, double threshphet, double ld_min, bool sampleoverlap,
-                   double pmecs, int minCor, double afthresh, double percenthresh) {
-  setNbThreads(thread_num);
+                   double pmecs, int minCor, double afthresh, double percenthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
+  setNbThreads(runtime.num_threads_);
   if (prbname == nullptr) throw std::runtime_error("Error: please input probe to plot by the flag --probe.");
   if (!prbwindFlag) throw std::runtime_error("Error: please input probe window by the flag --probe-wind.");
   if (bFileName == nullptr)
@@ -1305,7 +1304,7 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
     filter_snp_maf(&bdata_clone, maf);
     update_geIndx(&bdata_clone, &gdata_clone, &edata_clone);
   }
-  if (forcefrqck) {
+  if (analysis_options.force_freq_check_) {
     double prop = freq_check(&bdata_clone, &gdata_clone, &edata_clone, afthresh, percenthresh, outFileName);
     if (prop > percenthresh) {
       printf(
@@ -1332,7 +1331,7 @@ void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char*
 
   smr_heidi_plot(smrrlts, ldprbid, ldprb, ldnperprb, ldrs, outld, &bdata_clone, &gdata_clone, &edata_clone, cis_itvl,
                  false, refSNP, p_hetero, ld_top, m_hetero, p_smr, threshpsmrest, threshphet, ld_min, new_het_mtd,
-                 opt_hetero, sampleoverlap, pmecs, minCor);
+                 opt_hetero, sampleoverlap, pmecs, minCor, runtime, analysis_options);
   std::vector<int> egstart;
   std::vector<int> egend;
   for (auto& smrrlt : smrrlts) {

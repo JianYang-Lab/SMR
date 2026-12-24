@@ -30,8 +30,6 @@ using namespace comm_func;
 using namespace distributions;
 using namespace string_utils;
 
-extern int MAX_NUM_LD;
-
 namespace smr {
 
 void init_smr_wk(SmrWorkspace* smrwk) {

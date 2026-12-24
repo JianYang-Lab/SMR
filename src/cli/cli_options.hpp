@@ -6,6 +6,9 @@ namespace smr::cli {
 // refer to argv and remain valid for the lifetime of the dispatch call.
 struct CliOptions {
     char* out_file_name_ = nullptr;
+    int thread_num_ = 1;
+    bool force_freq_check_ = true;
+    int max_num_ld_ = 500;
     char* b_file_name_ = nullptr;
     char* gwas_file_name_ = nullptr;
     char* eqtl_file_name_ = nullptr;

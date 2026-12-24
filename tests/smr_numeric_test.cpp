@@ -12,10 +12,6 @@
 #include <unordered_map>
 #include <vector>
 
-int thread_num = 1;
-int MAX_NUM_LD = 500;
-bool mute = true;
-bool forcefrqck = false;
 FILE* techeQTLfile = nullptr;
 
 namespace smr {

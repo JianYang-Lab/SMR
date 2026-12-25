@@ -8,8 +8,7 @@
  * details
  */
 
-#ifndef _COMMFUNC_H
-#define _COMMFUNC_H
+#pragma once
 
 #include <cstddef>
 #include <cstdint>
@@ -112,5 +111,3 @@ void read_indi_list(const std::string& indi_list_file, std::vector<std::string>&
 void read_msg_list(const std::string& msglistfile, std::vector<std::string>& msglist, const std::string& msg);
 void progress(int cur, double& disp, int ttl);
 }  // namespace comm_func
-
-#endif

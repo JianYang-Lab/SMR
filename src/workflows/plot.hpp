@@ -6,8 +6,7 @@
 //  Copyright (c) 2016 Futao Zhang. All rights reserved.
 //
 
-#ifndef __SMR_CPP__SMR_plot__
-#define __SMR_CPP__SMR_plot__
+#pragma once
 
 namespace smr {
 
@@ -34,5 +33,3 @@ void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* e
 void count_trans(char* outFileName, char* eqtlFileName, double transThres, long cis_itvl, long trans_itvl);
 void count_cis(char* outFileName, char* eqtlFileName, double p_smr, int cis_itvl);
 }  // namespace smr
-
-#endif /* defined(__SMR_CPP__SMR_plot__) */

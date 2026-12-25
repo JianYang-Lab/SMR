@@ -5,8 +5,7 @@
 //  Copyright (c) 2015 Futao Zhang. All rights reserved.
 //  Modified by fanghl in 20210512
 
-#ifndef SMR_CPP_SMR_h
-#define SMR_CPP_SMR_h
+#pragma once
 
 #include <algorithm>
 #include <cstdio>
@@ -189,4 +188,3 @@ static inline void FLAG_VALID_CK(std::string str, char* flag) {
     exit(EXIT_FAILURE);
   }
 }
-#endif

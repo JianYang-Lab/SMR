@@ -8,8 +8,7 @@
  * details
  */
 
-#ifndef _STATFUNC_H
-#define _STATFUNC_H
+#pragma once
 
 #include <Eigen/Dense>
 
@@ -48,5 +47,3 @@ double Kpp(double zeta, VectorXd& lambda);
 double Kp_min_x(double zeta, VectorXd& lambda, double x);
 double Brents_Kp_min_x(VectorXd& lambda, double x, double lowerLimit, double upperLimit, double errorTol);
 }  // namespace distributions
-
-#endif

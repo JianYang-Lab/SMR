@@ -50,6 +50,9 @@ CPMAddPackage(NAME fmt GITHUB_REPOSITORY fmtlib/fmt GIT_TAG 12.1.0
               EXCLUDE_FROM_ALL YES SYSTEM YES OPTIONS "FMT_DOC OFF" "FMT_TEST OFF")
 CPMAddPackage(NAME spdlog GITHUB_REPOSITORY gabime/spdlog VERSION 1.15.3
               EXCLUDE_FROM_ALL YES SYSTEM YES OPTIONS "SPDLOG_BUILD_EXAMPLE OFF" "SPDLOG_FMT_EXTERNAL ON")
+CPMAddPackage(NAME CLI11 GITHUB_REPOSITORY CLIUtils/CLI11 GIT_TAG v2.7.2
+              EXCLUDE_FROM_ALL YES SYSTEM YES
+              OPTIONS "CLI11_BUILD_EXAMPLES OFF" "CLI11_BUILD_TESTS OFF" "CLI11_BUILD_DOCS OFF" "CLI11_INSTALL OFF")
 if(BUILD_WITH_MIMALLOC)
     CPMAddPackage(NAME mimalloc GITHUB_REPOSITORY microsoft/mimalloc VERSION 2.2.7
                   EXCLUDE_FROM_ALL YES SYSTEM YES
@@ -128,6 +131,7 @@ target_link_libraries(smr_cli PUBLIC
     zlib
     spdlog::spdlog
     fmt::fmt)
+target_link_libraries(smr_cli PRIVATE CLI11::CLI11)
 
 add_executable(${PROJECT_NAME} src/main.cpp)
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src third_party/dcdflib)

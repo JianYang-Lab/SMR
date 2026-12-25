@@ -11,10 +11,14 @@
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <unordered_map>
+#include <unordered_set>
 #include <sstream>
 #include <string>
 
 #include <omp.h>
+
+#include <CLI/CLI.hpp>
 
 #include "infra/comm_func.hpp"
 #include "infra/runtime_context.hpp"
@@ -36,9 +40,142 @@ using namespace smr;
 
 namespace smr::cli {
 
-CliOptions parse_options(int option_num, char* option_str[]) {
-  CliOptions options;
+namespace {
 
+constexpr const char* SMR_FLAGS[] = {
+  "--bfile",
+  "--gwas-summary",
+  "--beqtl-summary",
+  "--beqtl-list",
+  "--beqtl-list-index",
+  "--maf",
+  "--keep",
+  "--remove",
+  "--extract-snp",
+  "--exclude-snp",
+  "--extract-probe",
+  "--extract-outcome-probe",
+  "--extract-exposure-probe",
+  "--exclude-probe",
+  "--exclude-outcome-probe",
+  "--exclude-exposure-probe",
+  "--eqtl-summary",
+  "--ld-upper-limit",
+  "--peqtl-heidi",
+  "--heidi-min-m",
+  "--make-besd",
+  "--out",
+  "--peqtl-smr",
+  "--smr",
+  "--cis-wind",
+  "--peqtl-trans",
+  "--peqtl-cis",
+  "--peqtl-other",
+  "--efile",
+  "--query",
+  "--heidi-off",
+  "--heidi-skip-thresh",
+  "--target-snp",
+  "--extract-trait",
+  "--thread-num",
+  "--besd-flist",
+  "--trans-wind",
+  "--plot",
+  "--eqtl-flist",
+  "--smr-format",
+  "--merlin-fastassoc-format",
+  "--plink-qassoc-format",
+  "--gemma-format",
+  "--update-freq",
+  "--genes",
+  "--smr-wind",
+  "--smr-file",
+  "--recode",
+  "--probe-var",
+  "--chr",
+  "--probe-chr",
+  "--snp-chr",
+  "--snp",
+  "--from-snp",
+  "--to-snp",
+  "--probe",
+  "--from-probe",
+  "--to-probe",
+  "--snp-wind",
+  "--probe-wind",
+  "--gene",
+  "--from-snp-kb",
+  "--to-snp-kb",
+  "--from-probe-kb",
+  "--to-probe-kb",
+  "--extract-single-exposure-probe",
+  "--extract-single-outcome-probe",
+  "--exclude-single-exposure-probe",
+  "--exclude-single-outcome-probe",
+  "--gene-list",
+  "--set-list",
+  "--set-wind",
+  "--smr-multi",
+  "--qfile",
+  "--make-besd-dense",
+  "--bolt-assoc-format",
+  "--geno-uni",
+  "--psmr",
+  "--beqtl-qc",
+  "--z-thresh",
+  "--heidi-mtd",
+  "--phet",
+  "--descriptive-trans",
+  "--descriptive-cis",
+  "--meta",
+  "--trans",
+  "--extract-cis",
+  "--rm-technical",
+  "--p-technical",
+  "--ld-lower-limit",
+  "--max_num_ld",
+  "--heidi-max-m",
+  "--extract-snp-p",
+  "--exclude-snp-p",
+  "--matrix-eqtl-format",
+  "--fastqtl-nominal-format",
+  "--fastqtl-permu-format",
+  "--add-n",
+  "--show-n",
+  "--update-epi",
+  "--update-esi",
+  "--cis-to-all",
+  "--mecs",
+  "--pmecs",
+  "--mmecs",
+  "--sample-overlap",
+  "--ld-multi-snp",
+  "--extract-target-snp-probe",
+  "--extract-snp-probe",
+  "--disable-freq-ck",
+  "--diff-freq",
+  "--diff-freq-prop",
+  "--r",
+  "--r2",
+  "--ld-wind",
+  "--bld",
+  "--make-bld",
+  "--snp-rm",
+  "--qtltools-nominal-format",
+  "--qtltools-permu-format",
+  "--nmecs",
+  "--outcome-wind",
+  "--enable-gwas-comments",
+  "--esd-std",
+  "--est-n",
+  "--opt-selection",
+};
+constexpr std::size_t SMR_FLAG_COUNT = sizeof(SMR_FLAGS) / sizeof(SMR_FLAGS[0]);
+static_assert(SMR_FLAG_COUNT == 126);
+
+// Internal legacy engine used for one CLI11 occurrence at a time. The initial
+// options value carries the state established by all preceding occurrences.
+CliOptions parse_options(int option_num, char* option_str[], CliOptions options, bool single_occurrence) {
   /* parsing options and arguments, using flage to indicat whether the
    * options is show up, and some flags have a argument followed it.
    */
@@ -749,6 +886,160 @@ CliOptions parse_options(int option_num, char* option_str[]) {
       options.enable_gwas_comments_ = true;
       printf("--enable-gwas-comments \n");
     }
+    if (single_occurrence) break;
+  }
+  return options;
+}
+
+bool is_valueless_flag(const std::string& name) {
+  static const std::unordered_set<std::string> flags = {
+  "--bolt-assoc-format",
+  "--cis-to-all",
+  "--descriptive-cis",
+  "--descriptive-trans",
+  "--disable-freq-ck",
+  "--enable-gwas-comments",
+  "--esd-std",
+  "--est-n",
+  "--extract-cis",
+  "--fastqtl-nominal-format",
+  "--fastqtl-permu-format",
+  "--gemma-format",
+  "--geno-uni",
+  "--heidi-off",
+  "--make-besd",
+  "--make-besd-dense",
+  "--make-bld",
+  "--matrix-eqtl-format",
+  "--mecs",
+  "--merlin-fastassoc-format",
+  "--meta",
+  "--opt-selection",
+  "--plink-qassoc-format",
+  "--plot",
+  "--qtltools-nominal-format",
+  "--qtltools-permu-format",
+  "--r",
+  "--r2",
+  "--recode",
+  "--sample-overlap",
+  "--show-n",
+  "--smr",
+  "--smr-format",
+  "--smr-multi",
+  "--trans",
+  };
+  return flags.find(name) != flags.end();
+}
+
+bool is_optional_value_flag(const std::string& name) {
+  static const std::unordered_set<std::string> flags = {
+  "--eqtl-flist",
+  "--out",
+  "--probe-wind",
+  "--query",
+  "--snp-wind",
+  };
+  return flags.find(name) != flags.end();
+}
+
+bool is_first_only_flag(const std::string& name) {
+  return name == "--beqtl-list" || name == "--beqtl-list-index";
+}
+
+bool uses_required_arity(const std::string& name) {
+  return !is_valueless_flag(name) && !is_optional_value_flag(name) && !is_first_only_flag(name);
+}
+
+class LegacyOptionCallbacks {
+ public:
+  // Replay only the old lexer consumption, not its semantics. In particular,
+  // required numeric options can consume a following flag as their raw value.
+  LegacyOptionCallbacks(int option_num, char* option_str[]) : known_flags_(SMR_FLAGS, SMR_FLAGS + SMR_FLAG_COUNT) {
+    std::unordered_set<std::string> seen_first_only;
+    for (int i = 1; i < option_num; ++i) {
+      const std::string name(option_str[i]);
+      if (known_flags_.find(name) == known_flags_.end()) continue;
+      positions_[name].push_back(i);
+      if (is_valueless_flag(name)) continue;
+
+      if (is_optional_value_flag(name)) {
+        if (i + 1 < option_num && !smr::has_prefix(option_str[i + 1], "--")) ++i;
+      } else if (is_first_only_flag(name)) {
+        if (seen_first_only.insert(name).second && i + 1 < option_num) ++i;
+      } else if (i + 1 < option_num) {
+        ++i;
+      } else {
+        trailing_required_index_ = i;
+      }
+    }
+  }
+
+  int next(const std::string& name) {
+    return positions_.at(name).at(counts_[name]++);
+  }
+
+  int trailing_required_index() const {
+    return trailing_required_index_;
+  }
+
+ private:
+  std::unordered_set<std::string> known_flags_;
+  std::unordered_map<std::string, std::vector<int>> positions_;
+  std::unordered_map<std::string, int> counts_;
+  int trailing_required_index_ = -1;
+};
+
+void apply_legacy_occurrence(const std::string& name, int option_num, char* option_str[], CliOptions& options,
+                             LegacyOptionCallbacks& callbacks) {
+  const int index = callbacks.next(name);
+  // Keep the following raw token: optional-value branches inspect it and may
+  // rewind. single_occurrence prevents that token from being applied twice.
+  std::vector<char*> occurrence{option_str[index]};
+  if (index + 1 < option_num) occurrence.push_back(option_str[index + 1]);
+  occurrence.push_back(nullptr);
+  options = parse_options(static_cast<int>(occurrence.size()) - 1, occurrence.data(), options, true);
+}
+
+CLI::callback_t make_legacy_callback(const std::string& name, int option_num, char* option_str[], CliOptions& options,
+                                     LegacyOptionCallbacks& callbacks) {
+  return [name, option_num, option_str, &options, &callbacks](const CLI::results_t&) -> bool {
+    apply_legacy_occurrence(name, option_num, option_str, options, callbacks);
+    return true;
+  };
+}
+
+}  // namespace
+
+CliOptions parse_options(int option_num, char* option_str[]) {
+  CliOptions options;
+  CLI::App app{"SMR options"};
+  app.set_help_flag();
+  app.allow_extras();
+  LegacyOptionCallbacks callbacks(option_num, option_str);
+  const int trailing_required_index = callbacks.trailing_required_index();
+
+  for (const char* flag : SMR_FLAGS) {
+    const std::string name(flag);
+    auto* option = app.add_option(name, make_legacy_callback(name, option_num, option_str, options, callbacks));
+    if (is_valueless_flag(name)) option->expected(0);
+    else if (uses_required_arity(name)) option->expected(1);
+    else option->expected(0, 1);
+    option->trigger_on_parse();
+  }
+
+  try {
+    // CLI11 would otherwise reject a trailing required value before the old
+    // branch can issue its own diagnostic (or perform its original conversion).
+    app.parse(trailing_required_index >= 0 ? trailing_required_index : option_num, option_str);
+    if (trailing_required_index >= 0) {
+      apply_legacy_occurrence(option_str[trailing_required_index], option_num, option_str, options, callbacks);
+    }
+  } catch (const CLI::ParseError&) {
+    // Unknown tokens retain the pre-scan diagnostic; an argument mismatch can
+    // only be a missing required value and uses the old per-flag diagnostic.
+    FLAGS_VALID_CK(option_num, option_str);
+    FLAG_VALID_CK(option_str[option_num - 1], nullptr);
   }
   return options;
 }

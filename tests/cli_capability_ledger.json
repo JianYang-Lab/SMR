@@ -2,7 +2,7 @@
   "schema_version": 1,
   "canonical_flag_count": 126,
   "top_level_route_count": 23,
-  "notes": "Options follow src/SMR.hpp flgs order. routes has 24 leaf actions across 23 top-level C++ branches: lookup_flag (dispatch_order 13) splits into query_bld and query_besd. test_cases records scenarios where a flag appears and is intentionally not required to be complete. behavioral_cases records scenarios that assert the flag effect, each with an asserts description; behavioral_required lists the categories (or all) for which an empty behavioral_cases list fails the audit.",
+  "notes": "Options follow src/cli/option_parser.hpp flgs order. routes has 24 leaf actions across 23 top-level C++ branches: lookup_flag (dispatch_order 13) splits into query_bld and query_besd. test_cases records scenarios where a flag appears and is intentionally not required to be complete. behavioral_cases records scenarios that assert the flag effect, each with an asserts description; behavioral_required lists the categories (or all) for which an empty behavioral_cases list fails the audit.",
   "behavioral_required": "all",
   "routes": [
     {
@@ -259,7 +259,6 @@
         "update_epi_esi",
         "recode",
         "multi_v1",
-        "multi_v2",
         "smr",
         "est_n",
         "trans"
@@ -2174,7 +2173,7 @@
       "flag": "--psmr",
       "arity": 1,
       "category": "threshold",
-      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr", "trans"],
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "smr", "trans"],
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.cli_contract", "kind": "positive", "scenario": "smr_explicit_defaults"},
@@ -2671,7 +2670,7 @@
       "flag": "--pmecs",
       "arity": 1,
       "category": "meta",
-      "applicable_routes": ["meta", "plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr"],
+      "applicable_routes": ["meta", "plot_triple", "plot_single", "e2e", "smr"],
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.cli_contract", "kind": "negative", "scenario": "range_pmecs_above"},
@@ -2691,7 +2690,7 @@
       "flag": "--mmecs",
       "arity": 1,
       "category": "meta",
-      "applicable_routes": ["plot_triple", "plot_single", "e2e", "multi_v1", "multi_v2", "smr"],
+      "applicable_routes": ["plot_triple", "plot_single", "e2e", "smr"],
       "noop_kind": "none",
       "test_cases": [
         {"ctest": "regression.e2e", "kind": "positive", "scenario": "smr_e2e_sample_overlap_mmecs"},

@@ -2,9 +2,11 @@
 """End-to-end CLI compatibility contract regression for SMR.
 
 Covers global no-op side effects, default versus explicit parser values, stable
-optional-value bare branches, numeric range checks, and format/LD mode conflicts.
-Negative cases run on --smr only; every positive scenario also runs on --reference
-(when supplied) and is compared byte-for-byte on its produced artifact tree.
+optional-value bare/repeated branches, numeric range checks, format/LD mode
+conflicts, parser-order effects, dual eQTL/multi-SNP route sources, key route
+priority combinations, and lexer boundaries. Negative cases run on --smr only;
+every positive scenario also runs on --reference (when supplied) and is compared
+byte-for-byte on its produced artifact tree.
 """
 
 import argparse
@@ -79,6 +81,19 @@ def assert_no_echo_prefix(stdout, prefix):
             raise AssertionError(f"Unexpected option echo starting with {prefix!r}: {line!r}")
 
 
+def assert_exact_echo_lines(stdout, prefix, expected):
+    actual = [
+        " ".join(line.split())
+        for line in stdout.splitlines()
+        if line.startswith(prefix + " ")
+    ]
+    normalized_expected = [" ".join(line.split()) for line in expected]
+    if actual != normalized_expected:
+        raise AssertionError(
+            f"Echo lines for {prefix!r} differ: got {actual!r}, expected {normalized_expected!r}"
+        )
+
+
 def run_in_directory(binary, arguments, cwd, log_path, expected_returncode=0):
     cwd = Path(cwd).resolve()
     log_path = Path(log_path).resolve()
@@ -135,6 +150,83 @@ def check_both_ld_modes(cwd):
     header, _, _ = read_bld(Path(cwd) / "result")
     if header[0] != 0:
         raise AssertionError(f"--r --r2 header mode flag changed: {header[0]} != 0 (r)")
+
+
+def check_trans_smr_result(cwd):
+    path = Path(cwd) / "result.smr"
+    rows = validate_smr(path)
+    if len(rows) != 1:
+        raise AssertionError(f"{path}: expected one trans SMR row, got {len(rows)}")
+    row = rows[0]
+    if row["ProbeID"] != "PROBE4" or row["trans_chr"] != "2":
+        raise AssertionError(f"{path}: unexpected trans row {row}")
+
+
+def check_descriptive_trans_regions(expected_rows, expected_chrs):
+    def check(cwd):
+        path = Path(cwd) / "result.trans.summary.txt"
+        _, rows = read_table(path)
+        if len(rows) != expected_rows:
+            raise AssertionError(f"{path}: expected {expected_rows} rows, got {len(rows)}")
+        actual_chrs = [row["Trans_Chr"] for row in rows]
+        if actual_chrs != expected_chrs:
+            raise AssertionError(f"{path}: trans chromosomes {actual_chrs} != {expected_chrs}")
+
+    return check
+
+
+def check_table_nonempty(filename):
+    def check(cwd):
+        path = Path(cwd) / filename
+        if not path.is_file() or path.stat().st_size == 0:
+            raise AssertionError(f"{path}: missing or empty")
+        _, rows = read_table(path)
+        if not rows:
+            raise AssertionError(f"{path}: expected rows")
+
+    return check
+
+
+def check_dual_plot_triple(cwd):
+    cwd = Path(cwd)
+    path = cwd / "plot" / "result.PROBE1.txt"
+    if not path.is_file() or path.stat().st_size == 0:
+        raise AssertionError(f"{path}: missing or empty plot output")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for section in ("$eprobe ", "$mprobe ", "$m2eprobe ", "$SNP ", "$GWAS ", "$eQTL ", "$mQTL ", "$Gene "):
+        if not any(line.startswith(section) for line in lines):
+            raise AssertionError(f"{path}: missing {section!r} section")
+    if (cwd / "result.smr").exists():
+        raise AssertionError(f"{cwd}: dual eqtl --plot unexpectedly took the e2e route")
+
+
+def check_multi_v1_output(cwd):
+    cwd = Path(cwd)
+    for suffix in (".msmr", ".snps4msmr.list", ".prbregion4msmr.list"):
+        path = Path(str(cwd / "result") + suffix)
+        if not path.is_file():
+            raise AssertionError(f"{path}: missing multi_v1 artifact")
+    _, rows = read_table(cwd / "result.msmr")
+    if not rows:
+        raise AssertionError(f"{cwd / 'result.msmr'}: expected multi-SNP rows")
+    for path in cwd.iterdir():
+        if "_alpha_" in path.name or "_beta_" in path.name or "_gamma_" in path.name:
+            raise AssertionError(f"{path}: multi_v2-style artifact appeared on multi_v1 route")
+
+
+def check_multi_v2_output(cwd):
+    cwd = Path(cwd)
+    for chrom in range(1, 23):
+        for suffix in (".msmr", ".snps4msmr.list", ".prbregion4msmr.list"):
+            path = cwd / f"result_alpha_chr{chrom}{suffix}"
+            if not path.is_file():
+                raise AssertionError(f"{path}: missing multi_v2 artifact")
+    _, rows = read_table(cwd / "result_alpha_chr1.msmr")
+    if not rows:
+        raise AssertionError(f"{cwd / 'result_alpha_chr1.msmr'}: expected multi-SNP rows")
+    for path in cwd.iterdir():
+        if "_beta_" in path.name or "_gamma_" in path.name:
+            raise AssertionError(f"{path}: second list/index entry leaked into outputs")
 
 
 class ContractSuite:
@@ -225,6 +317,49 @@ class ContractSuite:
             if besd["snp_count"] <= 0 or besd["probe_count"] <= 0:
                 raise AssertionError(f"Prepared fixture BESD is empty: {prefix}")
 
+        gene_anno = fixture_dir / "genes.txt"
+        gene_anno.write_text(
+            "".join(
+                f"{probe['chr']} {probe['bp'] - 1000} {probe['bp'] + 1000} "
+                f"{probe['gene']} {probe['orientation']}\n"
+                for probe in manifest["probe"]
+            ),
+            encoding="utf-8",
+        )
+        multi_list_a = fixture_dir / "multi_a.list"
+        multi_list_a.write_text(
+            f"alpha {dense_prefix} FALSE\nbeta {sparse_prefix} FALSE\n", encoding="utf-8"
+        )
+        multi_list_b = fixture_dir / "multi_b.list"
+        multi_list_b.write_text(f"gamma {dense_prefix} FALSE\n", encoding="utf-8")
+
+        trans_input_dir = self.run_root / "input_trans"
+        run_command(
+            [
+                sys.executable,
+                GENERATOR,
+                "--output-dir",
+                trans_input_dir,
+                "--seed",
+                str(SEED),
+                "--individuals",
+                str(INDIVIDUALS),
+                "--include-trans",
+            ],
+            self.next_log("generate_synthetic_trans"),
+        )
+        trans_fixture_dir = self.new_directory("fixtures", "prepared_trans")
+        trans_sparse = trans_fixture_dir / "eqtl_sparse"
+        self.run_smr(
+            self.binary,
+            ["--qfile", trans_input_dir / "eqtl.qfile", "--make-besd", "--out", trans_sparse.name],
+            trans_fixture_dir,
+            "fixture_trans_sparse",
+        )
+        trans_besd = read_besd(trans_sparse)
+        if trans_besd["snp_count"] <= 0 or trans_besd["probe_count"] <= 0:
+            raise AssertionError(f"Prepared trans fixture BESD is empty: {trans_sparse}")
+
         return {
             "input_dir": input_dir,
             "manifest": manifest,
@@ -236,6 +371,12 @@ class ContractSuite:
             "dense": dense_prefix,
             "bld_r": fixture_dir / "bld_r",
             "bld_r2": fixture_dir / "bld_r2",
+            "gene_anno": gene_anno,
+            "multi_list_a": multi_list_a,
+            "multi_list_b": multi_list_b,
+            "trans_bfile": trans_input_dir / "reference",
+            "trans_gwas": trans_input_dir / "gwas.ma",
+            "trans_sparse": trans_sparse,
         }
 
     def run_positive_spec(self, binary, spec, category):
@@ -248,6 +389,10 @@ class ContractSuite:
             spec["check"](cwd)
         if spec.get("stdout_check"):
             spec["stdout_check"](result.stdout)
+        if spec.get("stderr_empty") and result.stderr:
+            raise AssertionError(
+                f"{category}/{spec['name']}: expected empty stderr, got {result.stderr!r}"
+            )
         assert_echo(result.stdout, spec.get("echo", ()))
         for prefix in spec.get("no_echo_prefix", ()):
             assert_no_echo_prefix(result.stdout, prefix)
@@ -274,6 +419,12 @@ class ContractSuite:
         dense = str(fixtures["dense"])
         flist = str(fixtures["flist"])
         bld_r = str(fixtures["bld_r"])
+        gene_anno = str(fixtures["gene_anno"])
+        multi_list_a = str(fixtures["multi_list_a"])
+        multi_list_b = str(fixtures["multi_list_b"])
+        trans_bfile = str(fixtures["trans_bfile"])
+        trans_gwas = str(fixtures["trans_gwas"])
+        trans_sparse = str(fixtures["trans_sparse"])
         first_snp = manifest["snp"][0]["id"]
         first_probe = manifest["probe"][0]["probe_id"]
 
@@ -296,7 +447,16 @@ class ContractSuite:
 
         specs = []
 
-        def add(name, args, flags=(), check=None, echo=(), no_echo_prefix=(), stdout_check=None):
+        def add(
+            name,
+            args,
+            flags=(),
+            check=None,
+            echo=(),
+            no_echo_prefix=(),
+            stdout_check=None,
+            stderr_empty=False,
+        ):
             specs.append(
                 {
                     "name": name,
@@ -306,6 +466,7 @@ class ContractSuite:
                     "stdout_check": stdout_check,
                     "echo": echo,
                     "no_echo_prefix": no_echo_prefix,
+                    "stderr_empty": stderr_empty,
                 }
             )
 
@@ -501,6 +662,64 @@ class ContractSuite:
             echo=("--thread-num 2",),
             no_echo_prefix=("--out",),
         )
+        add(
+            "query_before_bld_explicit_value",
+            ["--query", "0.25", "--bld", bld_r, "--out", "result"],
+            flags=("--query", "--bld"),
+            check=check_query_bld_result(),
+            echo=(f"--bld {bld_r}", "--out result"),
+            stdout_check=lambda stdout: assert_exact_echo_lines(
+                stdout, "--query", ["--query 2.50e-01"]
+            ),
+            stderr_empty=True,
+        )
+        add(
+            "query_before_bld_bare",
+            ["--query", "--bld", bld_r, "--out", "result"],
+            flags=("--query", "--bld"),
+            check=check_query_bld_result(),
+            echo=(f"--bld {bld_r}", "--out result"),
+            stdout_check=lambda stdout: assert_exact_echo_lines(
+                stdout, "--query", ["--query 5.00e-08"]
+            ),
+            stderr_empty=True,
+        )
+        add(
+            "out_repeat_last_wins",
+            ["--beqtl-summary", dense, "--query", "1", "--out", "first", "--out", "result"],
+            flags=("--out",),
+            check=check_query_besd_result(),
+            echo=("--out first", "--out result"),
+            stdout_check=lambda stdout: assert_exact_echo_lines(
+                stdout, "--out", ["--out first", "--out result"]
+            ),
+            stderr_empty=True,
+        )
+        add(
+            "out_bare_resets_previous",
+            [
+                "--beqtl-summary", dense, "--query", "1", "--out", "first",
+                "--out", "--thread-num", "2",
+            ],
+            flags=("--out",),
+            check=check_query_besd_result("smr.txt"),
+            echo=("--out first", "--thread-num 2"),
+            stdout_check=lambda stdout: assert_exact_echo_lines(
+                stdout, "--out", ["--out first"]
+            ),
+            stderr_empty=True,
+        )
+        add(
+            "query_repeat_bare_resets",
+            ["--beqtl-summary", dense, "--query", "1", "--query", "--out", "result"],
+            flags=("--query",),
+            check=check_query_besd_result(),
+            echo=("--out result",),
+            stdout_check=lambda stdout: assert_exact_echo_lines(
+                stdout, "--query", ["--query 1.00e+00", "--query 5.00e-08"]
+            ),
+            stderr_empty=True,
+        )
 
         bld_r_100 = ["--bfile", bfile, "--make-bld", "--r", "--ld-wind", "100", "--out", "result"]
         add("make_bld_r_default_wind", ["--bfile", bfile, "--make-bld", "--r", "--out", "result"], flags=("--make-bld", "--r"), check=lambda cwd: validate_bld(Path(cwd) / "result", manifest, squared=False))
@@ -530,6 +749,251 @@ class ContractSuite:
             flags=("--smr-format", "--eqtl-flist", "--make-besd"),
             check=check_besd_result(),
         )
+        missing_earlier_flist = str(input_dir / "missing_earlier_flist.txt")
+        add(
+            "eqtl_flist_duplicate_last_wins",
+            [
+                "--make-besd", "--eqtl-flist", missing_earlier_flist,
+                "--eqtl-flist", flist, "--out", "result",
+            ],
+            flags=("--eqtl-flist", "--make-besd"),
+            check=check_besd_result(),
+            echo=(
+                f"--eqtl-flist {missing_earlier_flist}",
+                f"--eqtl-flist {flist}",
+                "--out result",
+            ),
+            stdout_check=lambda stdout: assert_exact_echo_lines(
+                stdout,
+                "--eqtl-flist",
+                [f"--eqtl-flist {missing_earlier_flist}", f"--eqtl-flist {flist}"],
+            ),
+            stderr_empty=True,
+        )
+
+        desc_trans_tail = ["--descriptive-trans", "--peqtl-trans", "1"]
+        add(
+            "descriptive_trans_default_cis",
+            ["--beqtl-summary", dense, *desc_trans_tail, "--out", "result"],
+            flags=("--descriptive-trans", "--peqtl-trans"),
+            check=check_descriptive_trans_regions(4, ["4"] * 4),
+            echo=("--descriptive-trans", "--peqtl-trans 1.00e+00", "--out result"),
+            stderr_empty=True,
+        )
+        add(
+            "descriptive_trans_smr_wind_before",
+            [
+                "--beqtl-summary", dense, "--smr-wind", "12",
+                *desc_trans_tail, "--out", "result",
+            ],
+            flags=("--descriptive-trans", "--peqtl-trans", "--smr-wind"),
+            check=check_descriptive_trans_regions(4, ["4"] * 4),
+            echo=("--descriptive-trans", "--smr-wind 12 Kb", "--out result"),
+            stderr_empty=True,
+        )
+        add(
+            "descriptive_trans_smr_wind_after",
+            [
+                "--beqtl-summary", dense, *desc_trans_tail,
+                "--smr-wind", "12", "--out", "result",
+            ],
+            flags=("--descriptive-trans", "--peqtl-trans", "--smr-wind"),
+            check=check_descriptive_trans_regions(8, ["1", "4"] * 4),
+            echo=("--descriptive-trans", "--smr-wind 12 Kb", "--out result"),
+            stderr_empty=True,
+        )
+
+        def check_trans_diag(window_kb):
+            expected = (
+                "Trans-eQTLs would be selected aside 5000 Kb from the target probe. "
+                f"{window_kb} Kb will be opened around the top trans-SNP as the trans-region."
+            )
+
+            def check(stdout):
+                if expected not in stdout:
+                    raise AssertionError(f"Missing trans window diagnostic {expected!r}")
+
+            return check
+
+        add(
+            "trans_smr_wind_before_trans",
+            ["--bfile", trans_bfile, "--gwas-summary", trans_gwas,
+             "--beqtl-summary", trans_sparse, "--smr", "--smr-wind", "12",
+             "--trans", "--out", "result"],
+            flags=("--smr", "--trans", "--smr-wind"),
+            check=check_trans_smr_result,
+            echo=("--smr", "--trans", "--smr-wind 12 Kb", "--out result"),
+            stdout_check=check_trans_diag(1000),
+            stderr_empty=True,
+        )
+        add(
+            "trans_smr_wind_after_trans",
+            ["--bfile", trans_bfile, "--gwas-summary", trans_gwas,
+             "--beqtl-summary", trans_sparse, "--smr", "--trans",
+             "--smr-wind", "12", "--out", "result"],
+            flags=("--smr", "--trans", "--smr-wind"),
+            check=check_trans_smr_result,
+            echo=("--smr", "--trans", "--smr-wind 12 Kb", "--out result"),
+            stdout_check=check_trans_diag(12),
+            stderr_empty=True,
+        )
+
+        add(
+            "multi_v1_from_beqtl_summary",
+            ["--smr-multi", "--gwas-summary", gwas, "--beqtl-summary", dense,
+             "--bfile", bfile, "--out", "result"],
+            flags=("--smr-multi", "--beqtl-summary"),
+            check=check_multi_v1_output,
+            echo=("--smr-multi", "--out result"),
+            stderr_empty=True,
+        )
+        add(
+            "multi_v1_beqtl_summary_redirects_multi_v2",
+            [
+                "--smr-multi", "--gwas-summary", gwas, "--beqtl-summary", dense,
+                "--beqtl-list", multi_list_a, "--beqtl-list-index", "1",
+                "--bfile", bfile, "--out", "result",
+            ],
+            flags=("--smr-multi", "--beqtl-summary", "--beqtl-list", "--beqtl-list-index"),
+            check=check_multi_v1_output,
+            echo=("--smr-multi", "--out result"),
+            stdout_check=lambda stdout: assert_exact_echo_lines(
+                stdout, "--beqtl-list", [f"--beqtl-list {multi_list_a}"]
+            ),
+            stderr_empty=True,
+        )
+        add(
+            "multi_v2_from_beqtl_list",
+            [
+                "--smr-multi", "--gwas-summary", gwas, "--bfile", bfile,
+                "--beqtl-list", multi_list_a, "--beqtl-list-index", "1",
+                "--out", "result",
+            ],
+            flags=("--smr-multi", "--beqtl-list", "--beqtl-list-index"),
+            check=check_multi_v2_output,
+            echo=("--smr-multi", "--out result"),
+            stderr_empty=True,
+        )
+        def check_duplicate_list_and_zero_index_echo(stdout):
+            assert_exact_echo_lines(stdout, "--beqtl-list", [f"--beqtl-list {multi_list_a}"])
+            assert_exact_echo_lines(
+                stdout,
+                "--beqtl-list-index",
+                ["--beqtl-list-index 0", "--beqtl-list-index 1"],
+            )
+
+        add(
+            "multi_v2_duplicate_beqtl_list_zero_index_overwrite",
+            [
+                "--smr-multi", "--gwas-summary", gwas, "--bfile", bfile,
+                "--beqtl-list", multi_list_a, "--beqtl-list", multi_list_b,
+                "--beqtl-list-index", "0", "--beqtl-list-index", "1",
+                "--out", "result",
+            ],
+            flags=("--smr-multi", "--beqtl-list", "--beqtl-list-index"),
+            check=check_multi_v2_output,
+            echo=("--smr-multi", "--out result"),
+            stdout_check=check_duplicate_list_and_zero_index_echo,
+            stderr_empty=True,
+        )
+        add(
+            "multi_v2_duplicate_index_first_nonzero_wins",
+            [
+                "--smr-multi", "--gwas-summary", gwas, "--bfile", bfile,
+                "--beqtl-list", multi_list_a, "--beqtl-list-index", "1",
+                "--beqtl-list-index", "2", "--out", "result",
+            ],
+            flags=("--smr-multi", "--beqtl-list", "--beqtl-list-index"),
+            check=check_multi_v2_output,
+            echo=("--smr-multi", "--out result"),
+            stdout_check=lambda stdout: assert_exact_echo_lines(
+                stdout, "--beqtl-list-index", ["--beqtl-list-index 1"]
+            ),
+            stderr_empty=True,
+        )
+
+        add(
+            "dual_beqtl_summary_plot_triple",
+            [
+                "--bfile", bfile, "--gwas-summary", gwas,
+                "--beqtl-summary", dense, "--beqtl-summary", sparse,
+                "--plot", "--probe", first_probe, "--probe-wind", "200",
+                "--gene-list", gene_anno, "--ld-lower-limit", "0",
+                "--ld-upper-limit", "1", "--out", "result",
+            ],
+            flags=("--plot", "--beqtl-summary", "--probe", "--probe-wind", "--gene-list"),
+            check=check_dual_plot_triple,
+            echo=(f"--beqtl-summary {dense}", f"--beqtl-summary {sparse}", "--plot", "--out result"),
+            stderr_empty=True,
+        )
+        add(
+            "pos_nonflag_tokens_ignored",
+            [
+                "positional_before", "--beqtl-summary", dense, "-single_dash",
+                "positional_between", "--query", "1", "--out", "result",
+                "positional_after",
+            ],
+            flags=("--query",),
+            check=check_query_besd_result(),
+            echo=("--query 1.00e+00", "--out result"),
+            stderr_empty=True,
+        )
+
+        def check_query_priority(cwd):
+            check_query_besd_result()(cwd)
+            if (Path(cwd) / "result.cis.summary.txt").exists():
+                raise AssertionError("query route priority lost to --descriptive-cis")
+
+        def check_cis_priority(cwd):
+            check_table_nonempty("result.cis.summary.txt")(cwd)
+            if (Path(cwd) / "result.trans.summary.txt").exists():
+                raise AssertionError("count_cis route priority lost to --descriptive-trans")
+
+        def check_recode_priority(cwd):
+            check_table_nonempty("result.raw")(cwd)
+            if (Path(cwd) / "result.smr").exists():
+                raise AssertionError("recode route priority lost to --smr")
+
+        def check_bld_priority(cwd):
+            validate_bld(Path(cwd) / "result", manifest, squared=False)
+            if (Path(cwd) / "plot").exists() or (Path(cwd) / "result.besd").exists():
+                raise AssertionError("make_bld route priority lost to --plot")
+
+        add(
+            "priority_query_over_descriptive_cis",
+            ["--beqtl-summary", dense, "--query", "1", "--descriptive-cis", "--out", "result"],
+            flags=("--query", "--descriptive-cis"),
+            check=check_query_priority,
+            echo=("--query 1.00e+00", "--descriptive-cis", "--out result"),
+            stderr_empty=True,
+        )
+        add(
+            "priority_descriptive_cis_over_descriptive_trans",
+            ["--beqtl-summary", dense, "--descriptive-cis", "--descriptive-trans", "--out", "result"],
+            flags=("--descriptive-cis", "--descriptive-trans"),
+            check=check_cis_priority,
+            echo=("--descriptive-cis", "--descriptive-trans", "--out result"),
+            stderr_empty=True,
+        )
+        add(
+            "priority_recode_over_smr",
+            ["--beqtl-summary", dense, "--recode", "--smr", "--out", "result"],
+            flags=("--recode", "--smr"),
+            check=check_recode_priority,
+            echo=("--recode", "--smr", "--out result"),
+            stderr_empty=True,
+        )
+        add(
+            "priority_make_bld_over_plot",
+            [
+                "--bfile", bfile, "--gwas-summary", gwas, "--beqtl-summary", sparse,
+                "--make-bld", "--r", "--ld-wind", "100", "--plot", "--out", "result",
+            ],
+            flags=("--make-bld", "--r", "--plot"),
+            check=check_bld_priority,
+            echo=("--make-bld", "--plot", "--out result"),
+            stderr_empty=True,
+        )
 
         equivalence_groups = [
             ("smr action default", ["smr_default", "smr_without_action_flag"]),
@@ -545,6 +1009,15 @@ class ContractSuite:
             ("BLD default ld-wind 4000", ["make_bld_r_default_wind", "make_bld_r_explicit_wind"]),
             ("bare eqtl-flist then explicit value", ["make_besd_flist_explicit", "make_besd_flist_bare_then_explicit"]),
             ("smr-format default text format", ["make_besd_flist_explicit", "make_besd_smr_format_with_flist"]),
+            ("query before bld changes only echo", ["query_bld_bare", "query_before_bld_bare", "query_before_bld_explicit_value"]),
+            ("out repeat last wins", ["query_besd_value_1", "out_repeat_last_wins"]),
+            ("out bare reset uses default", ["query_default_out", "out_bare_resets_previous"]),
+            ("query bare reset uses default threshold", ["query_besd_default", "query_repeat_bare_resets"]),
+            ("eqtl-flist duplicate last wins", ["make_besd_flist_explicit", "eqtl_flist_duplicate_last_wins"]),
+            ("descriptive-trans default cis 5000", ["descriptive_trans_default_cis", "descriptive_trans_smr_wind_before"]),
+            ("multi_v1 redirects from v2", ["multi_v1_from_beqtl_summary", "multi_v1_beqtl_summary_redirects_multi_v2"]),
+            ("multi_v2 duplicate first-wins", ["multi_v2_from_beqtl_list", "multi_v2_duplicate_beqtl_list_zero_index_overwrite", "multi_v2_duplicate_index_first_nonzero_wins"]),
+            ("query route priority", ["query_besd_value_1", "priority_query_over_descriptive_cis"]),
         ]
 
         names = [spec["name"] for spec in specs]
@@ -564,6 +1037,23 @@ class ContractSuite:
                     self.compare_artifact_sets(baseline, results[member], f"{label} {group_name}: {member}")
 
         check_groups(candidate, "candidate equivalence")
+
+        for left, right, artifact, label in (
+            (
+                "descriptive_trans_default_cis",
+                "descriptive_trans_smr_wind_after",
+                "result.trans.summary.txt",
+                "descriptive-trans/smr-wind order must affect the summary",
+            ),
+            (
+                "trans_smr_wind_before_trans",
+                "trans_smr_wind_after_trans",
+                "result.smr",
+                "trans/smr-wind order must affect the trans SMR output",
+            ),
+        ):
+            if candidate[left][artifact] == candidate[right][artifact]:
+                raise AssertionError(f"{label}: {left} and {right} produced identical {artifact}")
 
         # Both --r and --r2 set ldr2 (values squared) while header flag checks ldr first.
         both_bld = candidate["make_bld_both_r_r2"]["result.bld"]
@@ -585,7 +1075,19 @@ class ContractSuite:
 
         return len(specs), reference_artifacts_checked, len(equivalence_groups)
 
-    def run_negative(self, name, args, diagnostic, flags=(), echo=(), absent=()):
+    def run_negative(
+        self,
+        name,
+        args,
+        diagnostic,
+        flags=(),
+        echo=(),
+        absent=(),
+        stdout_has=(),
+        stderr_has=(),
+        stdout_lacks=(),
+        stderr_empty=False,
+    ):
         cwd = self.new_directory("negative", name)
         result = self.run_smr(self.binary, args, cwd, f"negative_{name}", expected_returncode=1)
         combined = result.stdout + "\n" + result.stderr
@@ -597,6 +1099,17 @@ class ContractSuite:
         for forbidden in absent:
             if forbidden in combined:
                 raise AssertionError(f"{name}: unexpected diagnostic {forbidden!r} in output")
+        for expected in stdout_has:
+            if expected not in result.stdout:
+                raise AssertionError(f"{name}: missing stdout text {expected!r}")
+        for expected in stderr_has:
+            if expected not in result.stderr:
+                raise AssertionError(f"{name}: missing stderr text {expected!r}")
+        for forbidden in stdout_lacks:
+            if forbidden in result.stdout:
+                raise AssertionError(f"{name}: unexpected stdout text {forbidden!r}")
+        if stderr_empty and result.stderr:
+            raise AssertionError(f"{name}: expected empty stderr, got {result.stderr!r}")
         assert_echo(result.stdout, echo)
         files = snapshot_files(cwd)
         if files:
@@ -868,6 +1381,48 @@ class ContractSuite:
             "Error: please input eQTL file list by the flag --eqtl-flist.",
             flags=("--eqtl-flist", "--make-besd"),
             echo=("--make-besd", "--out result"),
+        )
+        self.run_negative(
+            "eqtl_flist_explicit_then_bare_resets",
+            ["--make-besd", "--eqtl-flist", flist, "--eqtl-flist", "--out", "result"],
+            "Error: please input eQTL file list by the flag --eqtl-flist.",
+            flags=("--eqtl-flist", "--make-besd"),
+            echo=(f"--eqtl-flist {flist}", "--make-besd", "--out result"),
+            stdout_has=(f"--eqtl-flist {flist}",),
+            stderr_has=("Error: please input eQTL file list by the flag --eqtl-flist.",),
+        )
+
+        # Lexer boundaries: argc<3 flag list, unknown --token in pre-scan.
+        self.run_negative(
+            "lexer_help_short_argc_prints_flags",
+            ["--help"],
+            "flags include:",
+            stdout_has=(
+                "flags include:",
+                "--bfile,--gwas-summary,--beqtl-summary,--beqtl-list,",
+                "--est-n,--opt-selection,",
+            ),
+            stdout_lacks=("Invalid option",),
+            stderr_empty=True,
+        )
+        self.run_negative(
+            "lexer_help_with_arg_invalid",
+            ["--help", "extra"],
+            "--help: Invalid option",
+            stderr_has=("--help: Invalid option",),
+            stdout_lacks=("flags include:",),
+        )
+        self.run_negative(
+            "lexer_flag_equals_value_invalid",
+            ["--maf=0.1", "--out", "result"],
+            "--maf=0.1: Invalid option",
+            stderr_has=("--maf=0.1: Invalid option",),
+        )
+        self.run_negative(
+            "lexer_double_dash_invalid",
+            ["--", "--out", "result"],
+            "--: Invalid option",
+            stderr_has=("--: Invalid option",),
         )
 
         # Global noop parser side effects: FileExist, FLAG_VALID_CK, and zero-arity argv preservation.

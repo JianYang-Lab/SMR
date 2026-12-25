@@ -1,6 +1,12 @@
 .DEFAULT_GOAL := help
 .PHONY: help build fmt fmt-check clean distclean
 
+BUILD_TYPE ?= RelWithDebInfo
+SMR_BLAS_BACKEND ?= mkl
+MKL_DIR ?= /opt/intel/oneapi/mkl/latest/lib/cmake/mkl
+GCTA_LINALG_DIR ?= $(abspath ../GCTA/build/Linalg)
+export BUILD_TYPE SMR_BLAS_BACKEND MKL_DIR GCTA_LINALG_DIR
+
 SOURCES := $(wildcard src/*.cpp src/*.hpp src/analysis/*.cpp src/analysis/*.h src/data/besd/*.cpp src/data/besd/*.h)
 
 help: ## Show this help message
@@ -27,7 +33,7 @@ fmt-check: ## Check formatting without modifying files
 	echo "All sources are properly formatted."
 
 clean: ## Clean compiled objects (keeps CMake cache and fetched deps)
-	@if [ -d build/RelWithDebInfo ]; then cmake --build build/RelWithDebInfo --target clean; \
+	@if [ -d build/$(BUILD_TYPE) ]; then cmake --build build/$(BUILD_TYPE) --target clean; \
 	else echo "Nothing to clean"; fi
 
 distclean: ## Remove all build directories

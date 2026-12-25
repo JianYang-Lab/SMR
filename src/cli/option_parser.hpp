@@ -8,6 +8,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <iostream>
@@ -29,8 +30,9 @@ static inline bool not_in_flags(std::vector<std::string>& flags, std::string str
   return std::find(flags.begin(), flags.end(), str) == flags.end();
 }
 
-static inline void FLAGS_VALID_CK(int option_num, char* option_str[]) {
-  const char* flgs[] = {"--bfile",
+namespace smr::cli {
+
+inline constexpr const char* SMR_FLAGS[] = {"--bfile",
                         "--gwas-summary",
                         "--beqtl-summary",
                         "--beqtl-list",
@@ -156,9 +158,14 @@ static inline void FLAGS_VALID_CK(int option_num, char* option_str[]) {
                         "--esd-std",
                         "--est-n",
                         "--opt-selection"};
+inline constexpr std::size_t SMR_FLAG_COUNT = sizeof(SMR_FLAGS) / sizeof(SMR_FLAGS[0]);
+static_assert(SMR_FLAG_COUNT == 126);
 
+}  // namespace smr::cli
+
+static inline void FLAGS_VALID_CK(int option_num, char* option_str[]) {
   // define varible flags, using start pointer and end pointer.
-  std::vector<std::string> flags(flgs, flgs + sizeof(flgs) / sizeof(flgs[0]));
+  std::vector<std::string> flags(smr::cli::SMR_FLAGS, smr::cli::SMR_FLAGS + smr::cli::SMR_FLAG_COUNT);
   if (option_num < 3) {
     std::cout << "flags include:" << std::endl;
     int cur_mark = 0;

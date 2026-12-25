@@ -2,7 +2,7 @@
 """Audit tests/cli_capability_ledger.json against SMR's C++ CLI and CTest tests.
 
 Uses only the Python standard library. The audit checks canonical flag completeness
-and order, parse_options() parse branches and arity, global-noop parser side effects, the
+and order, apply_legacy_option() occurrence branches and arity, global-noop parser side effects, the
 top-level action dispatch chain and its outputs metadata, and referenced CTest
 names / Python scenarios. test_cases records where a flag appears and stays
 intentionally partial: flags with an empty test_cases list are counted and
@@ -167,65 +167,55 @@ def called_functions(text):
 
 def extract_canonical_flags(hpp_text):
     match = re.search(
-        r"\bconst\s+char\s*\*\s*flgs\s*\[\s*\]\s*=\s*\{", hpp_text
+        r"\binline\s+constexpr\s+const\s+char\s*\*\s*SMR_FLAGS\s*\[\s*\]\s*=\s*\{", hpp_text
     )
     if not match:
-        raise AuditError("could not find flgs[] array in src/cli/option_parser.hpp")
+        raise AuditError("could not find SMR_FLAGS[] array in src/cli/option_parser.hpp")
     open_brace = hpp_text.index("{", match.start())
     close_brace = match_pair(hpp_text, open_brace, "{", "}")
     flags = re.findall(r'"((?:\\.|[^"\\])*)"', hpp_text[open_brace + 1:close_brace])
     if len(flags) != EXPECTED_FLAG_COUNT:
         raise AuditError(
-            f"src/cli/option_parser.hpp flgs[] has {len(flags)} flags; expected {EXPECTED_FLAG_COUNT}"
+            f"src/cli/option_parser.hpp SMR_FLAGS[] has {len(flags)} flags; expected {EXPECTED_FLAG_COUNT}"
         )
     duplicates = sorted({f for f in flags if flags.count(f) > 1})
     if duplicates:
-        raise AuditError(f"src/cli/option_parser.hpp flgs[] itself contains duplicates: {duplicates}")
+        raise AuditError(f"src/cli/option_parser.hpp SMR_FLAGS[] itself contains duplicates: {duplicates}")
     return flags
 
 
 def extract_option_branches(cpp_masked):
-    fn_match = re.search(r"\bCliOptions\s+parse_options\s*\(", cpp_masked)
+    fn_match = re.search(r"\bCliOptions\s+apply_legacy_option\s*\(", cpp_masked)
     if not fn_match:
-        raise AuditError("could not find parse_options() definition in src/cli/option_parser.cpp")
+        raise AuditError("could not find apply_legacy_option() definition in src/cli/option_parser.cpp")
     paren_pos = cpp_masked.index("(", fn_match.start())
     paren_end = match_pair(cpp_masked, paren_pos, "(", ")")
     body_open = cpp_masked.index("{", paren_end)
     body_close = match_pair(cpp_masked, body_open, "{", "}")
     fn_body = cpp_masked[body_open + 1:body_close]
 
-    loop_match = re.search(
-        r"\bfor\s*\(\s*int\s+i\s*=\s*0\s*;\s*i\s*<\s*option_num\s*;\s*i\+\+\s*\)",
-        fn_body,
-    )
-    if not loop_match:
-        raise AuditError("could not find parse_options() parsing for-loop")
-    loop_open = fn_body.index("{", loop_match.end())
-    loop_close = match_pair(fn_body, loop_open, "{", "}")
-    loop_body = fn_body[loop_open + 1:loop_close]
-
     pattern = re.compile(
         r'strcmp\s*\(\s*(?:option_str\s*\[\s*i\s*\]\s*,\s*"([^"]+)"'
         r'|"([^"]+)"\s*,\s*option_str\s*\[\s*i\s*\])\s*\)'
     )
     branches = {}
-    for m in pattern.finditer(loop_body):
+    for m in pattern.finditer(fn_body):
         flag = m.group(1) or m.group(2)
         # Find the if/else-if condition parentheses enclosing this strcmp call.
-        before = loop_body[:m.start()]
+        before = fn_body[:m.start()]
         if_m = list(re.finditer(r"\b(?:else\s+)?if\s*\(", before))[-1]
         cond_open = if_m.end() - 1
-        cond_close = match_pair(loop_body, cond_open, "(", ")")
+        cond_close = match_pair(fn_body, cond_open, "(", ")")
         b_open = cond_close + 1
-        while b_open < len(loop_body) and loop_body[b_open].isspace():
+        while b_open < len(fn_body) and fn_body[b_open].isspace():
             b_open += 1
-        if loop_body[b_open] != "{":
+        if fn_body[b_open] != "{":
             raise AuditError(f"parse branch for {flag} is not a braced block")
-        b_close = match_pair(loop_body, b_open, "{", "}")
-        branches.setdefault(flag, []).append(loop_body[b_open + 1:b_close])
+        b_close = match_pair(fn_body, b_open, "{", "}")
+        branches.setdefault(flag, []).append(fn_body[b_open + 1:b_close])
 
     # Dispatch starts at the `if (options.shownflag_)` chain in dispatch_options().
-    dispatch_pos = cpp_masked.index("if (options.shownflag_)", body_open + 1 + loop_close)
+    dispatch_pos = cpp_masked.index("if (options.shownflag_)", body_close)
     return branches, dispatch_pos
 
 
@@ -450,10 +440,10 @@ def run_audit(ledger_path, repo_root, list_uncovered=False):
     canonical_set = set(canonical_flags)
     branch_set = set(branches_by_flag)
     if branch_set - canonical_set:
-        errors.append(f"parser branches not in flgs[]: {sorted(branch_set - canonical_set)}")
+        errors.append(f"parser branches not in SMR_FLAGS[]: {sorted(branch_set - canonical_set)}")
     missing_branches = sorted(canonical_set - branch_set)
     if missing_branches:
-        errors.append(f"flags missing parse_options() parse branch: {missing_branches}")
+        errors.append(f"flags missing apply_legacy_option() occurrence branch: {missing_branches}")
     duplicate_branches = sorted(f for f, bs in branches_by_flag.items() if len(bs) != 1)
     if duplicate_branches:
         errors.append(f"flags with duplicate parse branches: {duplicate_branches}")
@@ -514,7 +504,7 @@ def run_audit(ledger_path, repo_root, list_uncovered=False):
     if extra:
         errors.append(f"ledger has extra non-canonical flags: {extra}")
     if not duplicates and not missing and not extra and opt_flags != canonical_flags:
-        errors.append("ledger option order does not match src/cli/option_parser.hpp flgs order")
+        errors.append("ledger option order does not match src/cli/option_parser.hpp SMR_FLAGS order")
 
     # Routes: 23 outer C++ branches, with lookup_flag expanding to two leaf actions.
     outer, source_routes = extract_source_routes(cpp_masked, dispatch_pos)
@@ -745,7 +735,7 @@ def run_audit(ledger_path, repo_root, list_uncovered=False):
 
     print(
         f"CLI capability ledger audit passed: {stats['flag_count']}/{EXPECTED_FLAG_COUNT} "
-        f"canonical flags matched in flgs order with parse_options() parse branches; "
+        f"canonical flags matched in SMR_FLAGS order with apply_legacy_option() occurrence branches; "
         f"{stats['top_level_route_count']} top-level dispatch routes "
         f"({stats['leaf_route_count']} leaf routes including query_bld/query_besd) matched in order."
     )

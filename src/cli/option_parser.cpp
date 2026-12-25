@@ -42,144 +42,10 @@ namespace smr::cli {
 
 namespace {
 
-constexpr const char* SMR_FLAGS[] = {
-  "--bfile",
-  "--gwas-summary",
-  "--beqtl-summary",
-  "--beqtl-list",
-  "--beqtl-list-index",
-  "--maf",
-  "--keep",
-  "--remove",
-  "--extract-snp",
-  "--exclude-snp",
-  "--extract-probe",
-  "--extract-outcome-probe",
-  "--extract-exposure-probe",
-  "--exclude-probe",
-  "--exclude-outcome-probe",
-  "--exclude-exposure-probe",
-  "--eqtl-summary",
-  "--ld-upper-limit",
-  "--peqtl-heidi",
-  "--heidi-min-m",
-  "--make-besd",
-  "--out",
-  "--peqtl-smr",
-  "--smr",
-  "--cis-wind",
-  "--peqtl-trans",
-  "--peqtl-cis",
-  "--peqtl-other",
-  "--efile",
-  "--query",
-  "--heidi-off",
-  "--heidi-skip-thresh",
-  "--target-snp",
-  "--extract-trait",
-  "--thread-num",
-  "--besd-flist",
-  "--trans-wind",
-  "--plot",
-  "--eqtl-flist",
-  "--smr-format",
-  "--merlin-fastassoc-format",
-  "--plink-qassoc-format",
-  "--gemma-format",
-  "--update-freq",
-  "--genes",
-  "--smr-wind",
-  "--smr-file",
-  "--recode",
-  "--probe-var",
-  "--chr",
-  "--probe-chr",
-  "--snp-chr",
-  "--snp",
-  "--from-snp",
-  "--to-snp",
-  "--probe",
-  "--from-probe",
-  "--to-probe",
-  "--snp-wind",
-  "--probe-wind",
-  "--gene",
-  "--from-snp-kb",
-  "--to-snp-kb",
-  "--from-probe-kb",
-  "--to-probe-kb",
-  "--extract-single-exposure-probe",
-  "--extract-single-outcome-probe",
-  "--exclude-single-exposure-probe",
-  "--exclude-single-outcome-probe",
-  "--gene-list",
-  "--set-list",
-  "--set-wind",
-  "--smr-multi",
-  "--qfile",
-  "--make-besd-dense",
-  "--bolt-assoc-format",
-  "--geno-uni",
-  "--psmr",
-  "--beqtl-qc",
-  "--z-thresh",
-  "--heidi-mtd",
-  "--phet",
-  "--descriptive-trans",
-  "--descriptive-cis",
-  "--meta",
-  "--trans",
-  "--extract-cis",
-  "--rm-technical",
-  "--p-technical",
-  "--ld-lower-limit",
-  "--max_num_ld",
-  "--heidi-max-m",
-  "--extract-snp-p",
-  "--exclude-snp-p",
-  "--matrix-eqtl-format",
-  "--fastqtl-nominal-format",
-  "--fastqtl-permu-format",
-  "--add-n",
-  "--show-n",
-  "--update-epi",
-  "--update-esi",
-  "--cis-to-all",
-  "--mecs",
-  "--pmecs",
-  "--mmecs",
-  "--sample-overlap",
-  "--ld-multi-snp",
-  "--extract-target-snp-probe",
-  "--extract-snp-probe",
-  "--disable-freq-ck",
-  "--diff-freq",
-  "--diff-freq-prop",
-  "--r",
-  "--r2",
-  "--ld-wind",
-  "--bld",
-  "--make-bld",
-  "--snp-rm",
-  "--qtltools-nominal-format",
-  "--qtltools-permu-format",
-  "--nmecs",
-  "--outcome-wind",
-  "--enable-gwas-comments",
-  "--esd-std",
-  "--est-n",
-  "--opt-selection",
-};
-constexpr std::size_t SMR_FLAG_COUNT = sizeof(SMR_FLAGS) / sizeof(SMR_FLAGS[0]);
-static_assert(SMR_FLAG_COUNT == 126);
-
-// Internal legacy engine used for one CLI11 occurrence at a time. The initial
-// options value carries the state established by all preceding occurrences.
-CliOptions parse_options(int option_num, char* option_str[], CliOptions options, bool single_occurrence) {
-  /* parsing options and arguments, using flage to indicat whether the
-   * options is show up, and some flags have a argument followed it.
-   */
-  for (int i = 0; i < option_num; i++) {
+// Apply one raw flag and its optional following token. The options value
+// carries the state established by all preceding occurrences.
+CliOptions apply_legacy_option(int option_num, char* option_str[], CliOptions options) {
+    int i = 0;
     // Plink files for LD from a reference sample
     if (0 == strcmp(option_str[i], "--bfile")) {
       options.b_file_name_ = option_str[++i];
@@ -886,9 +752,7 @@ CliOptions parse_options(int option_num, char* option_str[], CliOptions options,
       options.enable_gwas_comments_ = true;
       printf("--enable-gwas-comments \n");
     }
-    if (single_occurrence) break;
-  }
-  return options;
+    return options;
 }
 
 bool is_valueless_flag(const std::string& name) {
@@ -993,12 +857,12 @@ class LegacyOptionCallbacks {
 void apply_legacy_occurrence(const std::string& name, int option_num, char* option_str[], CliOptions& options,
                              LegacyOptionCallbacks& callbacks) {
   const int index = callbacks.next(name);
-  // Keep the following raw token: optional-value branches inspect it and may
-  // rewind. single_occurrence prevents that token from being applied twice.
+  // Keep the following raw token for value conversion and optional-value
+  // lookahead. With no scan loop, it cannot be applied as another occurrence.
   std::vector<char*> occurrence{option_str[index]};
   if (index + 1 < option_num) occurrence.push_back(option_str[index + 1]);
   occurrence.push_back(nullptr);
-  options = parse_options(static_cast<int>(occurrence.size()) - 1, occurrence.data(), options, true);
+  options = apply_legacy_option(static_cast<int>(occurrence.size()) - 1, occurrence.data(), options);
 }
 
 CLI::callback_t make_legacy_callback(const std::string& name, int option_num, char* option_str[], CliOptions& options,

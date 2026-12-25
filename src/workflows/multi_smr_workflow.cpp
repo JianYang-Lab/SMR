@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -12,15 +13,14 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include <spdlog/spdlog.h>
 
 #include "analysis/heidi/heidi_test.hpp"
-#include "analysis/heidi/ld_covariance.hpp"
 #include "analysis/multi_smr.h"
-#include "analysis/smr/smr_analysis.hpp"
 #include "analysis/smr/smr_workspace.hpp"
 #include "analysis/smr/wald_ratio.hpp"
 #include "analysis/analysis_options.hpp"
@@ -39,8 +39,6 @@
 #include "infra/string_utils.hpp"
 #include "infra/mmap_read.hpp"
 #include "infra/perf_timer.hpp"
-#include "linalg/DenseSolvers.h"
-#include "linalg/ExecutionContext.hpp"
 
 using namespace comm_func;
 using namespace distributions;

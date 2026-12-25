@@ -1,5 +1,8 @@
 #include "data/besd/format.h"
 
+#include <cstdint>
+#include <cstdio>
+
 #include "infra/comm_func.hpp"
 
 namespace smr {

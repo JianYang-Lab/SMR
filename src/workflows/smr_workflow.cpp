@@ -1,6 +1,5 @@
 #include "workflows/smr_workflow.h"
 
-#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

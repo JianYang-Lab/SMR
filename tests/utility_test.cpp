@@ -6,6 +6,8 @@
 #include <cerrno>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <functional>
@@ -14,7 +16,6 @@
 #include <stdexcept>
 #include <unordered_map>
 #include <string>
-#include <utility>
 #include <vector>
 
 #include <dirent.h>

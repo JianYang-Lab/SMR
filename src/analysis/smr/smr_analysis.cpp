@@ -4,20 +4,15 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
-#include <fstream>
-#include <iostream>
-#include <stdexcept>
+#include <map>
 #include <string>
-#include <string_view>
-#include <unordered_set>
+#include <unordered_map>
 #include <utility>
 #include <vector>
-
-#include <fmt/base.h>
-#include <spdlog/spdlog.h>
 
 #include "analysis/analysis_options.hpp"
 #include "infra/comm_func.hpp"
@@ -31,10 +26,6 @@
 #include "data/summary/gwas_reader.hpp"
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
-#include "error_codes.hpp"
-#include "linalg/DenseSolvers.h"
-#include "linalg/ExecutionContext.hpp"
-#include "linalg/Syrk.h"
 #include "analysis/heidi/heidi_test.hpp"
 #include "analysis/smr/smr_workspace.hpp"
 

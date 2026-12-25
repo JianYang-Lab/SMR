@@ -7,12 +7,14 @@
 
 #include "cli/option_parser.hpp"
 
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <ctime>
 #include <iostream>
+#include <sstream>
+#include <string>
 
-#include <spdlog/spdlog.h>
+#include <omp.h>
 
 #include "infra/comm_func.hpp"
 #include "infra/runtime_context.hpp"
@@ -28,7 +30,6 @@
 #include "workflows/plot_workflow.hpp"
 #include "workflows/smr_workflow.h"
 #include "data/genotype/ld_matrix.hpp"
-#include "config.h"
 
 using namespace comm_func;
 using namespace smr;

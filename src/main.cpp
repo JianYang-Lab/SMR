@@ -7,10 +7,16 @@
 
 #include "cli/option_parser.hpp"
 
+#include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <ctime>
+#include <exception>
 #include <iostream>
+#include <string>
+
+#if defined(__linux__) || defined(__APPLE__)
+#include <unistd.h>
+#endif
 
 #include <spdlog/spdlog.h>
 

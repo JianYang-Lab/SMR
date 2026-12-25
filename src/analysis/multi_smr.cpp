@@ -8,24 +8,22 @@
 
 #include "multi_smr.h"
 
-#include <spdlog/spdlog.h>
-
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdio>
 #include <cstdlib>
-#include <cstring>
-#include <fstream>
-#include <iostream>
-#include <optional>
-#include <stdexcept>
+#include <map>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include "analysis/heidi/heidi_test.hpp"
 #include "analysis/heidi/ld_covariance.hpp"
 #include "analysis/smr/smr_analysis.hpp"
 #include "analysis/smr/smr_workspace.hpp"
 #include "analysis/smr/wald_ratio.hpp"
-#include "reporting/multi_smr_report.hpp"
 #include "analysis/analysis_options.hpp"
 #include "data/besd/reader.h"
 #include "data/genotype/bed_file.hpp"
@@ -37,12 +35,8 @@
 #include "infra/runtime_context.hpp"
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
-#include "data/summary/annotation.h"
-#include "error_codes.hpp"
 #include "linalg/DenseSolvers.h"
 #include "linalg/ExecutionContext.hpp"
-#include "infra/mmap_read.hpp"
-#include "infra/perf_timer.hpp"
 
 using namespace comm_func;
 using namespace distributions;

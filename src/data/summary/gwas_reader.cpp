@@ -2,6 +2,7 @@
 
 #include "data/summary/gwas_reader.hpp"
 
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

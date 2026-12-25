@@ -1,8 +1,10 @@
 #include "infra/mmap_read.hpp"
 
 #include <cerrno>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 MappedFile mmap_file(const char* filename) {
   std::string filename_str = filename;

@@ -2,6 +2,7 @@
 
 #include "data/summary/epi_esi_reader.hpp"
 
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>

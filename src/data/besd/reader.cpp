@@ -2,20 +2,18 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <stdexcept>
 #include <string>
-#include <string_view>
-#include <unordered_set>
 #include <utility>
 #include <vector>
-
-#include <fmt/base.h>
-#include <spdlog/spdlog.h>
 
 #include "data/besd/reader.h"
 #include "data/besd/format.h"
@@ -26,7 +24,6 @@
 #include "data/summary/qc_filter.hpp"
 #include "infra/distributions.hpp"
 #include "infra/string_utils.hpp"
-#include "error_codes.hpp"
 
 using namespace comm_func;
 using namespace distributions;

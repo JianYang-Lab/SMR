@@ -11,9 +11,12 @@
 #include "infra/string_utils.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 int string_utils::split_string(const std::string& str, std::vector<std::string>& out_vec, const std::string& separators) {
   if (str.empty()) return 0;

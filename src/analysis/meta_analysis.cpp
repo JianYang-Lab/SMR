@@ -1,6 +1,8 @@
 #include "analysis/meta_analysis.h"
 
 #include <cmath>
+#include <cstddef>
+#include <cstdio>
 #include <vector>
 
 #include "infra/comm_func.hpp"

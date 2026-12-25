@@ -6,7 +6,7 @@
 //  Copyright (c) 2016 Futao Zhang. All rights reserved.
 //
 
-#include "workflows/plot_workflow.hpp"
+#include "workflows/plot.hpp"
 
 #include <algorithm>
 #include <cmath>

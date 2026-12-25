@@ -122,7 +122,7 @@ BESD (Binary Effect Size Data) datasets consist of `.besd` (data) + `.esi` (SNP 
   - Reading: `read_besd_file`, `read_besd_file_mmap` (`src/data/besd/reader.h`), `read_gwas_data` (`src/data/summary/gwas_reader.hpp`), `read_bim_file`, `read_fam_file`, `read_bed_file` (`src/data/genotype/bed_file.hpp`), `ld_report` / BLD readers (`src/data/genotype/ld_matrix.hpp`).
   - Creation: `make_besd`, `make_besd_byQfile` (`src/data/besd/import.h`).
   - Allele harmonization: `allele_check` overloads (`src/data/summary/qc_filter.hpp`); A/T and C/G strand-ambiguous SNPs have subtle logic — read the implementation fully before editing.
-  - SMR / HEIDI: `run_smr`, `smr_trans_region` (`src/workflows/smr_workflow.h`), `smr_heidi_func` (`src/analysis/smr/smr_analysis.hpp`), `heidi_test`, `heidi_test_new`, `heidi_test_ref_new` (`src/analysis/heidi/heidi_test.hpp`). `--heidi-off` skips HEIDI.
+  - SMR / HEIDI: `run_smr`, `smr_trans_region` (`src/workflows/smr.h`), `smr_heidi_func` (`src/analysis/smr/smr_analysis.hpp`), `heidi_test`, `heidi_test_new`, `heidi_test_ref_new` (`src/analysis/heidi/heidi_test.hpp`). `--heidi-off` skips HEIDI.
   - LD helpers: `cor_calc` (`src/analysis/heidi/ld_covariance.hpp`), `ld_calc_o2m` (`src/data/genotype/ld_matrix.hpp`), `get_square_ldpruning_idxes` (`src/analysis/heidi/heidi_test.hpp`); LD pruning cap `MAX_NUM_LD` is controlled by `--max_num_ld` (underscore, default 500, allowed 500–10000 in `src/SMR.cpp`).
 - **P-value / CDF functions**: route through `StatFunc` wrappers; do not modify `third_party/dcdflib/`.
 - **OpenMP**: globals `thread_num` and `mute` (defined in `src/SMR.cpp`) influence parallel regions and output. Avoid mutating shared state inside OpenMP loops.

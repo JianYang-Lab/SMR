@@ -1,6 +1,6 @@
 #pragma once
 
-#include "workflows/smr_workflow.h"
+#include "workflows/smr.h"
 
 #include "data/summary/gwas_reader.hpp"
 #include "infra/mmap_read.hpp"

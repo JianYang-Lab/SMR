@@ -1,4 +1,4 @@
-#include "workflows/multi_smr_workflow.h"
+#include "workflows/multi_smr.h"
 
 #include <algorithm>
 #include <cmath>

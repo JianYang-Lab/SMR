@@ -1,6 +1,6 @@
 // Dual-xQTL (exposure-to-outcome) SMR workflow.
 
-#include "e2e_workflow.h"
+#include "e2e.h"
 
 #include <algorithm>
 #include <cmath>

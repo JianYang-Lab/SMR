@@ -1,4 +1,4 @@
-#include "workflows/smr_workflow.h"
+#include "workflows/smr.h"
 
 #include <cstdio>
 #include <cstdlib>

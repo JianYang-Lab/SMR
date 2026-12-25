@@ -107,11 +107,11 @@ smr_add_module(smr_analysis_multi SOURCES
 target_link_libraries(smr_analysis_multi PUBLIC smr_analysis_smr smr_data_summary smr_plink smr_infra gcta::linalg spdlog::spdlog)
 
 smr_add_module(smr_workflows SOURCES
-    src/workflows/e2e_workflow.cpp
-    src/workflows/meta_workflow.cpp
-    src/workflows/multi_smr_workflow.cpp
-    src/workflows/plot_workflow.cpp
-    src/workflows/smr_workflow.cpp)
+    src/workflows/e2e.cpp
+    src/workflows/meta.cpp
+    src/workflows/multi_smr.cpp
+    src/workflows/plot.cpp
+    src/workflows/smr.cpp)
 target_link_libraries(smr_workflows PUBLIC smr_analysis_meta smr_analysis_multi smr_analysis_smr smr_besd smr_data_summary smr_plink smr_infra gcta::linalg)
 
 smr_add_module(smr_cli SOURCES src/cli/option_parser.cpp)

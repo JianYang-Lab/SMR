@@ -11,8 +11,6 @@
 #ifndef _STATFUNC_H
 #define _STATFUNC_H
 
-#include <vector>
-
 #include <Eigen/Dense>
 
 using namespace Eigen;

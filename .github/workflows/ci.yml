@@ -30,11 +30,11 @@ jobs:
       MKL_DIR: ${{ matrix.mkl_dir }}
       SMR_REFERENCE_BINARY: ""
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Point CPM at the source cache
         run: echo "CPM_SOURCE_CACHE=$HOME/.cache/CPM" >> "$GITHUB_ENV"
       - name: Cache CPM sources and downloaded packages
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.cache/CPM
@@ -42,7 +42,7 @@ jobs:
           key: deps-${{ runner.os }}-${{ runner.arch }}-${{ matrix.backend }}-2.0.0-${{ github.sha }}
           restore-keys: |
             deps-${{ runner.os }}-${{ runner.arch }}-${{ matrix.backend }}-2.0.0-
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install build dependencies
@@ -84,11 +84,11 @@ jobs:
       OpenMP_ROOT: /opt/homebrew/opt/libomp
       SMR_REFERENCE_BINARY: ""
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Point CPM at the source cache
         run: echo "CPM_SOURCE_CACHE=$HOME/.cache/CPM" >> "$GITHUB_ENV"
       - name: Cache CPM sources and downloaded packages
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.cache/CPM
@@ -96,7 +96,7 @@ jobs:
           key: deps-${{ runner.os }}-${{ runner.arch }}-none-2.0.0-${{ github.sha }}
           restore-keys: |
             deps-${{ runner.os }}-${{ runner.arch }}-none-2.0.0-
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Install build dependencies

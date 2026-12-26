@@ -8,6 +8,9 @@
 #include <string>
 #include <string_view>
 
+#include <sys/stat.h>
+#include <unistd.h>
+
 #include "infra/string_utils.hpp"
 
 namespace smr {
@@ -63,12 +66,12 @@ inline std::string to_upper_string(std::string_view s) {
 }
 
 inline std::size_t estimate_lines_from_file(FILE* fp, std::size_t avg_bytes_per_line) {
+  if (fp == nullptr || avg_bytes_per_line == 0) return 0;
+  // Only regular files have a byte length usable for line-count estimation.
+  struct stat st {};
+  if (::fstat(::fileno(fp), &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0) return 0;
   const long cur = std::ftell(fp);
-  if (cur < 0) return 0;
-  if (std::fseek(fp, 0, SEEK_END) != 0) return 0;
-  const long end = std::ftell(fp);
-  std::fseek(fp, cur, SEEK_SET);
-  if (end <= cur) return 0;
-  return static_cast<std::size_t>(end - cur) / avg_bytes_per_line + 16;
+  if (cur < 0 || st.st_size <= cur) return 0;
+  return static_cast<std::size_t>(st.st_size - cur) / avg_bytes_per_line + 16;
 }
 }  // namespace smr

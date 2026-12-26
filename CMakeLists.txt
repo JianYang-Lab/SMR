@@ -18,6 +18,10 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(BUILD_WITH_MIMALLOC "Use mimalloc for improved memory allocation performance" ON)
+option(SMR_STATIC_LINK "Statically link C++ runtime, GNU OpenMP, zlib and oneMKL into smr (Linux only)" OFF)
+if(SMR_STATIC_LINK AND (APPLE OR NOT UNIX))
+    message(FATAL_ERROR "SMR_STATIC_LINK is only supported on Linux")
+endif()
 
 # ---- Dependencies ----
 include(cmake/CPM.cmake)
@@ -46,6 +50,11 @@ CPMAddPackage(NAME zlib
               URL https://github.com/madler/zlib/archive/refs/tags/v1.3.1.tar.gz
               URL_HASH SHA256=17e88863f3600672ab49182f217281b6fc4d3c762bde361935e436a95214d05c
               EXCLUDE_FROM_ALL YES SYSTEM YES OPTIONS "ZLIB_BUILD_EXAMPLES OFF")
+if(SMR_STATIC_LINK)
+    set(SMR_ZLIB_TARGET zlibstatic)
+else()
+    set(SMR_ZLIB_TARGET zlib)
+endif()
 CPMAddPackage(NAME fmt GITHUB_REPOSITORY fmtlib/fmt GIT_TAG 12.1.0
               EXCLUDE_FROM_ALL YES SYSTEM YES OPTIONS "FMT_DOC OFF" "FMT_TEST OFF")
 CPMAddPackage(NAME spdlog GITHUB_REPOSITORY gabime/spdlog VERSION 1.15.3
@@ -96,7 +105,7 @@ smr_add_module(smr_besd SOURCES
     src/data/besd/query.cpp
     src/data/besd/transform.cpp
     src/data/besd/update.cpp)
-target_link_libraries(smr_besd PUBLIC smr_analysis_meta smr_data_summary smr_plink smr_infra gcta::linalg zlib)
+target_link_libraries(smr_besd PUBLIC smr_analysis_meta smr_data_summary smr_plink smr_infra gcta::linalg ${SMR_ZLIB_TARGET})
 
 smr_add_module(smr_analysis_smr SOURCES
     src/analysis/heidi/heidi_test.cpp
@@ -128,13 +137,34 @@ target_link_libraries(smr_cli PUBLIC
     gcta::math_abi
     OpenMP::OpenMP_CXX
     Eigen3::Eigen
-    zlib
+    ${SMR_ZLIB_TARGET}
     spdlog::spdlog
     fmt::fmt)
 target_link_libraries(smr_cli PRIVATE CLI11::CLI11)
 
 add_executable(${PROJECT_NAME} src/main.cpp)
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src third_party/dcdflib)
+if(SMR_STATIC_LINK)
+    # Static GNU OpenMP and libgcc must define all of their symbols before later
+    # archives (MKL, fmt, libstdc++) and the driver's trailing -lgomp and shared
+    # libgcc entries are scanned, or the shared libgomp.so.1 and
+    # libgcc_s.so.1 win inside the linker group. Whole-archiving them first with
+    # --as-needed leaves no unresolved symbol for the shared copies to provide.
+    get_filename_component(_smr_gomp_dir "${OpenMP_gomp_LIBRARY}" DIRECTORY)
+    foreach(_smr_static_archive libgomp.a libgcc.a libgcc_eh.a)
+        find_file(SMR_STATIC_${_smr_static_archive} NAMES "${_smr_static_archive}"
+                  HINTS "${_smr_gomp_dir}" PATHS "${CMAKE_CXX_IMPLICIT_LINK_DIRECTORIES}" NO_CACHE)
+        if(NOT SMR_STATIC_${_smr_static_archive})
+            message(FATAL_ERROR "SMR_STATIC_LINK requires ${_smr_static_archive} (install the GCC static runtime archives)")
+        endif()
+    endforeach()
+    target_link_libraries(${PROJECT_NAME}
+        "-Wl,--as-needed"
+        "-Wl,--whole-archive"
+        "${SMR_STATIC_libgomp.a}" "${SMR_STATIC_libgcc.a}" "${SMR_STATIC_libgcc_eh.a}"
+        "-Wl,--no-whole-archive")
+    target_link_options(${PROJECT_NAME} PRIVATE -static-libstdc++ -static-libgcc)
+endif()
 target_link_libraries(${PROJECT_NAME} smr_cli)
 
 if(SMR_BLAS_BACKEND STREQUAL "openblas" AND smr_blas_ok)

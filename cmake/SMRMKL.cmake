@@ -86,6 +86,12 @@ function(smr_configure_mkl out_var)
                 unset(MKL_ROOT CACHE)
             endif()
 
+            # SMR_STATIC_LINK links static oneMKL archives through MKL::MKL for both
+            # Eigen and gcta_linalg's mkl tree (which reuses the MKL::MKL target).
+            if(SMR_STATIC_LINK)
+                set(MKL_LINK "static")
+            endif()
+
             find_package(MKL CONFIG QUIET HINTS ${smr_mkl_hints})
             if(TARGET MKL::MKL)
                 set(smr_use_mkl TRUE)

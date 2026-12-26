@@ -214,9 +214,11 @@ commit is the block in [AGENTS.md](../../AGENTS.md#verification).
   `src/`. The floors are 98% effective total line coverage and 95% per file
   (`SMR_COVERAGE_MIN_TOTAL`, `SMR_COVERAGE_MIN_FILE_LINE`), backed by a 95% raw gcovr floor
   (`SMR_COVERAGE_MIN_LINE`). `SMR_COVERAGE_REPORT_ONLY=1` enforces nothing and only prints the
-  percentages; use it while coverage is being expanded. `EXEMPT_LINES` in `audit_coverage.py`
-  maps a file to a reason with call-chain evidence and line ranges that leave the denominators;
-  a larger entry aborts the audit as stale: delete it with its dead code.
+  raw and effective percentages; use it while coverage is being expanded, but never reduce an
+  achieved floor or exclude first-party files / delete live functionality to inflate coverage.
+  `EXEMPT_LINES` in `audit_coverage.py` maps a file to a reason with call-chain evidence and line
+  ranges that leave the denominators; a larger entry aborts the audit as stale: delete it with
+  its dead code. Report pre-existing failures separately rather than hiding them.
 - **Sanitizers**: for a C++ behaviour, ownership or concurrency change, build separately and run:
 
   ```sh

@@ -74,4 +74,16 @@ inline std::size_t estimate_lines_from_file(FILE* fp, std::size_t avg_bytes_per_
   if (cur < 0 || st.st_size <= cur) return 0;
   return static_cast<std::size_t>(st.st_size - cur) / avg_bytes_per_line + 16;
 }
+
+// fopen() accepts a directory, but every read(2) on it fails with EISDIR, so such a stream
+// holds no lines. The readers skip it instead of seeking, reserving for or reading it; the
+// empty result then surfaces through the caller's own diagnostics.
+inline bool is_directory_stream(FILE* fp) {
+#if defined(__linux__) || defined(__APPLE__)
+  struct stat st;
+  return fstat(fileno(fp), &st) == 0 && S_ISDIR(st.st_mode);
+#else
+  return false;
+#endif
+}
 }  // namespace smr

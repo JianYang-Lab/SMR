@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <functional>
 #include <iostream>
 #include <map>
@@ -195,37 +196,59 @@ void test_stat_func() {
   check(threw, "gcf iteration exhaustion");
 }
 
+std::string temp_file_path(const std::string& name) {
+  try {
+    return (std::filesystem::temp_directory_path() / name).string();
+  } catch (const std::filesystem::filesystem_error& error) {
+    check(false, std::string("temp directory path: ") + error.what());
+    return {};
+  }
+}
+
 std::string make_temp_file(const std::string& contents, bool empty) {
-  char pattern[] = "/tmp/opencode/smr-utility-XXXXXX";
-  int fd = mkstemp(pattern);
-  check(fd != -1, "mkstemp");
+  std::string pattern = temp_file_path("smr-utility-XXXXXX");
+  if (pattern.empty()) return {};
+  int fd = mkstemp(pattern.data());
+  check(fd != -1, "mkstemp: errno=" + std::string(std::strerror(errno)));
   if (fd == -1) return {};
   if (!empty && !contents.empty()) {
     ssize_t written = write(fd, contents.data(), contents.size());
-    check(written == static_cast<ssize_t>(contents.size()), "write temporary file");
+    check(written == static_cast<ssize_t>(contents.size()),
+          "write temporary file: errno=" + std::string(std::strerror(errno)));
+    if (written != static_cast<ssize_t>(contents.size())) {
+      close(fd);
+      unlink(pattern.c_str());
+      return {};
+    }
   }
-  close(fd);
+  check(close(fd) == 0, "close temporary file");
   return pattern;
 }
 
 void test_mmap() {
-  MappedFile missing = mmap_file("/tmp/opencode/smr-utility-absent-file");
+  std::string absent_path = temp_file_path("smr-utility-absent-file");
+  if (absent_path.empty()) return;
+  MappedFile missing = mmap_file(absent_path.c_str());
   check(!missing.valid(), "mmap missing file");
 
   std::string invalid_name = make_temp_file("abc", false);
+  if (invalid_name.empty()) return;
   MappedFile invalid = mmap_file(invalid_name.c_str());
   check(!invalid.valid(), "mmap invalid file size");
   unlink(invalid_name.c_str());
 
   std::string empty_name = make_temp_file("", true);
+  if (empty_name.empty()) return;
   MappedFile empty = mmap_file(empty_name.c_str());
   check(!empty.valid(), "mmap empty file");
   unlink(empty_name.c_str());
 
   const float values[] = {1.0f, 2.0f, 3.0f, 4.0f};
   std::string valid_name = make_temp_file(std::string(reinterpret_cast<const char*>(values), sizeof(values)), false);
+  if (valid_name.empty()) return;
   MappedFile valid = mmap_file(valid_name.c_str());
   check(valid.valid(), "mmap valid file");
+  if (!valid.valid()) return;
   check_close(valid.read_from<float>(0), 1.0, "mmap read_from");
   float copied[4] = {};
   valid.read_array(copied, 0, 4);
@@ -276,6 +299,7 @@ long count_open_fds() {
 void test_mmap_fstat_failure() {
   const float values[] = {1.0f, 2.0f};
   std::string file_name = make_temp_file(std::string(reinterpret_cast<const char*>(values), sizeof(values)), false);
+  if (file_name.empty()) return;
   const long fds_before = count_open_fds();
 
   fail_next_fstat = true;

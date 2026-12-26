@@ -159,4 +159,4 @@ Checklist for a new CLI flag or output column:
 - Official documentation: https://yanglab.westlake.edu.cn/software/smr/
 - Build/test/benchmark details: root `README.md`
 - Changelog: root `ChangeLog`
-- Blocked LD design, `.bld` layout, and historical benchmarks: `docs/blocked-ld.md`
+- Blocked LD design, `.bld` layout, and historical benchmarks: `docs/development/blocked_ld.md`

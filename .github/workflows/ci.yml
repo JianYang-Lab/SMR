@@ -110,3 +110,36 @@ jobs:
         run: cmake --build build/Release --parallel 4
       - name: Test
         run: ctest --test-dir build/Release --output-on-failure
+      # An aborting smr prints nothing on stderr, so a backtrace of a direct
+      # reproduction is the only evidence when the regression tests fail.
+      - name: Show why smr aborted
+        if: failure()
+        run: |
+          set +e
+          set -u
+          smr="${GITHUB_WORKSPACE}/build/Release/smr"
+          echo "== libraries"
+          otool -L "${smr}"
+          echo "== smr logs of the latest failed commands"
+          find "${GITHUB_WORKSPACE}/build/Release/tests/output" -path '*/logs/*.log' -print0 2>/dev/null \
+              | xargs -0 ls -t 2>/dev/null | head -n 3 | while IFS= read -r log; do
+                  echo "--- ${log}"
+                  tail -n 25 "${log}"
+              done
+          input="${GITHUB_WORKSPACE}/build/Release/tests/output/regression.synthetic/input/eqtl.qfile"
+          if [ -f "${input}" ]; then
+              work="${RUNNER_TEMP}/smr-abort"
+              mkdir -p "${work}"
+              cd "${work}"
+              echo "== run with mimalloc diagnostics"
+              MIMALLOC_SHOW_ERRORS=1 MIMALLOC_VERBOSE=1 "${smr}" --qfile "${input}" --make-besd --out q > run.out 2>&1
+              echo "exit status: $?"
+              tail -n 30 run.out
+              echo "== backtrace at abort"
+              sudo lldb --batch -o run -o 'bt all' -o quit -- "${smr}" --qfile "${input}" --make-besd --out q-lldb 2>&1 | tail -n 200
+              echo "== crash report"
+              report=$(ls -t "${HOME}/Library/Logs/DiagnosticReports"/smr-*.ips 2>/dev/null | head -n 1)
+              if [ -n "${report}" ]; then sed -n '1,60p' "${report}"; else echo "no smr crash report found"; fi
+          else
+              echo "no input file for a direct reproduction: ${input}"
+          fi

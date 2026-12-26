@@ -63,9 +63,18 @@ CPMAddPackage(NAME CLI11 GITHUB_REPOSITORY CLIUtils/CLI11 GIT_TAG v2.7.2
               EXCLUDE_FROM_ALL YES SYSTEM YES
               OPTIONS "CLI11_BUILD_EXAMPLES OFF" "CLI11_BUILD_TESTS OFF" "CLI11_BUILD_DOCS OFF" "CLI11_INSTALL OFF")
 if(BUILD_WITH_MIMALLOC)
+    # On macOS static override needs mimalloc's single object file: in the
+    # mimalloc-static archive alloc-override-zone.c.o exports no symbols, so the
+    # linker drops the malloc zone hook and only the executable's malloc/new are
+    # overridden while dylibs keep libmalloc, causing cross-allocator frees.
+    if(APPLE)
+        set(SMR_MIMALLOC_OVERRIDE_OPTIONS "MI_BUILD_OBJECT ON" "MI_BUILD_STATIC OFF")
+    else()
+        set(SMR_MIMALLOC_OVERRIDE_OPTIONS "MI_BUILD_OBJECT OFF" "MI_BUILD_STATIC ON")
+    endif()
     CPMAddPackage(NAME mimalloc GITHUB_REPOSITORY microsoft/mimalloc VERSION 2.2.7
                   EXCLUDE_FROM_ALL YES SYSTEM YES
-                  OPTIONS "MI_OVERRIDE ON" "MI_BUILD_SHARED OFF" "MI_BUILD_STATIC ON" "MI_BUILD_TESTS OFF" "MI_BUILD_OBJECT OFF")
+                  OPTIONS "MI_OVERRIDE ON" "MI_BUILD_SHARED OFF" ${SMR_MIMALLOC_OVERRIDE_OPTIONS} "MI_BUILD_TESTS OFF")
 endif()
 
 # ---- Layered Static Libraries (GCTA architecture: CLI -> Workflow -> Analysis -> Data -> Infra -> Linalg) ----
@@ -175,7 +184,11 @@ elseif(SMR_BLAS_BACKEND STREQUAL "mkl" AND smr_blas_ok)
     endif()
 endif()
 if(BUILD_WITH_MIMALLOC)
-    target_link_libraries(${PROJECT_NAME} mimalloc-static)  # global malloc override at link time
+    if(APPLE)
+        target_link_libraries(${PROJECT_NAME} mimalloc-obj)  # global malloc override via single object file
+    else()
+        target_link_libraries(${PROJECT_NAME} mimalloc-static)  # global malloc override at link time
+    endif()
 endif()
 
 # Keep compile_commands.json in the source root for clangd

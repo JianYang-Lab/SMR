@@ -81,9 +81,24 @@ def block_as_directory(path):
     path.mkdir()
 
 
+# Returned by symlink_to_full when /dev/full is unavailable on this platform.
+DEV_FULL_SKIP = object()
+DEV_FULL_SKIP_REASON = "/dev/full is not available on this platform"
+
+
+def dev_full_available():
+    """True when /dev/full exists and is a character device (write-failure target)."""
+    full = Path("/dev/full")
+    try:
+        return full.exists() and full.is_char_device()
+    except OSError:
+        return False
+
+
 def symlink_to_full(path):
-    if not Path("/dev/full").exists():
-        raise AssertionError("/dev/full is required for write-failure scenarios")
+    """Symlink path to /dev/full; returns DEV_FULL_SKIP when it is unavailable."""
+    if not dev_full_available():
+        return DEV_FULL_SKIP
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     remove_path(path)
@@ -597,7 +612,9 @@ class Suite:
         self.covered_flags.update(flags)
         cand_cwd = self.fresh_cwd("candidate", name)
         if setup is not None:
-            setup(cand_cwd)
+            if setup(cand_cwd) is DEV_FULL_SKIP:
+                self.skipped.append((name, DEV_FULL_SKIP_REASON))
+                return None
         cand_res = self.step(
             self.binary, arguments, cand_cwd, "main", address_space_mb=address_space_mb
         )
@@ -660,7 +677,9 @@ class Suite:
         self.covered_flags.update(flags)
         cwd = self.fresh_cwd("candidate_negative", name)
         if setup is not None:
-            setup(cwd)
+            if setup(cwd) is DEV_FULL_SKIP:
+                self.skipped.append((name, DEV_FULL_SKIP_REASON))
+                return None
         result = self.step(
             self.binary,
             arguments,

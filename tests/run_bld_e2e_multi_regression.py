@@ -231,9 +231,23 @@ def run_tool(binary, args, cwd, log_path, expected_rc=0, timeout=120):
     return result
 
 
+# Returned by symlink_full when /dev/full is unavailable on this platform.
+DEV_FULL_SKIP = object()
+
+
+def dev_full_available():
+    """True when /dev/full exists and is a character device (write-failure target)."""
+    full = Path("/dev/full")
+    try:
+        return full.exists() and full.is_char_device()
+    except OSError:
+        return False
+
+
 def symlink_full(path):
-    if not Path("/dev/full").exists():
-        raise AssertionError("/dev/full is required for write-failure scenarios")
+    """Symlink path to /dev/full; returns DEV_FULL_SKIP when it is unavailable."""
+    if not dev_full_available():
+        return DEV_FULL_SKIP
     path = Path(path)
     if path.is_symlink() or path.is_file():
         path.unlink()
@@ -768,7 +782,9 @@ class Suite:
     def negative(self, name, args, diagnostic, *, setup=None, expected_rc=1):
         cwd = self.fresh_case("negative", name)
         if setup is not None:
-            setup(cwd)
+            if setup(cwd) is DEV_FULL_SKIP:
+                print(f"SKIPPED {name}: /dev/full is not available on this platform")
+                return
         result = run_tool(
             self.binary,
             args,

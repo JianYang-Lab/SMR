@@ -431,9 +431,25 @@ def block_as_file(path, content="not a directory\n"):
     path.write_text(content, encoding="utf-8")
 
 
+def dev_full_available():
+    """True when /dev/full exists and is a character device (write-failure target)."""
+    full = Path("/dev/full")
+    try:
+        return full.exists() and full.is_char_device()
+    except OSError:
+        return False
+
+
+def skip_dev_full_scenario(name):
+    """Print a skip notice and return True when /dev/full is unavailable on this platform."""
+    if dev_full_available():
+        return False
+    print(f"SKIPPED {name}: /dev/full is not available on this platform")
+    return True
+
+
 def symlink_to_full(path):
-    if not Path("/dev/full").exists():
-        raise AssertionError("/dev/full is required for write-failure scenarios")
+    """Symlink path to /dev/full; callers must skip first when it is unavailable."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     remove_path(path)
@@ -1947,21 +1963,22 @@ def main():
     )
 
     plot_write = neg_root / "plot_newheidi_write_failure"
-    symlink_to_full(plot_write / "plot" / "plotout.P1.txt")
-    long_plot_base = [
-        "--bfile", fixtures["ref"],
-        "--gwas-summary", fixtures["gwas"],
-        "--beqtl-summary", besds["long_sparse"],
-        "--plot", "--probe", "P1", "--probe-wind", "200",
-        "--gene-list", fixtures["genes"], "--heidi-min-m", "2",
-    ]
-    suite.run_negative(
-        "plot_newheidi_write_failure",
-        "plot_negative",
-        plot_write,
-        [*long_plot_base, "--out", "plotout"],
-        ["ERROR: in writing file ./plot/plotout.P1.txt ."],
-    )
+    if not skip_dev_full_scenario("plot_newheidi_write_failure"):
+        symlink_to_full(plot_write / "plot" / "plotout.P1.txt")
+        long_plot_base = [
+            "--bfile", fixtures["ref"],
+            "--gwas-summary", fixtures["gwas"],
+            "--beqtl-summary", besds["long_sparse"],
+            "--plot", "--probe", "P1", "--probe-wind", "200",
+            "--gene-list", fixtures["genes"], "--heidi-min-m", "2",
+        ]
+        suite.run_negative(
+            "plot_newheidi_write_failure",
+            "plot_negative",
+            plot_write,
+            [*long_plot_base, "--out", "plotout"],
+            ["ERROR: in writing file ./plot/plotout.P1.txt ."],
+        )
 
     triple_base = [
         "--bfile", fixtures["ref"],
@@ -1990,22 +2007,23 @@ def main():
         ["Open error absent/plot/triple.P1.txt"],
     )
     triple_write = neg_root / "plot_triple_write_failure"
-    symlink_to_full(triple_write / "plot" / "triple.P1.txt")
-    long_triple_base = [
-        "--bfile", fixtures["ref"],
-        "--gwas-summary", fixtures["gwas"],
-        "--beqtl-summary", besds["long_sparse"],
-        "--beqtl-summary", besds["long_dense"],
-        "--plot", "--probe", "P1", "--probe-wind", "200",
-        "--gene-list", fixtures["genes"], "--heidi-min-m", "2",
-    ]
-    suite.run_negative(
-        "plot_triple_write_failure",
-        "plot_negative",
-        triple_write,
-        [*long_triple_base, "--out", "triple"],
-        ["ERROR: in writing file ./plot/triple.P1.txt ."],
-    )
+    if not skip_dev_full_scenario("plot_triple_write_failure"):
+        symlink_to_full(triple_write / "plot" / "triple.P1.txt")
+        long_triple_base = [
+            "--bfile", fixtures["ref"],
+            "--gwas-summary", fixtures["gwas"],
+            "--beqtl-summary", besds["long_sparse"],
+            "--beqtl-summary", besds["long_dense"],
+            "--plot", "--probe", "P1", "--probe-wind", "200",
+            "--gene-list", fixtures["genes"], "--heidi-min-m", "2",
+        ]
+        suite.run_negative(
+            "plot_triple_write_failure",
+            "plot_negative",
+            triple_write,
+            [*long_triple_base, "--out", "triple"],
+            ["ERROR: in writing file ./plot/triple.P1.txt ."],
+        )
 
     for name, flag, suffix, blocked_file in (
         ("descriptive_cis_output_blocked", "--descriptive-cis", ".cis.summary.txt", "cis.cis.summary.txt"),
@@ -2253,6 +2271,8 @@ def main():
         if name.endswith(("open_blocked",)) or "prefix_missing_parent" in name:
             block_as_directory(cwd / (Path(args[args.index("--out") + 1]).name + ".smr"))
         if "write_failure" in name:
+            if skip_dev_full_scenario(name):
+                continue
             symlink_to_full(cwd / "res.smr")
         else:
             cwd.mkdir(parents=True, exist_ok=True)

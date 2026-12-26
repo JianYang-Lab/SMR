@@ -959,6 +959,23 @@ def verify_triple_plot_window(
         extra_check(sections, cwd)
 
 
+def dev_full_available():
+    """True when /dev/full exists and is a character device (write-failure target)."""
+    full = Path("/dev/full")
+    try:
+        return full.exists() and full.is_char_device()
+    except OSError:
+        return False
+
+
+def skip_dev_full_scenario(name):
+    """Print a skip notice and return True when /dev/full is unavailable on this platform."""
+    if dev_full_available():
+        return False
+    print(f"SKIPPED {name}: /dev/full is not available on this platform")
+    return True
+
+
 class OptionalWorkflowSuite:
     def __init__(self, binary, reference, work_dir):
         self.binary = Path(binary).resolve()
@@ -2080,24 +2097,25 @@ def run_suite(suite, fixtures, args):
 
     name = "e2e_neg_header_write_error"
     suite.record(name, "negative", ["--out", "res"])
-    cwd = suite.fresh_cwd("candidate_negative", name)
-    (cwd / "res.smr").symlink_to("/dev/full")
-    result = suite.step(
-        suite.binary,
-        [
-            "--bfile", bfile,
-            "--beqtl-summary", prefixes["exp_dense"],
-            "--beqtl-summary", prefixes["out_dense"],
-            "--out", "res",
-        ],
-        cwd,
-        "neg",
-        expected_returncode=1,
-    )
-    combined = result.stdout + "\n" + result.stderr
-    if "ERROR: in writing file res.smr" not in combined:
-        raise AssertionError(f"{name}: missing write diagnostic\n{combined[-1500:]}")
-    suite.negative_count += 1
+    if not skip_dev_full_scenario(name):
+        cwd = suite.fresh_cwd("candidate_negative", name)
+        (cwd / "res.smr").symlink_to("/dev/full")
+        result = suite.step(
+            suite.binary,
+            [
+                "--bfile", bfile,
+                "--beqtl-summary", prefixes["exp_dense"],
+                "--beqtl-summary", prefixes["out_dense"],
+                "--out", "res",
+            ],
+            cwd,
+            "neg",
+            expected_returncode=1,
+        )
+        combined = result.stdout + "\n" + result.stderr
+        if "ERROR: in writing file res.smr" not in combined:
+            raise AssertionError(f"{name}: missing write diagnostic\n{combined[-1500:]}")
+        suite.negative_count += 1
 
     # ------------------------------------------------------------------
     # plot_newheidi scenarios
@@ -2696,28 +2714,29 @@ def run_suite(suite, fixtures, args):
 
     name = "plot_newheidi_neg_plot_write_error"
     suite.record(name, "negative", ["--out", "res"])
-    cwd = suite.fresh_cwd("candidate_negative", name)
-    (cwd / "plot").mkdir()
-    (cwd / "plot" / f"res.{p1_target_probe}.txt").symlink_to("/dev/full")
-    result = suite.step(
-        suite.binary,
-        [
-            "--bfile", bfile,
-            "--gwas-summary", gwas,
-            "--beqtl-summary", prefixes["exp_dense"],
-            "--plot", "--probe", p1_target_probe,
-            "--probe-wind", "200",
-            "--gene-list", gene_anno,
-            "--out", "res",
-        ],
-        cwd,
-        "neg",
-        expected_returncode=1,
-    )
-    combined = result.stdout + "\n" + result.stderr
-    if "ERROR: in writing file" not in combined:
-        raise AssertionError(f"{name}: missing write diagnostic\n{combined[-1500:]}")
-    suite.negative_count += 1
+    if not skip_dev_full_scenario(name):
+        cwd = suite.fresh_cwd("candidate_negative", name)
+        (cwd / "plot").mkdir()
+        (cwd / "plot" / f"res.{p1_target_probe}.txt").symlink_to("/dev/full")
+        result = suite.step(
+            suite.binary,
+            [
+                "--bfile", bfile,
+                "--gwas-summary", gwas,
+                "--beqtl-summary", prefixes["exp_dense"],
+                "--plot", "--probe", p1_target_probe,
+                "--probe-wind", "200",
+                "--gene-list", gene_anno,
+                "--out", "res",
+            ],
+            cwd,
+            "neg",
+            expected_returncode=1,
+        )
+        combined = result.stdout + "\n" + result.stderr
+        if "ERROR: in writing file" not in combined:
+            raise AssertionError(f"{name}: missing write diagnostic\n{combined[-1500:]}")
+        suite.negative_count += 1
 
     # ------------------------------------------------------------------
     # plot_triple scenarios
@@ -3100,29 +3119,30 @@ def run_suite(suite, fixtures, args):
 
     name = "plot_triple_neg_plot_write_error"
     suite.record(name, "negative", ["--out", "res"])
-    cwd = suite.fresh_cwd("candidate_negative", name)
-    (cwd / "plot").mkdir()
-    (cwd / "plot" / f"res.{p1_target_probe}.txt").symlink_to("/dev/full")
-    result = suite.step(
-        suite.binary,
-        [
-            "--bfile", bfile,
-            "--gwas-summary", gwas,
-            "--beqtl-summary", prefixes["exp_dense"],
-            "--beqtl-summary", prefixes["out_dense"],
-            "--plot", "--probe", p1_target_probe,
-            "--probe-wind", "200",
-            "--gene-list", gene_anno,
-            "--out", "res",
-        ],
-        cwd,
-        "neg",
-        expected_returncode=1,
-    )
-    combined = result.stdout + "\n" + result.stderr
-    if "ERROR: in writing file" not in combined:
-        raise AssertionError(f"{name}: missing write diagnostic\n{combined[-1500:]}")
-    suite.negative_count += 1
+    if not skip_dev_full_scenario(name):
+        cwd = suite.fresh_cwd("candidate_negative", name)
+        (cwd / "plot").mkdir()
+        (cwd / "plot" / f"res.{p1_target_probe}.txt").symlink_to("/dev/full")
+        result = suite.step(
+            suite.binary,
+            [
+                "--bfile", bfile,
+                "--gwas-summary", gwas,
+                "--beqtl-summary", prefixes["exp_dense"],
+                "--beqtl-summary", prefixes["out_dense"],
+                "--plot", "--probe", p1_target_probe,
+                "--probe-wind", "200",
+                "--gene-list", gene_anno,
+                "--out", "res",
+            ],
+            cwd,
+            "neg",
+            expected_returncode=1,
+        )
+        combined = result.stdout + "\n" + result.stderr
+        if "ERROR: in writing file" not in combined:
+            raise AssertionError(f"{name}: missing write diagnostic\n{combined[-1500:]}")
+        suite.negative_count += 1
 
 
 def main():

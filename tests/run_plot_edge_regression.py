@@ -231,6 +231,23 @@ def invoke(binary, args, cwd, log_path=None, timeout=120):
     return result
 
 
+def dev_full_available():
+    """True when /dev/full exists and is a character device (write-failure target)."""
+    full = Path("/dev/full")
+    try:
+        return full.exists() and full.is_char_device()
+    except OSError:
+        return False
+
+
+def skip_dev_full_scenario(name):
+    """Print a skip notice and return True when /dev/full is unavailable on this platform."""
+    if dev_full_available():
+        return False
+    print(f"SKIPPED {name}: /dev/full is not available on this platform")
+    return True
+
+
 class Runner:
     def __init__(self, binary, work_dir, reference):
         self.binary = Path(binary).resolve()
@@ -896,6 +913,8 @@ def run_write_failure_suite(runner, fixt, write_bases):
         target_index = base["roles"][role]
         pad = solve_pad_length(base["lines"], base["pad_index"], target_index)
         name = f"plot_triple_write_{role}"
+        if skip_dev_full_scenario(name):
+            continue
         cwd = runner.fresh(name)
         case_data = cwd / "data"
         copy_triplet(base["data"], case_data)
@@ -933,6 +952,8 @@ def run_write_failure_suite(runner, fixt, write_bases):
         target_index = base["roles"][role]
         pad = solve_pad_length(base["lines"], base["pad_index"], target_index)
         name = f"plot_newheidi_write_{role}"
+        if skip_dev_full_scenario(name):
+            continue
         cwd = runner.fresh(name)
         case_data = cwd / "data"
         copy_triplet(base["data"], case_data)

@@ -21,7 +21,7 @@ function usage {
     echo "  -p | --package           : Package a portable binary with dylibbundler";
     echo "  -h | --help              : This message";
     echo "   ";
-    echo "  Environment: BUILD_TYPE (Release), SMR_BLAS_BACKEND (none|openblas), OpenMP_ROOT (/opt/homebrew/opt/libomp), GCTA_LINALG_DIR";
+    echo "  Environment: BUILD_TYPE (Release), SMR_BLAS_BACKEND (none|openblas), OpenMP_ROOT (/opt/homebrew/opt/libomp), GCTA_LINALG_VERSION (2.0.0), GCTA_LINALG_DIR (optional local override)";
 }
 
 function parse_args {

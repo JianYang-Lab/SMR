@@ -17,18 +17,15 @@ if ! command -v gcovr >/dev/null 2>&1; then
     exit 1
 fi
 
-if [[ -z "${GCTA_LINALG_DIR:-}" ]]; then
-    echo "GCTA_LINALG_DIR must name the extracted gcta_linalg package (GCTA's scripts/package_linalg.sh)" >&2
-    exit 1
-fi
-
+# Optional local gcta_linalg package override; when unset CMake downloads
+# GCTA_LINALG_VERSION into <build_dir>/_deps.
 if [[ "${clean}" == "1" && -d "${build_dir}" ]]; then
     cmake -E remove_directory "${build_dir}"
 fi
 
 cmake -S "${repo_dir}" -B "${build_dir}" -G Ninja \
     -DCMAKE_BUILD_TYPE=Debug \
-    -DGCTA_LINALG_DIR="${GCTA_LINALG_DIR}" \
+    -DGCTA_LINALG_DIR="${GCTA_LINALG_DIR:-}" \
     -DSMR_BLAS_BACKEND=mkl \
     -DBUILD_WITH_MIMALLOC=OFF \
     -DBUILD_TESTING=ON \

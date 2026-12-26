@@ -206,7 +206,10 @@ HEIDI selection) and `unit.utilities` (`src/infra/`). The audits run no binary (
 ## Regression requirements
 
 The commands are in [Tests and gates](../build.md#tests-and-gates); the complete gate before a
-commit is the block in [AGENTS.md](../../AGENTS.md#verification).
+commit is the block in [AGENTS.md](../../AGENTS.md#verification). CI (`.github/workflows/ci.yml`)
+runs the Linux `mkl` and `none` builds and macOS arm64 (`none`) without `SMR_REFERENCE_BINARY`:
+all 30 tests still run, but reference byte comparisons do not. Never set `SMR_REFERENCE_BINARY`
+on a non-`mkl` backend.
 
 - **Coverage** (`tests/run_coverage.sh`): the script removes an existing build directory
   (`SMR_COVERAGE_CLEAN=0` keeps it), rebuilds with `--coverage -O0 -g`, runs CTest with
@@ -223,7 +226,7 @@ commit is the block in [AGENTS.md](../../AGENTS.md#verification).
 
   ```sh
   cmake -S . -B build/Sanitizer -G Ninja \
-    -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_WITH_MIMALLOC=OFF -DGCTA_LINALG_DIR=/path/to/gcta_linalg-<os>-<arch> \
+    -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_WITH_MIMALLOC=OFF \
     -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
     -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
     -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"

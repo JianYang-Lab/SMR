@@ -13,13 +13,15 @@ Prerequisites:
 
 CPM fetches the remaining dependencies when you configure, so the first configure needs network access: Eigen, zlib, fmt, spdlog, CLI11 and, unless `BUILD_WITH_MIMALLOC=OFF`, mimalloc, each pinned in `CMakeLists.txt`. Set the `CPM_SOURCE_CACHE` environment variable to share the downloads between build trees. With `SMR_BLAS_BACKEND=openblas` and no system OpenBLAS, CPM also builds OpenBLAS v0.3.30 from source.
 
-SMR links the linear algebra operator library `gcta::linalg` of [GCTA](https://github.com/jianyangqt/gcta) from that project's `gcta_linalg` CMake package instead of building it; `cmake/SMRLinalg.cmake` stops the configure without one. Build the package in a GCTA checkout:
+SMR links the linear algebra operator library `gcta::linalg` of [GCTA](https://github.com/jianyangqt/gcta) from that project's `gcta_linalg` CMake package instead of building it (`cmake/SMRLinalg.cmake`). When `GCTA_LINALG_DIR` is not set, configure downloads `GCTA_LINALG_VERSION` (default `2.0.0`) from GCTA's GitHub releases into `<build>/_deps/gcta_linalg-<version>/` and reuses that cache on later configures of the same build tree without network access; `make distclean` removes `build/` and the cache with it. Verified SHA256 hashes are pinned in `cmake/SMRLinalg.cmake` (`2.0.0` has `linux-x86_64` and `macos-arm64` prebuilt archives).
+
+Each archive holds one directory, `gcta_linalg-<os>-<arch>`, with one install tree per math backend: `mkl/`, built against oneMKL, and `eigen/`, which needs no math library, in `linux-x86_64`; only `eigen/` in `macos-arm64`. The package carries no oneMKL binaries, so a build that links `mkl/` must find oneMKL itself. The prebuilt `linux-x86_64` archive was built on Ubuntu 22.04 (glibc 2.35 or newer) and with `-march=x86-64-v3`. On an older-glibc system, on a platform without a prebuilt archive (for example `linux-arm64` or Intel macOS), or for a custom build, set `GCTA_LINALG_DIR` to a local package instead. Build a local package in a GCTA checkout:
 
 ```sh
 scripts/package_linalg.sh        # build/gcta_linalg-<os>-<arch>.tar.gz
 ```
 
-The script runs on Linux and macOS and needs `tar`, `cmake`, `ninja` and `sha256sum` or `shasum`. The tarball holds one directory, `gcta_linalg-<os>-<arch>`, with one install tree per math backend: `mkl/`, built against oneMKL, and `eigen/`, which needs no math library, on Linux; only `eigen/` on macOS. The package carries no oneMKL binaries, so a build that links `mkl/` must find oneMKL itself. Extract the tarball and point `GCTA_LINALG_DIR` at the extracted directory, at one of the trees, or at the directory that holds `gcta_linalgConfig.cmake`.
+The script runs on Linux and macOS and needs `tar`, `cmake`, `ninja` and `sha256sum` or `shasum`. Extract its tarball and point `GCTA_LINALG_DIR` at the extracted directory, at one of the trees, or at the directory that holds `gcta_linalgConfig.cmake`.
 
 Through `gcta::math_abi` the package carries the `-march` flag in both trees, and in the `mkl` tree also the Eigen definitions (`EIGEN_USE_MKL_ALL`, `EIGEN_MKL_NO_DIRECT_CALL`) and oneMKL (`MKL::MKL`); in the `mkl` case SMR adds no Eigen definitions or oneMKL libraries of its own, only `-fpermissive` on GCC/Clang. With `SMR_BLAS_BACKEND=openblas` (and in every other configuration that does not link `mkl`) the build links the package's `eigen` tree, whose `gcta::math_abi` carries only `-march`; for `openblas` SMR adds `EIGEN_USE_BLAS` and the OpenBLAS library itself (`cmake/SMRLinalg.cmake`, `cmake/SMRModule.cmake`, `cmake/SMRBlas.cmake`). That flag is fixed when the package is built (`GCTA_LINALG_ARCH` in GCTA's `linalg/` project; `auto` selects `-march=x86-64-v3` on x86-64 and `-march=armv8.5-a` on arm64), and the configure summary reports it as `arch:`. Do not add an architecture flag of your own: Eigen types cross the library boundary. The executable requires a CPU that supports the package's ISA level.
 
@@ -31,19 +33,20 @@ The Makefile wraps local Linux and macOS builds. Plain `make` prints help; `make
 make build
 ```
 
-The script defaults to `BUILD_TYPE=RelWithDebInfo`, `SMR_BLAS_BACKEND=mkl` and `MKL_DIR=/opt/intel/oneapi/mkl/latest/lib/cmake/mkl`, configures with Ninja into `build/<BUILD_TYPE>` and produces `build/RelWithDebInfo/smr`. The Makefile exports `BUILD_TYPE`, `SMR_BLAS_BACKEND`, `MKL_DIR` and `GCTA_LINALG_DIR`: a value from the environment or the `make` command line replaces each default, and `GCTA_LINALG_DIR` defaults to `../GCTA/build/Linalg`, where `scripts/package_linalg.sh` of a GCTA checkout beside SMR builds the package variants. The remaining targets are `make clean` (the `clean` target of `build/<BUILD_TYPE>`; the CMake cache and fetched dependencies stay), `make distclean` (removes `build/`) and the formatting pair described in [Tests and gates](#tests-and-gates).
+The script defaults to `BUILD_TYPE=RelWithDebInfo`, `SMR_BLAS_BACKEND=mkl` and `MKL_DIR=/opt/intel/oneapi/mkl/latest/lib/cmake/mkl`, configures with Ninja into `build/<BUILD_TYPE>` and produces `build/RelWithDebInfo/smr`. The Makefile exports `BUILD_TYPE`, `SMR_BLAS_BACKEND` and `MKL_DIR`: a value from the environment or the `make` command line replaces each default. `GCTA_LINALG_DIR` is passed through only when given in the environment or on the `make` command line; otherwise CMake downloads the package into `build/<BUILD_TYPE>/_deps`. The remaining targets are `make clean` (the `clean` target of `build/<BUILD_TYPE>`; the CMake cache and fetched dependencies stay), `make distclean` (removes `build/`) and the formatting pair described in [Tests and gates](#tests-and-gates).
 
 A manual configure needs no Ninja and defaults to `CMAKE_BUILD_TYPE=Release`, so `cmake -S . -B build` writes `build/smr` with a single-config generator. The gate commands below use `build/Release`:
 
 ```sh
-cmake -S . -B build/Release -DCMAKE_BUILD_TYPE=Release -DGCTA_LINALG_DIR=/path/to/gcta_linalg-linux-x86_64
+cmake -S . -B build/Release -DCMAKE_BUILD_TYPE=Release
 cmake --build build/Release --parallel 8
 ```
 
 The variables to decide at configure time:
 
 - `CMAKE_BUILD_TYPE`: `Release` when it is not set; the helper scripts pass their `BUILD_TYPE` (`RelWithDebInfo` for `scripts/local/build.sh`, `Release` for the other two).
-- `GCTA_LINALG_DIR`, or the environment variable of the same name: the package, as described above.
+- `GCTA_LINALG_DIR` (cache variable or environment variable): optional local package override, as described above; when set it takes precedence over downloading and is not checked against `GCTA_LINALG_VERSION`.
+- `GCTA_LINALG_VERSION` (cache variable or environment variable, default `2.0.0`): GCTA release version to download from GitHub when `GCTA_LINALG_DIR` is unset. Only versions with a pinned SHA256 hash in `cmake/SMRLinalg.cmake` and the current platform are accepted.
 - `SMR_BLAS_BACKEND`: the BLAS backend of Eigen; `mkl` (default), `openblas` or `none`.
   - `mkl`: Intel oneMKL, searched through `MKL_DIR` (the directory of `MKLConfig.cmake`), `MKL_ROOT`, the `MKLROOT` environment variable and `/opt/intel/oneapi/mkl/latest`. A missing oneMKL produces a warning and Eigen's native backend; `mkl` never applies on macOS. With oneMKL found on Linux the build links the `mkl` tree of the package; every other configuration links the `eigen` tree, and the configure stops when the tree does not match the backend.
   - `openblas`: a system OpenBLAS, found on the default library search paths or under `OPENBLAS_ROOT` (a cache entry or an environment variable); when none is installed, CPM builds OpenBLAS from source.
@@ -69,19 +72,21 @@ The 30 registered CTest tests fall into three kinds; `tests/CMakeLists.txt` is t
 
 `SMR_REFERENCE_BINARY` turns the suite into a differential test. Nineteen of the 23 regression drivers take `--reference`, which defaults to that variable; when a binary is given they also run it on the same inputs and compare the produced files byte for byte. The four drivers that ignore it are `run_mmap_regression.py`, `run_mcp_regression.py`, `run_multi_backend_regression.py` and `run_bfile_option_regression.py`.
 
-The complete gate before a commit is the one in `AGENTS.md`; the paths are placeholders here and the coverage line names the package that the script requires:
+The complete gate before a commit is the one in `AGENTS.md` (the reference binary path here is a placeholder; coverage runs against a local `mkl` package only when `GCTA_LINALG_DIR` is set, otherwise downloads `gcta_linalg` into `build/Coverage/_deps`):
 
 ```sh
 cmake --build build/Release --parallel 8
 SMR_REFERENCE_BINARY=/path/to/reference/smr ctest --test-dir build/Release --output-on-failure
-GCTA_LINALG_DIR=/path/to/gcta_linalg-linux-x86_64 SMR_COVERAGE_REPORT_ONLY=1 bash tests/run_coverage.sh build/Coverage
+SMR_COVERAGE_REPORT_ONLY=1 bash tests/run_coverage.sh build/Coverage
 ```
 
 The first command builds, the second runs the whole suite against the reference binary and the third measures line coverage. Gate policy, the reference binary and the coverage floors are in [Regression requirements](development/dev.md#regression-requirements).
 
-`tests/run_coverage.sh` takes the build directory as its only argument (`build/Coverage` by default) and reads `GCTA_LINALG_DIR` from the environment, exiting when the package is missing. It removes an existing build directory (`SMR_COVERAGE_CLEAN=0` keeps it), configures a Debug build with `--coverage -O0 -g`, the `mkl` backend and `BUILD_WITH_MIMALLOC=OFF`, builds with `TEST_JOBS` (default 8) jobs and runs CTest with `SMR_REFERENCE_BINARY` cleared. gcovr then reports the lines of `src/` in `coverage.txt` and `coverage.json` under `<build>/coverage/`, and `tests/audit_coverage.py` applies the floors: 98% effective total line coverage and 95% per file by default (`SMR_COVERAGE_MIN_TOTAL`, `SMR_COVERAGE_MIN_FILE_LINE`), with a 95% raw gcovr backstop (`SMR_COVERAGE_MIN_LINE`). Report-only mode prints the percentages without enforcing them; omit `SMR_COVERAGE_REPORT_ONLY=1` to enforce the floors.
+`tests/run_coverage.sh` takes the build directory as its only argument (`build/Coverage` by default) and passes `GCTA_LINALG_DIR` from the environment when set (otherwise CMake downloads `gcta_linalg` into `<build>/_deps`). It links the `mkl` backend, so oneMKL must be found. It removes an existing build directory (`SMR_COVERAGE_CLEAN=0` keeps it), configures a Debug build with `--coverage -O0 -g`, the `mkl` backend and `BUILD_WITH_MIMALLOC=OFF`, builds with `TEST_JOBS` (default 8) jobs and runs CTest with `SMR_REFERENCE_BINARY` cleared. gcovr then reports the lines of `src/` in `coverage.txt` and `coverage.json` under `<build>/coverage/`, and `tests/audit_coverage.py` applies the floors: 98% effective total line coverage and 95% per file by default (`SMR_COVERAGE_MIN_TOTAL`, `SMR_COVERAGE_MIN_FILE_LINE`), with a 95% raw gcovr backstop (`SMR_COVERAGE_MIN_LINE`). Report-only mode prints the percentages without enforcing them; omit `SMR_COVERAGE_REPORT_ONLY=1` to enforce the floors.
 
 `make fmt-check` is the formatting counterpart: it lists the `src/` files of the Makefile's `SOURCES` list that `make fmt` (clang-format plus `scripts/indent_omp_pragma.pl`) would rewrite, and needs `clang-format` and `perl`.
+
+`.github/workflows/ci.yml` runs on pushes to `main` and pull requests: `ubuntu-22.04` with `SMR_BLAS_BACKEND=mkl` (installs `intel-oneapi-mkl-devel`) and `none`, and `macos-15` (arm64) with `none`. It caches CPM sources and `build/Release/_deps/gcta_linalg-2.0.0`, builds and runs `ctest` with `SMR_REFERENCE_BINARY` empty, so CI checks the independent oracles, unit tests and audits without reference byte comparisons.
 
 `tests/run_benchmark.py` is not a CTest test. It interleaves two binaries over seven scenarios (`make-besd`, `query-besd`, `combine-besd`, `make-bld`, `smr-bfile`, `smr-bld`, `smr-only`), measures wall time, CPU time and peak memory of every run with `os.fork` and `os.wait4` (so it needs a POSIX platform), and hashes the output artifacts of every timed run. It writes `<work-dir>/report.json` and exits non-zero when the hashes differ between repeats or between the two binaries.
 
@@ -107,12 +112,12 @@ Two scripts package a built binary:
 
 ## macOS
 
-`scripts/macos/build.sh` and `scripts/local/build.sh` both build on macOS. Both set `OpenMP_ROOT=/opt/homebrew/opt/libomp`, the Homebrew `libomp` prefix, so that `find_package(OpenMP REQUIRED)` finds the library; `scripts/macos/build.sh` keeps a value given in the environment. It defaults to `BUILD_TYPE=Release`, `SMR_BLAS_BACKEND=none` and the default generator, and writes `build/Release/smr`. OneMKL is disabled on macOS, so every macOS build links the `eigen` tree of the package and uses Eigen's native backend unless `SMR_BLAS_BACKEND=openblas` is chosen; `GCTA_LINALG_DIR` comes from the environment.
+`scripts/macos/build.sh` and `scripts/local/build.sh` both build on macOS. Both set `OpenMP_ROOT=/opt/homebrew/opt/libomp`, the Homebrew `libomp` prefix, so that `find_package(OpenMP REQUIRED)` finds the library; `scripts/macos/build.sh` keeps a value given in the environment. It defaults to `BUILD_TYPE=Release`, `SMR_BLAS_BACKEND=none` and the default generator, and writes `build/Release/smr`. OneMKL is disabled on macOS, so every macOS build links the `eigen` tree of the package and uses Eigen's native backend unless `SMR_BLAS_BACKEND=openblas` is chosen. On Apple Silicon CMake downloads `gcta_linalg` (`macos-arm64`) into `<build>/_deps` unless `GCTA_LINALG_DIR` is set in the environment.
 
 Ordinary builds need neither `dylibbundler` nor `zip`; `scripts/macos/build.sh -p` needs both ([Install and packages](#install-and-packages)).
 
 ## HPC clusters
 
-`scripts/hpc/build.sh` targets a cluster that provides the `module` command. It runs `module load gcc/11.2.0 cmake intelmkl`, defaults to `BUILD_TYPE=Release` and `SMR_BLAS_BACKEND=mkl`, and configures `build/<BUILD_TYPE>` with `-DCMAKE_TOOLCHAIN_FILE=cmake/hpc-toolchain.cmake`, which pins `gcc` and `g++` under `/soft/compiler/gcc/gcc-11.2.0/bin` and `MKL_DIR` to `/soft/compiler/intel/oneapi-2022.2/mkl/2022.1.0/lib/cmake/mkl`. The module names and paths belong to one site; adapt them to your cluster. Unlike the other two scripts it configures only when `-g` is given, so pass `-g` on the first run. `GCTA_LINALG_DIR` comes from the environment.
+`scripts/hpc/build.sh` targets a cluster that provides the `module` command. It runs `module load gcc/11.2.0 cmake intelmkl`, defaults to `BUILD_TYPE=Release` and `SMR_BLAS_BACKEND=mkl`, and configures `build/<BUILD_TYPE>` with `-DCMAKE_TOOLCHAIN_FILE=cmake/hpc-toolchain.cmake`, which pins `gcc` and `g++` under `/soft/compiler/gcc/gcc-11.2.0/bin` and `MKL_DIR` to `/soft/compiler/intel/oneapi-2022.2/mkl/2022.1.0/lib/cmake/mkl`. The module names and paths belong to one site; adapt them to your cluster. Unlike the other two scripts it configures only when `-g` is given, so pass `-g` on the first run. CMake downloads `gcta_linalg` into `<build>/_deps` when `GCTA_LINALG_DIR` is unset in the environment; on a cluster whose glibc is older than the prebuilt archive's, build a local package and set `GCTA_LINALG_DIR`.
 
 `-i` installs and builds an AppImage ([Install and packages](#install-and-packages)). It bundles the oneMKL kernels from `MKL_LIBDIR`, which defaults to `$MKLROOT/lib/intel64` or, without `MKLROOT`, to `/soft/compiler/intel/oneapi-2022.2/mkl/2022.1.0/lib/intel64`.

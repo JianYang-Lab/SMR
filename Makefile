@@ -4,8 +4,9 @@
 BUILD_TYPE ?= RelWithDebInfo
 SMR_BLAS_BACKEND ?= mkl
 MKL_DIR ?= /opt/intel/oneapi/mkl/latest/lib/cmake/mkl
-GCTA_LINALG_DIR ?= $(abspath ../GCTA/build/Linalg)
-export BUILD_TYPE SMR_BLAS_BACKEND MKL_DIR GCTA_LINALG_DIR
+# GCTA_LINALG_DIR is passed through only when set by the user (environment or make argument);
+# otherwise CMake downloads GCTA_LINALG_VERSION into build/<BUILD_TYPE>/_deps.
+export BUILD_TYPE SMR_BLAS_BACKEND MKL_DIR
 
 SOURCES := $(wildcard src/*.cpp src/*.hpp src/analysis/*.cpp src/analysis/*.h src/data/besd/*.cpp src/data/besd/*.h)
 

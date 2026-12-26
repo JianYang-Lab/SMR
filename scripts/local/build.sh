@@ -16,7 +16,7 @@ function usage {
     echo "  -g | --generate          : Build with cmake generation";
     echo "  -h | --help              : This message";
     echo "   ";
-    echo "  Environment: BUILD_TYPE (RelWithDebInfo), SMR_BLAS_BACKEND (mkl|openblas|none), MKL_DIR, GCTA_LINALG_DIR";
+    echo "  Environment: BUILD_TYPE (RelWithDebInfo), SMR_BLAS_BACKEND (mkl|openblas|none), MKL_DIR, GCTA_LINALG_VERSION (2.0.0), GCTA_LINALG_DIR (optional local override)";
 }
 
 function parse_args {

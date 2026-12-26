@@ -186,7 +186,6 @@ void read_esi_file_by_chr(EqtlData* eqtlinfo, const std::string& esifile, int sn
     else if (cols[0] == "Y" || cols[0] == "y") chr_idx = 24;
     else chr_idx = atoi(cols[0].c_str());
 
-    // add esi chrome infor into _esi_chr int vector.
     eqtlinfo->esi_chr_.push_back(chr_idx);
 
     if (is_na(cols[1])) {
@@ -203,7 +202,6 @@ void read_esi_file_by_chr(EqtlData* eqtlinfo, const std::string& esifile, int sn
     eqtlinfo->snp_name_map_.emplace(cols[1], lineNum);
     // add esi name into string vector.
     eqtlinfo->esi_rs_.push_back(cols[1]);
-    // add third colomn into string vector.
     eqtlinfo->esi_gd_.push_back(atoi(cols[2].c_str()));
 
     if (is_na(cols[3])) {

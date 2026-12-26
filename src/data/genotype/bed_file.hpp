@@ -27,7 +27,7 @@ struct BedData {
   std::vector<std::string> snp_name_;
   std::unordered_map<std::string, int> snp_name_map_;  // SNP rs ID -> SNP index
 
-  std::vector<double> genet_dst_;  // genetic distance (bim col 3); passed through to output files, not used in analysis
+  std::vector<double> genet_dst_;  // genetic distance (bim col 3); not used in analysis
   std::vector<int> bp_;            // base-pair position per SNP
   std::vector<std::string> allele1_;  // A1 from the .bim file: the coded (effect) allele,
                                       // unchanged after load (used for output)
@@ -40,7 +40,7 @@ struct BedData {
   int snp_num_;                       // total number of SNPs in the .bim file
   std::vector<int> include_;          // indices of SNPs retained for analysis (subset of [0, _snp_num), maintained by
                                       // extract/exclude/filter ops)
-  VectorXd maf_;                      // allele frequencies per SNP (used by plot paths; analysis uses _mu/2 instead)
+  VectorXd maf_;                      // allele frequencies per SNP
 
   // fam file
   std::vector<std::string> fid_;                 // family ID per individual (fam col 1)

@@ -65,7 +65,6 @@ void read_fam_file(BedData* bdata, const std::string& famfile) {
   bdata->indi_num_ = bdata->fid_.size();
   std::cout << bdata->indi_num_ << " individuals to be included from [" + famfile + "]." << std::endl;
 
-  // Initialize _keep
   bdata->keep_.clear();
   bdata->keep_.resize(bdata->indi_num_);
   bdata->id_map_.clear();
@@ -168,7 +167,7 @@ void update_fam(BedData* bdata, std::vector<int>& rindi) {
 }
 
 void read_bim_file(BedData* bdata, const std::string& bimfile) {
-  // Read bim file: recombination rate is defined between SNP i and SNP i-1
+  // Read bim file
   int ibuf = 0;
   std::string cbuf = "0";
   double dbuf = 0.0;
@@ -206,7 +205,6 @@ void read_bim_file(BedData* bdata, const std::string& bimfile) {
   bdata->other_a_ = bdata->allele2_;
   std::cout << bdata->snp_num_ << " SNPs to be included from [" + bimfile + "]." << std::endl;
 
-  // Initialize _include
   bdata->include_.clear();
   bdata->include_.resize(bdata->snp_num_);
   bdata->snp_name_map_.clear();

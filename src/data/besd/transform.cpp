@@ -775,7 +775,6 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
               exit(EXIT_FAILURE);
             }
           }
-          // if geno in uniform, etmp._esi_rs identifies with esi_rs, ridbuff identifies with rsid
 
           if (probeinfo[prbindx].vnum_ == 0) {
             probeinfo[prbindx].rowid_ = ridbuff;
@@ -963,7 +962,6 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
               exit(EXIT_FAILURE);
             }
           }
-          // if geno in uniform, etmp._esi_rs identifies with esi_rs, ridbuff identifies with rsid
 
           if (probeinfo[prbindx].vnum_ == 0) {
             probeinfo[prbindx].rowid_ = ridbuff;
@@ -1205,7 +1203,7 @@ void save_besds_sbesd(char* outFileName, std::vector<snpinfolst>& snpinfo, std::
         std::string curprb = etmp.epi_prb_id_[j];
         iter = epi_map.find(curprb);
         int prbindx = iter->second;
-        if (probeinfo[prbindx].besdpath_.size() > 1)  // or if(probeinfo[prbindx].beta_se.size()>0)
+        if (probeinfo[prbindx].besdpath_.size() > 1)
         {
           printf(
               "ERROR: Probe %s is found in %ld BESD files. please check wether the SNPs are in consistency among .esi "
@@ -1499,7 +1497,7 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
           }
         }
       } else {
-        for (std::uint32_t ii = 0; ii < eqtlinfo.prob_num_; ii++)  // eqtlinfo._probNum should be 1 here
+        for (std::uint32_t ii = 0; ii < eqtlinfo.prob_num_; ii++)
         {
           std::uint64_t proid = eqtlinfo.include_[ii];
           std::uint64_t pos = eqtlinfo.cols_[proid << 1];
@@ -1754,7 +1752,7 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
         std::string curprb = eqtlinfo.epi_prb_id_[j];
         iter = epi_map.find(curprb);
         int prbindx = iter->second;
-        if (probeinfo[prbindx].besdpath_.size() > 1)  // or if(probeinfo[prbindx].beta_se.size()>0)
+        if (probeinfo[prbindx].besdpath_.size() > 1)
         {
           printf(
               "ERROR: Probe %s is found in %ld BESD files. please check wether the SNPs are in consistency among .esi "
@@ -1816,9 +1814,9 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
                             // sort should be implement here.
 
           probeinfolst prbifo;
-          prbifo.bp_ = eqtlinfo.epi_bp_[j];         // probeinfo[prbindx].bp;
-          prbifo.probechr_ = eqtlinfo.epi_chr_[j];  // probeinfo[prbindx].probechr;
-          strcpy2(&prbifo.probe_id_, curprb);        // probeinfo[prbindx].probeId;
+          prbifo.bp_ = eqtlinfo.epi_bp_[j];
+          prbifo.probechr_ = eqtlinfo.epi_chr_[j];
+          strcpy2(&prbifo.probe_id_, curprb);
 
           std::vector<int> slct_idx;
           slct_sparse_per_prb(slct_idx, &prbifo, snpinfo, cis_itvl, trans_itvl, transThres, restThres, logfile,
@@ -1930,13 +1928,12 @@ void save_slct_besds_sbesd(char* outFileName, std::vector<probeinfolst2>& probei
         if (snpinfo.size() > 0) {
           snpinfolst* sortptr = &snpinfo[0];
           qsort(sortptr, snpinfo.size(), sizeof(snpinfolst),
-                comp_esi);  // when reading sparse, the rowids in file is not in order, so snpinfo is not in order, so
-                            // sort should be implement here.
+                comp_esi);
 
           probeinfolst prbifo;
-          prbifo.bp_ = eqtlinfo.epi_bp_[j];         // probeinfo[prbindx].bp;
-          prbifo.probechr_ = eqtlinfo.epi_chr_[j];  // probeinfo[prbindx].probechr;
-          strcpy2(&prbifo.probe_id_, curprb);        // probeinfo[prbindx].probeId;
+          prbifo.bp_ = eqtlinfo.epi_bp_[j];
+          prbifo.probechr_ = eqtlinfo.epi_chr_[j];
+          strcpy2(&prbifo.probe_id_, curprb);
 
           std::vector<int> slct_idx;
           slct_sparse_per_prb(slct_idx, &prbifo, snpinfo, cis_itvl, trans_itvl, transThres, restThres, logfile,

@@ -142,8 +142,7 @@ void comm_func::getRank_norep(std::vector<int>& a, std::vector<int>& b) {
   b.resize(count);
   std::vector<std::size_t> order(count);
   std::iota(order.begin(), order.end(), 0);
-  // Ties break with higher original index receiving the lower rank, matching
-  // the legacy reverse-scan collision loop exactly.
+  // Ties break with higher original index receiving the lower rank.
   std::sort(order.begin(), order.end(), [&](std::size_t lhs, std::size_t rhs) {
     if (a[lhs] != a[rhs]) return a[lhs] < a[rhs];
     return lhs > rhs;

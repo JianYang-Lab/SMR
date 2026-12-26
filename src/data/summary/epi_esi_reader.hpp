@@ -16,7 +16,7 @@ struct EqtlData {
   std::vector<int> esi_bp_;
   std::vector<std::string> esi_allele1_;
   std::vector<std::string> esi_allele2_;
-  std::vector<int> esi_include_;  // snp indices (lineNum in *.esi file), initialized in the readesi
+  std::vector<int> esi_include_;  // snp indices (lineNum in *.esi file)
   std::unordered_map<std::string, int> snp_name_map_;
 
   std::vector<float> esi_freq_;
@@ -27,7 +27,6 @@ struct EqtlData {
   std::vector<int> epi_bp_;
   std::vector<std::string> epi_gene_;
   std::vector<char> epi_orien_;
-  // initialized in the readepi, probe_idx
   std::vector<int> include_;
   std::unordered_map<std::string, int> probe_name_map_;
   /* if no probe sequence region input, its size should be 0.

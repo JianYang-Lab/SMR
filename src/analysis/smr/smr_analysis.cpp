@@ -144,7 +144,7 @@ void smr_heidi_func(std::vector<SmrResult>& smrrlts, SmrReportWriter* writer, Be
         specifiedsnp = iter->second;
         if (targetLstFlg) {
           refSNP = specifiedsnp.c_str();
-        }  // else printf("The SNP %s of probe %s extracted from the SNP - probe
+        }
       }
     }
 
@@ -647,7 +647,6 @@ void smr_heidi_trans_region_func(std::vector<SmrResult>& smrrlts, SmrReportWrite
       for (int j = 0; j < numsnps; j++) {
         // rowid in sparse is not ordered if there are trans region. because when we get trans-eQTL, we would reverse to
         // get the SNPs in trans-region.
-        //  it brings me a lot of trouble. I should have sorted the ids after sparse extraction of each probe.
         int ge_rowid = esdata->rowid_[beta_start + j];
         if (gdata->seyz_[ge_rowid] + 9 > 1e-6 && (esdata->esi_chr_[ge_rowid] != prbifo.probechr_ ||
                                                  (esdata->esi_chr_[ge_rowid] == prbifo.probechr_ &&

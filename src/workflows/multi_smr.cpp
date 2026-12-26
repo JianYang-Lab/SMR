@@ -82,8 +82,6 @@ void smr_multiple_snp_core(GwasData& gdata, const MultiSmrCoreRequest& request) 
           cis_itvl, base.base_.prbname_);
   if (base.base_.snplst2exclde_ != nullptr) exclude_eqtl_snp(&esdata, base.base_.snplst2exclde_);
 
-  // 记录当前chr，用于后面过滤probe
-
   std::optional<PerfTimer> perf_timer;
   if (request.perf_trace_) perf_timer.emplace(__FUNCTION__);
 
@@ -427,8 +425,6 @@ void smr_multiple_snp_core(GwasData& gdata, const MultiSmrCoreRequest& request) 
       }
       // end of output
 
-      // step6: HEIDI test
-
       long nsnp = -9;
       double pdev = -9;
       smrwk.cur_id_.swap(slctId);
@@ -490,7 +486,6 @@ void smr_multiple_snp_core(GwasData& gdata, const MultiSmrCoreRequest& request) 
 
       init_smr_wk(&smrwk);
       smrwk.cur_prbidx_ = i;
-      // step1: get cis-eQTLs
 
       long maxid;
       if (base.base_.b_file_name_) {
@@ -498,8 +493,6 @@ void smr_multiple_snp_core(GwasData& gdata, const MultiSmrCoreRequest& request) 
       } else {
         maxid = fill_smr_wk(&ldinfo, &gdata, &esdata, &smrwk, base.base_.ref_snp_, cis_itvl, base.base_.heidioff_flag_);
       }
-
-      // 打印curId
 
       if (base.base_.ref_snp_ != nullptr && maxid == -9) {
         printf("WARNING: can't find target SNP %s for probe %s.\n", base.base_.ref_snp_, probename.c_str());
@@ -510,7 +503,6 @@ void smr_multiple_snp_core(GwasData& gdata, const MultiSmrCoreRequest& request) 
       }
       // now if you sepcify reference SNP, maxid point to this SNP, otherwise maxid is -9
 
-      // step2: get top-SNP
       Map<VectorXd> ei_bxz(&smrwk.bxz_[0], smrwk.bxz_.size());
       Map<VectorXd> ei_sexz(&smrwk.sexz_[0], smrwk.sexz_.size());
       VectorXd zsxz;
@@ -531,7 +523,7 @@ void smr_multiple_snp_core(GwasData& gdata, const MultiSmrCoreRequest& request) 
       } else {
       }
 
-      // step3: extract SNPs around the --set-wind around sig (or ref) SNP
+      // extract SNPs around the --set-wind around sig (or ref) SNP
       std::vector<std::uint32_t> slctId;
       std::vector<int> slct_bpsnp, slct_snpchr;
       std::vector<double> slct_bxz, slct_sexz, slct_byz, slct_seyz, slct_zsxz, slct_zxz, slct_pyz,
@@ -639,7 +631,6 @@ void smr_multiple_snp_core(GwasData& gdata, const MultiSmrCoreRequest& request) 
       }
       // end of output
 
-      // step6: HEIDI test
       long nsnp = -9;
       double pdev = -9;
       smrwk.cur_id_.swap(slctId);

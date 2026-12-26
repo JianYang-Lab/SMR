@@ -76,10 +76,9 @@ void est_cov_bxy_so(MatrixXd& covbxy, VectorXd& _byz, VectorXd& bxz_, VectorXd& 
   }
 }
 // HEIDI test statistic (Zhu et al. 2016, Supplementary Note): deviations
-// d_i = b_i - b_top of the per-SNP ratio estimates from the top SNP, then
-// T_HEIDI = d' Var(d)^-1 d ~ chi2(m-1). The tail probability of the resulting
-// weighted chi-square mixture is evaluated by saddlepoint approximation
-// (pchisqsum; Kuonen 1999, Biometrika 86:929-935).
+// d_i = b_i - b_top of the per-SNP ratio estimates from the top SNP. The tail
+// probability of the resulting weighted chi-square mixture is evaluated by
+// saddlepoint approximation (pchisqsum; Kuonen 1999, Biometrika 86:929-935).
 double bxy_hetero3(VectorXd& _byz, VectorXd& bxz_, VectorXd& _seyz, VectorXd& sexz_, VectorXd& _zsxz,
                    MatrixXd& _LD_heidi, long* snp_num, int num_threads) {
   VectorXd _bxy;
@@ -324,7 +323,6 @@ void rm_cor_sbat(const MatrixXd& R, double R_cutoff, int m, std::vector<int>& rm
   }
 
   // 3. For each pair, mark the higher-degree node for removal
-  //    (swap so rm_ID1 always gets the more-connected index)
   std::unordered_set<int> removed;
   removed.reserve(degree.size());
   for (const auto& [a, b] : edges) {

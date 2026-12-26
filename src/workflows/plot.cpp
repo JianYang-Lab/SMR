@@ -1,6 +1,4 @@
 //
-//  SMR_plot.cpp
-//  SMR_CPP
 //
 //  Created by Futao Zhang on 29/06/2016.
 //  Copyright (c) 2016 Futao Zhang. All rights reserved.

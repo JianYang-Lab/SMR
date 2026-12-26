@@ -12,9 +12,6 @@ Known plot bugs intentionally not treated as failures:
   * plot modes ignore --heidi-off for the main eSMR/mSMR tests.
   * plot_triple truncates the last character of gene names for mSMR/e2m
     annotation lookup (the fixture includes both full and truncated names).
-
-Only this file is added; production C++, existing tests, CMake, README and the
-capability ledger are untouched.
 """
 
 import argparse

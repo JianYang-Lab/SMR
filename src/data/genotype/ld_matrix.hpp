@@ -49,7 +49,7 @@ BldLayout read_bld_layout(FILE* file, std::uint64_t snp_count);
 struct LdData {
   std::vector<int> esi_chr_;         // chromosome code per SNP (from .esi)
   std::vector<std::string> esi_rs_;  // SNP rs ID
-  std::vector<int> esi_gd_;          // genetic distance (esi col 3); passed through to outputs, not used in analysis
+  std::vector<int> esi_gd_;          // genetic distance (esi col 3)
   std::vector<int> esi_bp_;          // base-pair position per SNP
   std::vector<std::string> esi_allele1_;  // coded allele (A1) from .esi
   std::vector<std::string> esi_allele2_;  // the other allele (A2) from .esi

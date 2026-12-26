@@ -1,5 +1,3 @@
-//  SMR.cpp
-//  SRM_CPP
 //
 //  Created by Futao Zhang on 29/06/15.
 //  Copyright (c) 2015 Futao Zhang. All rights reserved.

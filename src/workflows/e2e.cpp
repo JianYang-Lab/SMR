@@ -43,8 +43,6 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
              double ld_top_multi, char* targetsnpproblstName, char* snpproblstName, double afthresh,
              double percenthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options) {
   // here eqtlFileName is the outcome and eqtlFileName2 is the exposure.
-  // in the main we pass the outcome (eqtlFileName2) to eqtlFileName
-  // and the exposure (eqtlFileName) to eqtlFileName2
   setNbThreads(runtime.num_threads_);
   std::string logstr;
   if (oproblstName != nullptr && oprobe != nullptr) {
@@ -125,7 +123,6 @@ void smr_e2e(char* outFileName, char* bFileName, char* eqtlFileName, char* eqtlF
     if (indilst2remove != nullptr) remove_indi(&bdata, indilst2remove);
     read_bim_file(&bdata, std::string(bFileName) + ".bim");
     allele_check(&bdata, &etrait, &esdata);
-    // if no snp left after check
     read_bed_file(&bdata, std::string(bFileName) + ".bed");
     if (bdata.mu_.empty()) calcu_mu(&bdata);
     if (maf > 0) {

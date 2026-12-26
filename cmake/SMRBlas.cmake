@@ -14,8 +14,6 @@ set(SMR_BLAS_BACKEND "mkl" CACHE STRING "BLAS backend for Eigen: mkl, openblas, 
 set_property(CACHE SMR_BLAS_BACKEND PROPERTY STRINGS mkl openblas none)
 set(OPENBLAS_ROOT "" CACHE PATH "OpenBLAS installation root (optional)")
 
-# Legacy flag: BUILD_WITH_MKL=OFF maps to backend "none", but only when the
-# backend was not explicitly chosen (an explicit SMR_BLAS_BACKEND wins).
 if(DEFINED BUILD_WITH_MKL AND NOT BUILD_WITH_MKL AND SMR_BLAS_BACKEND STREQUAL "mkl")
     set(SMR_BLAS_BACKEND "none" CACHE STRING "BLAS backend for Eigen: mkl, openblas, none" FORCE)
 endif()

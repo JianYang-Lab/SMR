@@ -15,8 +15,6 @@ Usage:
         [--reference /path/to/reference/smr]
 
 Suggested CTest registration name: regression.optional_workflows.
-Only this file is added; production code, existing tests, CMake and the
-capability ledger are not modified.
 """
 
 import argparse

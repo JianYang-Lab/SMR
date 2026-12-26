@@ -1207,7 +1207,6 @@ void read_mapfile(BedData* bdata, std::string bimfile) {
   bdata->snp_num_ = static_cast<int>(bdata->chr_.size());
   std::cout << bdata->snp_num_ << " SNPs to be included from [" + bimfile + "]." << std::endl;
 
-  // Initialize _include
   bdata->include_.clear();
   bdata->include_.resize(bdata->snp_num_);
   bdata->snp_name_map_.clear();
@@ -1464,10 +1463,10 @@ std::uint64_t get_esi_info(std::vector<snpinfolst>& snpinfo, probeinfolst** prbi
             }
             snptmp.bp_ = atoi(tmpStr.c_str());
             iss >> tmpStr;  // genpos
-            iss >> tmpStr;  // A0 minor allele
+            iss >> tmpStr;
             to_upper(tmpStr);
             strcpy2(&snptmp.a1_, tmpStr);
-            iss >> tmpStr;  // A1 major allele
+            iss >> tmpStr;
             to_upper(tmpStr);
             strcpy2(&snptmp.a2_, tmpStr);
             iss >> tmpStr;  // freq
@@ -1787,11 +1786,9 @@ void save_full_txts_sbesd(char* outFileName, long esiNum, long epiNum, std::vect
             << " SNPs have been saved in a binary file [" + esdfile + "]." << std::endl;
 }
 
-// Has been reviewed.
 void slct_sparse_per_prb(std::vector<int>& slct_idx, probeinfolst* prbifo, std::vector<snpinfolst>& snpinfo,
                          long cis_itvl, long trans_itvl, double transThres, double restThres, FILE* logfile,
                          bool extract_cis_only, bool techHit) {
-  // no null se in snpinfo has been guaranteed before here.
   // for log file
   std::map<std::string, int> rsa_map;
   std::map<std::string, int>::iterator iter;
@@ -1949,7 +1946,6 @@ void slct_sparse_per_prb(std::vector<int>& slct_idx, probeinfolst* prbifo, std::
         }
       }
     } else {
-      // I don't think this can happen. because when reading NA value is not saved.
     }
   }
 
@@ -2246,7 +2242,6 @@ void make_besd(char* outFileName, char* syllabusName, bool gctaflag, bool plinkf
   epi.close();
   printf("%ld probes have been saved in the file \"%s\".\n", epiNum, epifile.c_str());
 
-  // get esi: from bim file
   std::vector<snpinfolst> snpinfo;
   printf("\nScaning %d ESD files to generate ESI file...\n", esdfileNum);
   int filenum2scan = 0;
@@ -2684,7 +2679,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
 
   bool warningdone = false;
   bool warningdone1 = false;
-  char buf[MAX_LINE_SIZE];  // defined in comm_func.h
+  char buf[MAX_LINE_SIZE];
   std::vector<std::string> vs_buf;
 
   buf[0] = '\0';
@@ -3038,7 +3033,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
         exit(EXIT_FAILURE);
       }
 
-      std::uint32_t filetype = DENSE_FILE_TYPE_3;  // DENSE_FILE_TYPE_3 is 5 as definded in comm_func.h
+      std::uint32_t filetype = DENSE_FILE_TYPE_3;
       if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
       write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
@@ -3099,7 +3094,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
       }
 
       // print first 16 int.
-      std::uint32_t filetype = SPARSE_FILE_TYPE_3;  // SPARSE_FILE_TYPE_3 is 3 as defined in comm_func.h
+      std::uint32_t filetype = SPARSE_FILE_TYPE_3;
       if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
       write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 
@@ -3162,7 +3157,7 @@ void make_besd_by_qfile(char* qfileName, char* outFileName, bool save_dense_flag
     }
 
     // Wirte first 16 int.
-    std::uint32_t filetype = SPARSE_FILE_TYPE_3;  // the micro value is 3 as defined in comm_func.h
+    std::uint32_t filetype = SPARSE_FILE_TYPE_3;
     if (addn != -9) printf("Saving sample size %d to the file %s.\n", addn, esdfile.c_str());
     write_besd_header(smr1, filetype, addn, esiNum, epiNum);
 

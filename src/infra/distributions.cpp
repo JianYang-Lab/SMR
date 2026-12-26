@@ -110,7 +110,6 @@ void distributions::gcf(double& gammcf, const double a, const double x, double& 
 }
 ////////// P-value Calculatiion Functions End ////////////////
 
-// not good, do not use
 double distributions::chi_val(double df, double prob) {
   double walk = 100.0;
   double chi_val = walk;
@@ -209,7 +208,6 @@ double distributions::qchisq(double q, double df) {
     }
   }
 
-  // Return p-value
   return x;
 }
 
@@ -284,7 +282,6 @@ double distributions::Brents_Kp_min_x(VectorXd& lambda, double x, double lowerLi
   double s = 0;
   double fs = 0;
 
-  // if f(a) f(b) >= 0 then error-exit
   if (fa * fb >= 0) {
     if (fa < fb) return a;
     else return b;

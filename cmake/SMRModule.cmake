@@ -1,9 +1,8 @@
 # Shared static-library module helper following GCTA's cmake/GCTAModule.cmake.
 #
 # Every project-owned SMR library target uses smr_add_module so include roots,
-# the C++17 standard, the Eigen definitions, the math library and the target
-# architecture flag of gcta::math_abi, and OpenMP stay uniform across every
-# translation unit.
+# the Eigen definitions, the math library and the target architecture flag of
+# gcta::math_abi, and OpenMP stay uniform across every translation unit.
 
 include_guard(GLOBAL)
 

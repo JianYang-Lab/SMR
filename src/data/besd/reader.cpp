@@ -1,4 +1,4 @@
-// BESD, ESI, EPI, and GWAS summary data readers and full-BESD export.
+// BESD summary data readers and full-BESD export.
 
 #include <algorithm>
 #include <cmath>
@@ -233,7 +233,6 @@ void read_besd_file(EqtlData* eqtlinfo, const std::string& besdfile, bool prtscr
   eqtlinfo->reset_besd_sparse();
   eqtlinfo->reset_besd_dense();
 
-  // the fastest way is using malloc and memcpy
   char SIGN[sizeof(std::uint64_t) + 8];
   std::ifstream besd(besdfile.c_str(), std::ios::in | std::ios::binary);
   if (!besd) {
@@ -407,8 +406,7 @@ void read_besd_file(EqtlData* eqtlinfo, const std::string& besdfile, bool prtscr
       update_epi(eqtlinfo);
       update_esi(eqtlinfo);
     } else {
-      // Read beta and SE directly into their destination rows. This avoids a
-      // fixed 1 GiB staging allocation and handles payloads larger than a chunk.
+      // Read beta and SE directly into their destination rows.
       const std::streamsize perbeta = static_cast<std::streamsize>(eqtlinfo->snp_num_ * sizeof(float));
       double disp = 0;
       for (std::uint64_t probcount = 0; probcount < eqtlinfo->prob_num_; ++probcount) {
@@ -588,7 +586,6 @@ void read_besd_file(EqtlData* eqtlinfo, const std::string& besdfile, bool prtscr
       eqtlinfo->cols_.resize((eqtlinfo->include_.size() << 1) + 1);
       eqtlinfo->cols_[0] = *ptr;
 
-      // Dense O(1) lookup from raw SNP index -> filtered index in _esi_include
       std::vector<int> snp_to_filtered(eqtlinfo->snp_num_, -1);
       for (std::size_t i = 0; i < eqtlinfo->esi_include_.size(); ++i) {
         const int raw_snp = eqtlinfo->esi_include_[i];
@@ -769,8 +766,7 @@ void make_full_besd(char* outFileName, char* eqtlFileName, char* snplstName, cha
     throw std::runtime_error(
         "Error: please input the eQTL summary information for the eQTL data files by the option --beqtl-summary.");
 
-  filter_probe_null(&eqtlinfo);  // at the same time, reset the vector _include // checked 20171120, filterring
-                                 // probe here is right.
+  filter_probe_null(&eqtlinfo);
   std::cout << "\nsaving eQTL data..." << std::endl;
   std::string esdfile = std::string(outFileName) + ".esi";
   std::ofstream smr(esdfile.c_str());
@@ -946,7 +942,6 @@ void read_besd_file_mmap(EqtlData* eqtlinfo, MappedFile mapped, bool prtscr) {
   eqtlinfo->bxz_.clear();
   eqtlinfo->sexz_.clear();
 
-  // the fastest way is using malloc and memcpy
   const std::string& besdfile = mapped.filename();
   if (!mapped.valid()) {
     fprintf(stderr, "besd file mapped failed, path=%s", besdfile.c_str());
@@ -1257,8 +1252,6 @@ void read_besd_file_mmap(EqtlData* eqtlinfo, MappedFile mapped, bool prtscr) {
       eqtlinfo->cols_.resize((eqtlinfo->include_.size() << 1) + 1);
       eqtlinfo->cols_[0] = mapped.read_from<std::uint64_t>(read_offset);
 
-      // snp indices to index in _esi_include
-      // Dense O(1) lookup from raw SNP index -> filtered index in _esi_include
       std::vector<int> snp_to_filtered(eqtlinfo->snp_num_, -1);
       for (std::size_t i = 0; i < eqtlinfo->esi_include_.size(); ++i) {
         const int raw_snp = eqtlinfo->esi_include_[i];

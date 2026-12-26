@@ -14,7 +14,6 @@ namespace smr {
 
 using string_utils::to_upper;
 
-// Non-inline NA predicate shared with BESD reader, QC filter, and freq updates.
 bool is_na(const std::string& val);
 
 inline bool is_sep_char(char ch) {

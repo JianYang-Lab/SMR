@@ -70,7 +70,7 @@ long fill_smr_wk(BedData* bdata, GwasData* gdata, EqtlData* esdata, SmrWorkspace
                             ? dense_snp_window(esdata, smrwk->cur_chr_, lowerbp, upperbp)
                             : std::pair<int, int>{0, 0};
     for (int j = window.first; j < window.second;
-         ++j)  // bdata._include.size() == esdata._esi_include.size() == gdata._include.size()
+         ++j)
     {
       if (fabs(esdata->sexz_[i][j] + 9) > 1e-6) {
         int snpbp = esdata->esi_bp_[j];
@@ -91,7 +91,7 @@ long fill_smr_wk(BedData* bdata, GwasData* gdata, EqtlData* esdata, SmrWorkspace
           smrwk->bpsnp_.push_back(esdata->esi_bp_[j]);
           if (!heidioffFlag)
             smrwk->freq_.push_back(bdata->mu_[bdata->include_[j]] /
-                                  2);  // for bdata, _include should be used with j, for others, fine.
+                                  2);
           else smrwk->freq_.push_back(esdata->esi_freq_[j]);
         }
       }
@@ -136,7 +136,7 @@ long fill_smr_wk(BedData* bdata, GwasData* gdata, EqtlData* esdata, SmrWorkspace
                                          static_cast<std::int64_t>(esdata->epi_bp_[i]) - cis_itvl,
                                          static_cast<std::int64_t>(esdata->epi_bp_[i]) + cis_itvl);
     for (int j = window.first; j < window.second;
-         ++j)  // bdata._include.size() == esdata._esi_include.size() == gdata._include.size()
+         ++j)
     {
       if (fabs(esdata->sexz_[i][j] + 9) > 1e-6) {
         int snpbp = esdata->esi_bp_[j];
@@ -160,7 +160,7 @@ long fill_smr_wk(BedData* bdata, GwasData* gdata, EqtlData* esdata, SmrWorkspace
               smrwk->bpsnp_.push_back(esdata->esi_bp_[j]);
               if (!heidioffFlag)
                 smrwk->freq_.push_back(bdata->mu_[bdata->include_[j]] /
-                                      2);  // for bdata, _include should be used with j, for others, fine.
+                                      2);
               else smrwk->freq_.push_back(esdata->esi_freq_[j]);
             } else {
               printf("Shown below is the technical eQTL and will be excluded from the analysis.\n");
@@ -193,7 +193,7 @@ long fill_smr_wk(BedData* bdata, GwasData* gdata, EqtlData* esdata, SmrWorkspace
             smrwk->bpsnp_.push_back(esdata->esi_bp_[j]);
             if (!heidioffFlag)
               smrwk->freq_.push_back(bdata->mu_[bdata->include_[j]] /
-                                    2);  // for bdata, _include should be used with j, for others, fine.
+                                    2);
             else smrwk->freq_.push_back(esdata->esi_freq_[j]);
           }
         }
@@ -286,7 +286,7 @@ long fill_smr_wk_bounds(LdData* ldinfo, GwasData* gdata, EqtlData* esdata, SmrWo
   if (esdata->rowid_.empty()) {
     const auto window = dense_snp_window(esdata, esdata->epi_chr_[i], lowerbp, upperbp);
     for (int j = window.first; j < window.second;
-         ++j)  // bdata._include.size() == esdata._esi_include.size() == gdata._include.size()
+         ++j)
     {
       if (fabs(esdata->sexz_[i][j] + 9) > 1e-6) {
         int snpbp = esdata->esi_bp_[j];
@@ -309,8 +309,7 @@ long fill_smr_wk_bounds(LdData* ldinfo, GwasData* gdata, EqtlData* esdata, SmrWo
               if (refSNP != nullptr && esdata->esi_rs_[j] == std::string(refSNP)) maxid = (smrwk->rs_.size() - 1);
               smrwk->bpsnp_.push_back(esdata->esi_bp_[j]);
               if (!heidioffFlag)
-                smrwk->freq_.push_back(ldinfo->esi_freq_[ldinfo->esi_include_[j]]);  // for bdata, _include should be
-                                                                                    // used with j, for others, fine.
+                smrwk->freq_.push_back(ldinfo->esi_freq_[ldinfo->esi_include_[j]]);
               else smrwk->freq_.push_back(esdata->esi_freq_[j]);
             } else {
               printf("Shown below is the technical eQTL and will be excluded from the analysis.\n");
@@ -342,8 +341,7 @@ long fill_smr_wk_bounds(LdData* ldinfo, GwasData* gdata, EqtlData* esdata, SmrWo
             if (refSNP != nullptr && esdata->esi_rs_[j] == std::string(refSNP)) maxid = (smrwk->rs_.size() - 1);
             smrwk->bpsnp_.push_back(esdata->esi_bp_[j]);
             if (!heidioffFlag)
-              smrwk->freq_.push_back(ldinfo->esi_freq_[ldinfo->esi_include_[j]]);  // for bdata, _include should be used
-                                                                                  // with j, for others, fine.
+              smrwk->freq_.push_back(ldinfo->esi_freq_[ldinfo->esi_include_[j]]);
             else smrwk->freq_.push_back(esdata->esi_freq_[j]);
           }
         }
@@ -444,13 +442,13 @@ long fill_trans_smr_wk(BedData* bdata, GwasData* gdata, EqtlData* esdata, SmrWor
           smrwk->bpsnp_.push_back(esdata->esi_bp_[j]);
           if (!heidioffFlag)
             smrwk->freq_.push_back(bdata->mu_[bdata->include_[j]] /
-                                  2);  // for bdata, _include should be used with j, for others, fine.
+                                  2);
           else smrwk->freq_.push_back(esdata->esi_freq_[j]);
         }
       }
     }
     for (int j = topTransRowid[tridx] + 1; j < bdata->include_.size();
-         j++)  // bdata._include.size() == esdata._esi_include.size() == gdata._include.size()
+         j++)
     {
       if (fabs(esdata->sexz_[i][j] + 9) > 1e-6) {
         int snpbp = esdata->esi_bp_[j];
@@ -472,7 +470,7 @@ long fill_trans_smr_wk(BedData* bdata, GwasData* gdata, EqtlData* esdata, SmrWor
           smrwk->bpsnp_.push_back(esdata->esi_bp_[j]);
           if (!heidioffFlag)
             smrwk->freq_.push_back(bdata->mu_[bdata->include_[j]] /
-                                  2);  // for bdata, _include should be used with j, for others, fine.
+                                  2);
           else smrwk->freq_.push_back(esdata->esi_freq_[j]);
         }
       }
@@ -534,14 +532,13 @@ long fill_trans_smr_wk(LdData* ldinfo, GwasData* gdata, EqtlData* esdata, SmrWor
             maxid = (smrwk->rs_.size() - 1);
           smrwk->bpsnp_.push_back(esdata->esi_bp_[j]);
           if (!heidioffFlag)
-            smrwk->freq_.push_back(ldinfo->esi_freq_[ldinfo->esi_include_[j]]);  // for bdata, _include should be used
-                                                                                // with j, for others, fine.
+            smrwk->freq_.push_back(ldinfo->esi_freq_[ldinfo->esi_include_[j]]);
           else smrwk->freq_.push_back(esdata->esi_freq_[j]);
         }
       }
     }
     for (int j = topTransRowid[tridx] + 1; j < ldinfo->esi_include_.size();
-         j++)  // bdata._include.size() == esdata._esi_include.size() == gdata._include.size()
+         j++)
     {
       if (fabs(esdata->sexz_[i][j] + 9) > 1e-6) {
         int snpbp = esdata->esi_bp_[j];
@@ -562,8 +559,7 @@ long fill_trans_smr_wk(LdData* ldinfo, GwasData* gdata, EqtlData* esdata, SmrWor
             maxid = (smrwk->rs_.size() - 1);
           smrwk->bpsnp_.push_back(esdata->esi_bp_[j]);
           if (!heidioffFlag)
-            smrwk->freq_.push_back(ldinfo->esi_freq_[ldinfo->esi_include_[j]]);  // for bdata, _include should be used
-                                                                                // with j, for others, fine.
+            smrwk->freq_.push_back(ldinfo->esi_freq_[ldinfo->esi_include_[j]]);
           else smrwk->freq_.push_back(esdata->esi_freq_[j]);
         }
       }

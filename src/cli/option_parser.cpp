@@ -1,5 +1,3 @@
-//  SMR.cpp
-//  SRM_CPP
 //
 //  Created by Futao Zhang on 29/06/15.
 //  Copyright (c) 2015 Futao Zhang. All rights reserved.
@@ -1077,11 +1075,9 @@ void dispatch_options(const CliOptions& options) {
               options.cis_itvl_, options.trans_itvl_, options.trans_thres_, options.rest_thres_, options.genouni_, options.addn_);
 
   /* Make besd file from qfile. use --qfile and --make-besd flags to trigger this function.
-     The varible make_besd_flag == True and queryfileflg == True if these two flag added, and
-     varble queryFileName == qfile_name.
+     The varible make_besd_flag == True and queryfileflg == True if these two flag added.
 
      Arguments:
-         queryFileName: qfile name.
          cis_itvl: dafault is 2000kbp
          trans_itvl: default is 1000kbp.
          addn: default is -9.
@@ -1125,7 +1121,6 @@ void dispatch_options(const CliOptions& options) {
                   options.tosnpkb_, options.snpwind_flag_, options.cis_flag_, options.gene_anno_name_, options.threshpsmrest_, options.new_het_mth_, options.threshphet_, options.ld_min_,
                   options.sampleoverlap_, options.pmecs_, options.minsnpcor_, options.diff_freq_, options.diff_freq_ratio_, runtime, analysis_options);
 
-  // step 1, smr_e2e is in SMR_data.cpp
   else if (options.eqtl_file_name2_ != nullptr)
     smr_e2e(out_file_name, options.b_file_name_, options.eqtl_file_name2_, options.eqtl_file_name_, options.maf_, options.indilst_name_, options.snplst_name_, options.problst_name_,
             options.oproblst_name_, options.eproblst_name_, options.b_flag_, options.p_hetero_, options.ld_prune_, options.m_hetero_, options.opt_hetero_, options.indilst2remove_, options.snplst2exclde_,
@@ -1153,7 +1148,7 @@ void dispatch_options(const CliOptions& options) {
             plookup: p value set by --query. default is 5e-8.
             bFlag: bool set by --beqtl-summary, default is false.
             chr: set by --chr flag, default = 0.
-            prbchr: set by --prob-chr, default = 0.
+            prbchr: default = 0.
             snpchr: set by --snp-chr, default = 0.
             snprs:
             fromsnprs:

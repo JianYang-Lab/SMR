@@ -431,9 +431,4 @@ void update_freq(char* eqtlFileName, char* frqfile) {
   std::cout << eqtlinfo.snp_num_ << " SNPs have been saved in the file [" + esifile + "]." << std::endl;
 }
 
-
-///////////////////////////////////////////////////////////////////////////////
-//                       SMR with shared GWAS and xQTL                       //
-///////////////////////////////////////////////////////////////////////////////
-
 }  // namespace smr

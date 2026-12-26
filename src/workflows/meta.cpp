@@ -211,7 +211,6 @@ void meta(const MetaRequest& request) {
               int snpchr = snpinfo[idx].snpchr_;
               int snpbp = snpinfo[idx].bp_;
               if (request.cis_flag_) {
-                // extract cis if mecs
                 int startpos = (probebp - request.cis_itvl_ * 1000) > 0 ? (probebp - request.cis_itvl_ * 1000) : 0;
                 int endpos = probebp + request.cis_itvl_ * 1000;
                 if (snpchr == probechr && snpbp >= startpos && snpbp <= endpos) {
@@ -232,7 +231,6 @@ void meta(const MetaRequest& request) {
               int snpchr = snpinfo[idx].snpchr_;
               int snpbp = snpinfo[idx].bp_;
               if (request.cis_flag_) {
-                // extract cis if mecs
                 int startpos = (probebp - request.cis_itvl_ * 1000) > 0 ? (probebp - request.cis_itvl_ * 1000) : 0;
                 int endpos = probebp + request.cis_itvl_ * 1000;
                 if (snpchr == probechr && snpbp >= startpos && snpbp <= endpos) {

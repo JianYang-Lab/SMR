@@ -404,7 +404,12 @@ def build_input_fixtures(input_dir):
         return beta, se
 
     def design_targets(n_normal):
-        base = [1000.0 + ((k * 13) % 17 - 8) * 0.04 for k in range(n_normal)]
+        # Stride 17 is coprime to both n_normal values (38 and 39), so this permutes
+        # n_normal distinct targets spaced by 0.05 (~816 binary32 ULPs apart in estn).
+        # The previous modulo-17 formula squeezed 38-39 targets onto 17 levels 0.04
+        # apart, producing exact estn ties right at method 0's fixed rank cut, where
+        # SMR's unstable qsort(comp_estn) tie order varies across C libraries.
+        base = [1000.0 + ((k * 17) % n_normal - (n_normal - 1) / 2.0) * 0.05 for k in range(n_normal)]
         for low_drop in range(8, 40):
             for high_gain in range(15, 60):
                 targets = base + [1000.0 - low_drop, 1000.0 + high_gain]
@@ -416,8 +421,10 @@ def build_input_fixtures(input_dir):
                 ordered_estns = sorted(item["estn"] for item in items)
                 z_low = (ordered_estns[0] - stats["avgn"]) / stats["sdn"]
                 z_high = (ordered_estns[-1] - stats["avgn"]) / stats["sdn"]
+                # Keep z_low well past method 1's hardcoded |z| > 3 lower cutoff and
+                # z_high well past 4 for --z-thresh 4 yet far below 50 for --z-thresh 50.
                 if (
-                    -10.0 < z_low < -3.1
+                    -10.0 < z_low < -3.5
                     and 4.5 < z_high < 30.0
                     and stats["rmnum"] == 2
                     and model_qc(items, 1, 50)[1]["rmnum"] == 1
@@ -469,7 +476,13 @@ def check_written_besd(prefix):
 
 
 def est_sample_size_model(freq, beta, se):
-    return f32((1.0 - 2.0 * freq * (1.0 - freq) * beta * beta) / (2.0 * freq * (1.0 - freq) * se * se))
+    # Mirror C++ est_sample_size: the product chains round to binary32 at each float
+    # multiply, whereas the 1.0 literal makes the subtraction and division double
+    # precision before the result is converted back to float.
+    scale = f32(f32(2.0 * freq) * f32(1.0 - freq))
+    beta_term = f32(f32(scale * beta) * beta)
+    se_term = f32(f32(scale * se) * se)
+    return f32((1.0 - beta_term) / se_term)
 
 
 def model_qc(items, qc_mtd, z_thresh):

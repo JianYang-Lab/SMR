@@ -134,9 +134,9 @@ bool has_strict_esi_order(const std::vector<snpinfolst>& snpinfo) {
 bool read_gzip_line(gzFile gzfile, char* buffer) {
   buffer[0] = '\0';
   char* result = gzgets(gzfile, buffer, MAX_LINE_SIZE);
-  if (result == nullptr && !gzeof(gzfile)) {
-    int errnum = Z_OK;
-    const char* error = gzerror(gzfile, &errnum);
+  int errnum = Z_OK;
+  const char* error = gzerror(gzfile, &errnum);
+  if (errnum != Z_OK || (result == nullptr && !gzeof(gzfile))) {
     std::string message = "ERROR: failed to read the gzip stream.";
     if (errnum != Z_OK && error) message += std::string(" ") + error;
     throw std::runtime_error(message);

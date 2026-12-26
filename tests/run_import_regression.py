@@ -1200,9 +1200,9 @@ def build_fmat_negative_cases(input_dir, cases):
             ["ERROR: p-value should be positive in row 2."],
         )
 
-        # Truncated/corrupt gzip streams whose first read fails cleanly with an
-        # error path in the candidate binary (see known-bug probes for streams
-        # that instead hang or silently succeed).
+        # Truncated/corrupt gzip streams are rejected with a gzip stream error,
+        # not a header/column error parsed from partially decompressed bytes
+        # (which depends on the Python zlib build and cut position).
         raw = gzip_bytes(header + [row])
         if kind == "qtp":
             truncated = raw[:40]
@@ -1211,9 +1211,7 @@ def build_fmat_negative_cases(input_dir, cases):
         add_case(
             f"fmat_{kind}_corrupt_gzip",
             None,
-            ["ERROR: the number of columns is incorrect in row 1."]
-            if kind != "mateqtl"
-            else ["ERROR: the input file is not in Matrix eQTL output format."],
+            ["ERROR: failed to read the gzip stream."],
             gz=True,
             raw_bytes=truncated,
         )

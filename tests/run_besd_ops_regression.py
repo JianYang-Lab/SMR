@@ -600,11 +600,17 @@ class Suite:
                 self.covered_flags.add(item)
 
     def skip_if_incompatible_rlimit(self, name, address_space_mb):
-        if address_space_mb is None or not self.asan_instrumented:
+        if address_space_mb is None:
             return False
-        reason = (
-            f"uses RLIMIT_AS ({address_space_mb} MB), which prevents ASan shadow memory mapping"
-        )
+        if sys.platform != "linux":
+            # macOS accepts no usable RLIMIT_AS and does not enforce it.
+            reason = f"uses RLIMIT_AS ({address_space_mb} MB), which only Linux enforces"
+        elif self.asan_instrumented:
+            reason = (
+                f"uses RLIMIT_AS ({address_space_mb} MB), which prevents ASan shadow memory mapping"
+            )
+        else:
+            return False
         self.skipped.append((name, reason))
         return True
 

@@ -449,11 +449,14 @@ def skip_dev_full_scenario(name):
 
 
 def symlink_to_full(path):
-    """Symlink path to /dev/full; callers must skip first when it is unavailable."""
+    # Returns False without linking when /dev/full is unavailable (e.g. on macOS).
+    if not dev_full_available():
+        return False
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     remove_path(path)
     os.symlink("/dev/full", path)
+    return True
 
 
 def copy_triplet(source_prefix, destination_prefix):
@@ -764,6 +767,7 @@ class RegressionSuite:
         self.positive_count = 0
         self.reference_artifact_count = 0
         self.categories = {}
+        self.skipped_write_failures = []
         self.candidate_root = self.work_dir / "candidate"
         self.reference_root = self.work_dir / "reference"
         self.log_root = self.work_dir / "logs"
@@ -1979,6 +1983,8 @@ def main():
             [*long_plot_base, "--out", "plotout"],
             ["ERROR: in writing file ./plot/plotout.P1.txt ."],
         )
+    else:
+        suite.skipped_write_failures.append("plot_newheidi_write_failure")
 
     triple_base = [
         "--bfile", fixtures["ref"],
@@ -2024,6 +2030,8 @@ def main():
             [*long_triple_base, "--out", "triple"],
             ["ERROR: in writing file ./plot/triple.P1.txt ."],
         )
+    else:
+        suite.skipped_write_failures.append("plot_triple_write_failure")
 
     for name, flag, suffix, blocked_file in (
         ("descriptive_cis_output_blocked", "--descriptive-cis", ".cis.summary.txt", "cis.cis.summary.txt"),
@@ -2272,6 +2280,7 @@ def main():
             block_as_directory(cwd / (Path(args[args.index("--out") + 1]).name + ".smr"))
         if "write_failure" in name:
             if skip_dev_full_scenario(name):
+                suite.skipped_write_failures.append(name)
                 continue
             symlink_to_full(cwd / "res.smr")
         else:
@@ -2315,6 +2324,11 @@ def main():
     )
     for label in sorted(categories):
         print(f"  - {label}: {categories[label]}")
+    if suite.skipped_write_failures:
+        print(
+            f"Skipped {len(suite.skipped_write_failures)} write-failure scenarios: "
+            "/dev/full is not available on this platform"
+        )
     if opts.reference:
         compatible_count = sum(1 for spec in suite.positive_specs if spec["reference_ok"])
         print(

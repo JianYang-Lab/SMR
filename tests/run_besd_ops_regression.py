@@ -110,13 +110,14 @@ def procfs_read_only_target(target):
 
 
 def symlink_to_full(path):
-    """Symlink path to /dev/full; returns DEV_FULL_SKIP when it is unavailable."""
+    """Symlink path to /dev/full; returns DEV_FULL_SKIP when unavailable, True otherwise."""
     if not dev_full_available():
         return DEV_FULL_SKIP
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     remove_path(path)
     os.symlink("/dev/full", path)
+    return True
 
 
 def copy_triplet(source_prefix, destination_prefix):

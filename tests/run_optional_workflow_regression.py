@@ -69,6 +69,14 @@ def fresh_dir(path):
     return path
 
 
+def symlink_to_full(path):
+    # Returns False without linking when /dev/full is unavailable (e.g. on macOS).
+    if not Path("/dev/full").exists():
+        return False
+    Path(path).symlink_to("/dev/full")
+    return True
+
+
 def write_lines(path, lines):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -992,6 +1000,7 @@ class OptionalWorkflowSuite:
         self.reference_checked = 0
         self.executed_cases = {}
         self.covered_flags = set()
+        self.skipped_write_failures = []
 
     def fresh_cwd(self, side, name):
         cwd = self.root / side / name
@@ -2099,7 +2108,7 @@ def run_suite(suite, fixtures, args):
     suite.record(name, "negative", ["--out", "res"])
     if not skip_dev_full_scenario(name):
         cwd = suite.fresh_cwd("candidate_negative", name)
-        (cwd / "res.smr").symlink_to("/dev/full")
+        symlink_to_full(cwd / "res.smr")
         result = suite.step(
             suite.binary,
             [
@@ -2116,6 +2125,8 @@ def run_suite(suite, fixtures, args):
         if "ERROR: in writing file res.smr" not in combined:
             raise AssertionError(f"{name}: missing write diagnostic\n{combined[-1500:]}")
         suite.negative_count += 1
+    else:
+        suite.skipped_write_failures.append(name)
 
     # ------------------------------------------------------------------
     # plot_newheidi scenarios
@@ -2717,7 +2728,7 @@ def run_suite(suite, fixtures, args):
     if not skip_dev_full_scenario(name):
         cwd = suite.fresh_cwd("candidate_negative", name)
         (cwd / "plot").mkdir()
-        (cwd / "plot" / f"res.{p1_target_probe}.txt").symlink_to("/dev/full")
+        symlink_to_full(cwd / "plot" / f"res.{p1_target_probe}.txt")
         result = suite.step(
             suite.binary,
             [
@@ -2737,6 +2748,8 @@ def run_suite(suite, fixtures, args):
         if "ERROR: in writing file" not in combined:
             raise AssertionError(f"{name}: missing write diagnostic\n{combined[-1500:]}")
         suite.negative_count += 1
+    else:
+        suite.skipped_write_failures.append(name)
 
     # ------------------------------------------------------------------
     # plot_triple scenarios
@@ -3122,7 +3135,7 @@ def run_suite(suite, fixtures, args):
     if not skip_dev_full_scenario(name):
         cwd = suite.fresh_cwd("candidate_negative", name)
         (cwd / "plot").mkdir()
-        (cwd / "plot" / f"res.{p1_target_probe}.txt").symlink_to("/dev/full")
+        symlink_to_full(cwd / "plot" / f"res.{p1_target_probe}.txt")
         result = suite.step(
             suite.binary,
             [
@@ -3143,6 +3156,8 @@ def run_suite(suite, fixtures, args):
         if "ERROR: in writing file" not in combined:
             raise AssertionError(f"{name}: missing write diagnostic\n{combined[-1500:]}")
         suite.negative_count += 1
+    else:
+        suite.skipped_write_failures.append(name)
 
 
 def main():
@@ -3170,6 +3185,11 @@ def main():
         f"{suite.negative_count} negative scenarios "
         f"({suite.reference_checked} reference byte-checked)"
     )
+    if suite.skipped_write_failures:
+        print(
+            f"Skipped {len(suite.skipped_write_failures)} write-failure scenarios: "
+            "/dev/full is not available on this platform"
+        )
 
 
 if __name__ == "__main__":

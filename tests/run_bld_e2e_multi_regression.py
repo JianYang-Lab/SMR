@@ -245,7 +245,7 @@ def dev_full_available():
 
 
 def symlink_full(path):
-    """Symlink path to /dev/full; returns DEV_FULL_SKIP when it is unavailable."""
+    """Symlink path to /dev/full; returns DEV_FULL_SKIP when unavailable, True otherwise."""
     if not dev_full_available():
         return DEV_FULL_SKIP
     path = Path(path)
@@ -255,6 +255,7 @@ def symlink_full(path):
         shutil.rmtree(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     os.symlink("/dev/full", str(path))
+    return True
 
 
 def copy_triad(source, destination):
@@ -713,6 +714,7 @@ class Suite:
         self.reference_checked = 0
         self.known_bug_count = 0
         self.notes = []
+        self.skipped_write_failures = []
 
     def fresh_case(self, kind, name):
         cwd = self.cases_dir / kind / name
@@ -783,6 +785,7 @@ class Suite:
         cwd = self.fresh_case("negative", name)
         if setup is not None:
             if setup(cwd) is DEV_FULL_SKIP:
+                self.skipped_write_failures.append(name)
                 print(f"SKIPPED {name}: /dev/full is not available on this platform")
                 return
         result = run_tool(
@@ -1934,6 +1937,11 @@ def run_suite(binary, reference, work_dir):
         f"{suite.positive_count} positive, {suite.negative_count} negative, "
         f"{suite.known_bug_count} known-bug scenarios."
     )
+    if suite.skipped_write_failures:
+        print(
+            f"Skipped {len(suite.skipped_write_failures)} write-failure scenarios: "
+            "/dev/full is not available on this platform"
+        )
     if suite.reference is not None:
         print(
             f"Reference byte comparison passed for {suite.reference_checked} compatible positive scenarios."

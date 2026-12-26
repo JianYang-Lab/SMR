@@ -29,6 +29,10 @@ New code follows `CLI -> Workflow -> Analysis -> Operator -> Backend`; Data/I/O 
 - New module and file names describe their domain (`data/besd/import.cpp`, `analysis/multi_smr.cpp`), not `p1`, `p2` or `p3`. Do not merge unrelated modules merely to reduce file count.
 - Preserve SoA storage and avoid per-value virtual dispatch in hot loops. Introduce runtime context objects instead of adding more mutable globals.
 
+## Documentation
+
+Keep `README.md` to the introduction, website link and documentation index. Details live under `docs/`: [build guide](docs/build.md), [CLI guide](docs/user/cli_guide.md) and [development guide](docs/development/dev.md). Documentation must match the current source: when a document and the code disagree, check the source and report the conflict rather than silently choosing one.
+
 ## Verification
 
 Run the relevant checks after each logical change and the complete gates before committing:

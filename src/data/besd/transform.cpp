@@ -2258,8 +2258,10 @@ void get_snpinfo_cur_prb_sparse(std::vector<snpinfolst>& snpinfo, FILE* fptr, st
 
 void qc(std::vector<snpinfolst>& snpinfo, probeinfolst* prbifo, int qc_mtd, int z_thresh, std::vector<float>& suminfo,
         FILE* outlierfptr) {
-  snpinfolst* sortptr = &snpinfo[0];
-  qsort(sortptr, snpinfo.size(), sizeof(snpinfolst), comp_estn);
+  // SNPs with an equal estimated sample size keep their input order, so the
+  // cutoff removes the same SNPs on every platform however qsort orders ties.
+  std::stable_sort(snpinfo.begin(), snpinfo.end(),
+                   [](const snpinfolst& a, const snpinfolst& b) { return comp_estn(&a, &b) < 0; });
   long ttlnum = snpinfo.size();
   float minn = snpinfo[0].estn_;
   float maxn = snpinfo[ttlnum - 1].estn_;

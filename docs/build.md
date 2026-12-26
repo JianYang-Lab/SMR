@@ -53,6 +53,7 @@ The variables to decide at configure time:
   - `none`: Eigen's native backend.
   - `-DBUILD_WITH_MKL=OFF` is the legacy switch that turns the `mkl` backend into `none`.
 - `BUILD_WITH_MIMALLOC` (default `ON`): links mimalloc as the global allocator.
+- `SMR_STATIC_LINK` (default `OFF`): Linux-only option that statically links the C++ runtime, `libgomp`, zlib and, for the `mkl` backend, oneMKL into `smr`, leaving only glibc base libraries dynamically linked (an `ON` value outside Linux fails at configure time). It requires GCC's static C++ and OpenMP runtime archives and, for `mkl`, an installed oneMKL with its static libraries. `scripts/linux/package.sh` requires a build configured with it.
 - `BUILD_TESTING` (default `ON`, from CTest): registers the tests.
 
 The configure ends with one summary line: `smr <version> | <build type> | BLAS: <backend> | linalg: gcta_linalg <version>, <mkl|eigen> package | mimalloc: <ON|OFF> | arch: <flag or none>`. The remaining variables, such as the oneMKL threading layer and interface width, are documented in `cmake/SMRBlas.cmake`, `cmake/SMRMKL.cmake` and `cmake/SMRLinalg.cmake`.
@@ -105,16 +106,26 @@ cmake --install build/Release --prefix /opt/smr    # override
 
 `scripts/local/build.sh` and `scripts/hpc/build.sh` configure the prefix as `build/<BUILD_TYPE>/installed/usr`; a manual configure and `scripts/macos/build.sh` leave it untouched.
 
-Two scripts package a built binary:
+Three scripts package a binary:
 
-- `scripts/macos/build.sh -p` copies the binary into `build/<BUILD_TYPE>/package`, has `dylibbundler` collect the non-system dylibs (libz, libomp) in `libs/` and rewrite their install names to `@executable_path/libs/`, and writes `build/<BUILD_TYPE>/smr-<version>-macOS-<arch>.zip`. It needs `dylibbundler` and `zip`; the version comes from `src/config.h` and the architecture from `uname -m`.
+- `scripts/linux/package.sh` packages an existing build of `smr` into `smr-<version>-Linux-<arch>.tar.gz` in `OUTPUT_DIR` (default `<repo>/build`), from `BUILD_DIR` (default `<repo>/build/Release`, relative paths resolved against the repository root) which must contain `smr` and be configured with `SMR_STATIC_LINK=ON`. The tarball has one top-level directory `smr-<version>-Linux-<arch>` containing only `smr`, with the version from `src/config.h` and `<arch>` from `uname -m` (for example `smr-1.4.3-Linux-x86_64.tar.gz` with directory `smr-1.4.3-Linux-x86_64`). It needs `tar`, `readelf`, `ldd`, `sha256sum` and `install`, checks that the staged and extracted binary links only glibc base libraries with no unresolved `ldd` entries (warning when glibc exceeds 2.35), and from another directory with `LD_PRELOAD` and `LD_LIBRARY_PATH` unset runs the extracted `smr` on the no-argument flag list (exit 1, `* Version <version> Linux` banner) and, when `python3` and `tests/generate_synthetic.py` are available, on `--make-besd` and an SMR analysis run (skipped with a warning otherwise). Pass `-h` for usage or `KEEP_STAGE=1` to keep staging files; it prints the tarball path and SHA256 at the end.
+- `scripts/macos/build.sh -p` builds `smr` (configuring `build/<BUILD_TYPE>` first if missing or given `-g`), copies it into `build/<BUILD_TYPE>/package` and runs `dylibbundler` to collect non-system dylibs (libz, libomp) in `libs/` and rewrite install names to `@executable_path/libs/`, writing `build/<BUILD_TYPE>/smr-<version>-macOS-<arch>.zip` with one top-level directory `smr-<version>-macOS-<arch>` holding `smr` and `libs/`. It needs `dylibbundler`, `zip` and `codesign`, with the version from `src/config.h` and `<arch>` from `uname -m`. After `dylibbundler` it re-signs `libs/*.dylib` and `smr` ad hoc with `codesign` and verifies the signatures, and refuses to archive when `otool -L` on `smr` lists dependencies outside `@executable_path/`, `/usr/lib/` or `/System/Library/`. It creates the zip with `COPYFILE_DISABLE=1` and `zip -r -X` so macOS extended attributes do not add `._*` entries.
 - `scripts/hpc/build.sh -i` runs `cmake --install` into the configured prefix, copies the oneMKL kernels `libmkl_avx512.so.2`, `libmkl_avx2.so.2` and `libmkl_def.so.2` into its `lib/` and strips them, and builds an AppImage of the install tree with `linuxdeploy` and `appimagetool`, which it takes from `LINUX_DEPLOY_BIN` and `APP_IMAGE_TOOL_BIN` with the runtime file from `APP_IMAGE_RUNTIME_FILE`.
+
+### GitHub releases
+
+`.github/workflows/package.yml` builds and publishes release packages when a tag is pushed (`push` on tags matching `"**"`; there is no `workflow_dispatch`). Before any build starts, a version check fails unless the tag, with one optional leading `v` removed, equals `SMR_VERSION` in `src/config.h` (for `1.4.3`, both `1.4.3` and `v1.4.3` pass).
+
+- Linux is built on `ubuntu-22.04` with the `mkl` backend and static linking, and runs the full CTest suite before packaging; macOS is built on `macos-15` (arm64) with the `none` backend. The release files are `smr-<version>-Linux-x86_64.tar.gz` (top-level directory `smr-<version>-Linux-x86_64/` containing `smr`) and `smr-<version>-macOS-arm64.zip` (top-level directory `smr-<version>-macOS-arm64/` containing `smr` and `libs/`).
+- Each archive is extracted and smoke-tested before upload: the Linux tarball is tested on the runner by `scripts/linux/package.sh` and again in a clean `ubuntu:22.04` container without compilers or oneMKL, and the macOS zip is tested unzipped on `macos-15`, each checking the no-argument flag list, `--make-besd` and an SMR analysis run.
+- The publish job writes `SHA256SUMS` for the two archives and uses `gh` (`gh release create` with `--verify-tag`, title `SMR <version>`) to create the GitHub Release as an immediately published, non-draft, non-prerelease release; when the release already exists it runs `gh release upload --clobber` only to replace the assets (the two archives and `SHA256SUMS`).
+- The Linux package runs on glibc 2.35 (Ubuntu 22.04) or newer with a CPU supporting `x86-64-v3`, without oneMKL, a compiler or shared C++/OpenMP runtimes installed; the macOS package requires Apple Silicon (`arm64`).
 
 ## macOS
 
 `scripts/macos/build.sh` and `scripts/local/build.sh` both build on macOS. Both set `OpenMP_ROOT=/opt/homebrew/opt/libomp`, the Homebrew `libomp` prefix, so that `find_package(OpenMP REQUIRED)` finds the library; `scripts/macos/build.sh` keeps a value given in the environment. It defaults to `BUILD_TYPE=Release`, `SMR_BLAS_BACKEND=none` and the default generator, and writes `build/Release/smr`. OneMKL is disabled on macOS, so every macOS build links the `eigen` tree of the package and uses Eigen's native backend unless `SMR_BLAS_BACKEND=openblas` is chosen. On Apple Silicon CMake downloads `gcta_linalg` (`macos-arm64`) into `<build>/_deps` unless `GCTA_LINALG_DIR` is set in the environment.
 
-Ordinary builds need neither `dylibbundler` nor `zip`; `scripts/macos/build.sh -p` needs both ([Install and packages](#install-and-packages)).
+Ordinary builds need neither `dylibbundler` nor `zip`; `scripts/macos/build.sh -p` needs `dylibbundler`, `zip` and `codesign`, and after `dylibbundler` it re-signs `libs/*.dylib` and `smr` ad hoc with `codesign` and verifies the signatures ([Install and packages](#install-and-packages)).
 
 ## HPC clusters
 

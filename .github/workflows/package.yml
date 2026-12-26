@@ -1,0 +1,293 @@
+name: Tagged portable packages
+
+on:
+  push:
+    tags:
+      - "**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tagged-portable-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Validate version tag
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      source_sha: ${{ steps.version.outputs.source_sha }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^#define SMR_VERSION "\([^"]*\)"$/\1/p' src/config.h)
+          [[ -n "${version}" ]] || { echo "cannot read SMR_VERSION from src/config.h" >&2; exit 1; }
+          if [[ "${RELEASE_TAG#v}" != "${version}" ]]; then
+            echo "::error::tag '${RELEASE_TAG}' does not match SMR_VERSION '${version}' (expected '${version}' or 'v${version}')"
+            exit 1
+          fi
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+          echo "source_sha=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
+
+  linux:
+    name: Linux mkl x86_64 package
+    needs: prepare
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      SMR_BLAS_BACKEND: mkl
+      MKL_DIR: /opt/intel/oneapi/mkl/latest/lib/cmake/mkl
+      SMR_REFERENCE_BINARY: ""
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.source_sha }}
+      - name: Point CPM at the source cache
+        run: echo "CPM_SOURCE_CACHE=$HOME/.cache/CPM" >> "$GITHUB_ENV"
+      - name: Cache CPM sources and downloaded packages
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/CPM
+            ${{ github.workspace }}/build/Release/_deps/gcta_linalg-2.0.0
+          key: deps-${{ runner.os }}-${{ runner.arch }}-mkl-2.0.0-${{ github.sha }}
+          restore-keys: |
+            deps-${{ runner.os }}-${{ runner.arch }}-mkl-2.0.0-
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y build-essential ninja-build wget gpg
+      - name: Install oneMKL
+        run: |
+          set -euo pipefail
+          wget -qO- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB |
+            gpg --dearmor | sudo tee /usr/share/keyrings/oneapi-archive-keyring.gpg > /dev/null
+          echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main" |
+            sudo tee /etc/apt/sources.list.d/oneAPI.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y intel-oneapi-mkl-devel
+      - name: Configure
+        run: >
+          cmake -S . -B build/Release -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DSMR_BLAS_BACKEND="${SMR_BLAS_BACKEND}"
+          -DSMR_STATIC_LINK=ON
+          -DMKL_DIR="${MKL_DIR}"
+      - name: Build
+        run: cmake --build build/Release --parallel 4
+      # SMR_REFERENCE_BINARY is empty, as in ci.yml: independent oracles and unit/audit tests run, not reference byte comparisons.
+      - name: Test
+        run: SMR_REFERENCE_BINARY= ctest --test-dir build/Release --output-on-failure
+      - name: Package and smoke-test extracted tarball
+        run: scripts/linux/package.sh
+      - name: Test extracted tarball in a clean Ubuntu 22.04 container
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          SMOKE_DATA: ${{ runner.temp }}/smr-smoke-data
+        run: |
+          set -euo pipefail
+          python tests/generate_synthetic.py --output-dir "${SMOKE_DATA}"
+          docker run --rm \
+            --env VERSION --env SMOKE_DATA \
+            --volume "${PWD}:/src:ro" \
+            --volume "${SMOKE_DATA}:${SMOKE_DATA}:ro" \
+            ubuntu:22.04 bash -euc '
+              pkg_dir="/tmp/pkg/smr-${VERSION}-Linux-x86_64"
+              mkdir -p /tmp/pkg /tmp/out
+              tar -xzf "/src/build/smr-${VERSION}-Linux-x86_64.tar.gz" -C /tmp/pkg
+              test -x "${pkg_dir}/smr"
+              ! command -v gcc
+              ! command -v g++
+              ! command -v cc
+              test ! -d /opt/intel
+              ldd_out=$(ldd "${pkg_dir}/smr")
+              printf "%s\n" "${ldd_out}"
+              case "${ldd_out}" in *"not found"*) exit 1 ;; esac
+              set +e
+              usage_out=$(cd /tmp/out && "${pkg_dir}/smr" 2>&1)
+              usage_rc=$?
+              set -e
+              test "${usage_rc}" -eq 1
+              grep -F "* Version ${VERSION} Linux" <<<"${usage_out}" > /dev/null
+              grep -F "flags include:" <<<"${usage_out}" > /dev/null
+              cd /tmp/out
+              "${pkg_dir}/smr" --eqtl-flist "${SMOKE_DATA}/my.flist" --make-besd --out /tmp/out/eqtl > make-besd.log 2>&1 || { cat make-besd.log; exit 1; }
+              grep -F "Analysis finished" make-besd.log > /dev/null
+              for ext in besd esi epi; do test -s "/tmp/out/eqtl.${ext}"; done
+              "${pkg_dir}/smr" --bfile "${SMOKE_DATA}/reference" --gwas-summary "${SMOKE_DATA}/gwas.ma" --beqtl-summary /tmp/out/eqtl --out /tmp/out/smr > smr.log 2>&1 || { cat smr.log; exit 1; }
+              grep -F "Analysis finished" smr.log > /dev/null
+              test -s /tmp/out/smr.smr
+            '
+      - id: upload
+        name: Upload Linux package
+        uses: actions/upload-artifact@v6
+        with:
+          name: linux-portable
+          path: build/smr-*-Linux-*.tar.gz
+          if-no-files-found: error
+
+  macos:
+    name: macOS none arm64 package
+    needs: prepare
+    runs-on: macos-15
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      SMR_BLAS_BACKEND: none
+      OpenMP_ROOT: /opt/homebrew/opt/libomp
+      SMR_REFERENCE_BINARY: ""
+      CMAKE_GENERATOR: Ninja
+      CMAKE_BUILD_PARALLEL_LEVEL: "4"
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.source_sha }}
+      - name: Point CPM at the source cache
+        run: echo "CPM_SOURCE_CACHE=$HOME/.cache/CPM" >> "$GITHUB_ENV"
+      - name: Cache CPM sources and downloaded packages
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/CPM
+            ${{ github.workspace }}/build/Release/_deps/gcta_linalg-2.0.0
+          key: deps-${{ runner.os }}-${{ runner.arch }}-none-2.0.0-${{ github.sha }}
+          restore-keys: |
+            deps-${{ runner.os }}-${{ runner.arch }}-none-2.0.0-
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: brew install dylibbundler libomp ninja
+      - name: Build, package and sign with scripts/macos/build.sh
+        run: scripts/macos/build.sh -g -p
+      - name: Smoke-test the extracted zip
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^#define SMR_VERSION "\([^"]*\)"$/\1/p' src/config.h)
+          pkg_name="smr-${version}-macOS-$(uname -m)"
+          archive="build/Release/${pkg_name}.zip"
+          test -f "${archive}"
+          work="${RUNNER_TEMP}/smr-package-smoke"
+          rm -rf "${work}"
+          mkdir -p "${work}/extract" "${work}/run" "${work}/data"
+          unzip -q "${archive}" -d "${work}/extract"
+          pkg_dir="${work}/extract/${pkg_name}"
+          test -x "${pkg_dir}/smr"
+          shopt -s nullglob
+          machos=("${pkg_dir}/smr" "${pkg_dir}/libs"/*.dylib)
+          shopt -u nullglob
+          for macho in "${machos[@]}"; do
+            outside=$(otool -L "${macho}" | tail -n +2 | awk '{print $1}' \
+              | grep -v -E '^(@executable_path/|/usr/lib/|/System/Library/)' || true)
+            if [ -n "${outside}" ]; then
+              echo "${macho} still links outside its directory and macOS: ${outside}" >&2
+              exit 1
+            fi
+          done
+          python3 tests/generate_synthetic.py --output-dir "${work}/data"
+          exe="${pkg_dir}/smr"
+          cd "${work}/run"
+          set +e
+          usage_out=$(env -u DYLD_LIBRARY_PATH -u DYLD_FALLBACK_LIBRARY_PATH "${exe}" 2>&1)
+          usage_rc=$?
+          set -e
+          test "${usage_rc}" -eq 1
+          grep -F "* Version ${version} MacOS" <<<"${usage_out}" > /dev/null
+          grep -F "flags include:" <<<"${usage_out}" > /dev/null
+          env -u DYLD_LIBRARY_PATH -u DYLD_FALLBACK_LIBRARY_PATH \
+            "${exe}" --eqtl-flist "${work}/data/my.flist" --make-besd --out "${work}/run/eqtl" > make-besd.log 2>&1 || { cat make-besd.log; exit 1; }
+          grep -F "Analysis finished" make-besd.log > /dev/null
+          for ext in besd esi epi; do test -s "${work}/run/eqtl.${ext}"; done
+          env -u DYLD_LIBRARY_PATH -u DYLD_FALLBACK_LIBRARY_PATH \
+            "${exe}" --bfile "${work}/data/reference" --gwas-summary "${work}/data/gwas.ma" \
+            --beqtl-summary "${work}/run/eqtl" --out "${work}/run/smr" > smr.log 2>&1 || { cat smr.log; exit 1; }
+          grep -F "Analysis finished" smr.log > /dev/null
+          test -s "${work}/run/smr.smr"
+      - id: upload
+        name: Upload macOS package
+        uses: actions/upload-artifact@v6
+        with:
+          name: macos-portable
+          path: build/Release/smr-*-macOS-*.zip
+          if-no-files-found: error
+
+  publish:
+    name: Publish ${{ github.ref_name }}
+    needs: [prepare, linux, macos]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      SOURCE_REF: ${{ github.ref }}
+      SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
+    steps:
+      - name: Download Linux package
+        uses: actions/download-artifact@v7
+        with:
+          artifact-ids: ${{ needs.linux.outputs.artifact_id }}
+          path: dist/linux
+          merge-multiple: true
+      - name: Download macOS package
+        uses: actions/download-artifact@v7
+        with:
+          artifact-ids: ${{ needs.macos.outputs.artifact_id }}
+          path: dist/macos
+          merge-multiple: true
+      - name: Assemble release assets and SHA256SUMS
+        run: |
+          set -euo pipefail
+          mkdir -p dist/release
+          cp dist/linux/smr-*-Linux-*.tar.gz dist/release/
+          cp dist/macos/smr-*-macOS-*.zip dist/release/
+          (cd dist/release && sha256sum smr-*-Linux-*.tar.gz smr-*-macOS-*.zip > SHA256SUMS)
+          cat dist/release/SHA256SUMS
+      - name: Create or update GitHub Release
+        run: |
+          set -euo pipefail
+          built_at=$(date -u +'%Y-%m-%d %H:%M:%S UTC')
+          notes="${RUNNER_TEMP}/release-notes.md"
+          cat > "${notes}" <<EOF
+          SMR ${VERSION} (${SOURCE_REF}, commit \`${SOURCE_SHA}\`, built ${built_at}).
+
+          Assets:
+          - \`smr-${VERSION}-Linux-x86_64.tar.gz\`: self-contained Linux x86_64 binary built with SMR_BLAS_BACKEND=mkl and SMR_STATIC_LINK=ON on Ubuntu 22.04 (glibc 2.35 or newer, CPU x86-64-v3 or newer); oneMKL, libstdc++, libgomp and zlib are linked statically. Extract with \`tar -xzf\` and run \`./smr-${VERSION}-Linux-x86_64/smr\`.
+          - \`smr-${VERSION}-macOS-arm64.zip\`: macOS Apple Silicon package built with SMR_BLAS_BACKEND=none and bundled non-system dylibs in \`libs/\`. Unzip and run \`./smr-${VERSION}-macOS-arm64/smr\`.
+
+          \`smr\` prints its banner and full flag list and exits 1 when run with no arguments (there is no \`--help\` or \`--version\` flag). Verify downloads with \`sha256sum -c SHA256SUMS\` (Linux) or \`shasum -a 256 -c SHA256SUMS\` (macOS).
+          EOF
+          assets=("${PWD}/dist/release/"*)
+          if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
+            gh release upload "${RELEASE_TAG}" "${assets[@]}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --clobber
+          else
+            gh release create "${RELEASE_TAG}" "${assets[@]}" \
+              --repo "${GITHUB_REPOSITORY}" \
+              --verify-tag \
+              --title "SMR ${VERSION}" \
+              --notes-file "${notes}"
+          fi

@@ -83,6 +83,24 @@ function run {
             -i /usr/lib \
             -p @executable_path/libs/
 
+        # Rewriting Mach-O load commands invalidates the ad-hoc signature, so
+        # Apple Silicon would kill the binary at startup; re-sign and verify.
+        while IFS= read -r lib; do
+            codesign --force --sign - "${lib}"
+            codesign --verify --strict "${lib}"
+        done < <(find "${package_dir}/libs" -name '*.dylib' | sort)
+        codesign --force --sign - "${package_dir}/${APP_NAME}"
+        codesign --verify --strict "${package_dir}/${APP_NAME}"
+
+        # Every dependency must come from libs/ next to smr or from macOS itself.
+        outside=$(otool -L "${package_dir}/${APP_NAME}" | tail -n +2 | awk '{print $1}' \
+            | grep -v -E '^(@executable_path/|/usr/lib/|/System/Library/)' || true)
+        if [[ -n "${outside}" ]]; then
+            echo "Package binary still depends on libraries outside it and the system:" >&2
+            echo "${outside}" >&2
+            exit 1
+        fi
+
         echo "Portable package: ${package_dir}"
 
         # Zip: wrap in a top-level directory so unzip doesn't scatter files
@@ -93,7 +111,7 @@ function run {
         rm -rf "${zip_dir}/${zip_name}"
         mv "${package_dir}" "${zip_dir}/${zip_name}"
         rm -f "${build_dir}/${zip_name}.zip"
-        (cd "${zip_dir}" && zip -r "${build_dir}/${zip_name}.zip" "${zip_name}")
+        (cd "${zip_dir}" && COPYFILE_DISABLE=1 zip -r -X "${build_dir}/${zip_name}.zip" "${zip_name}")
         mv "${zip_dir}/${zip_name}" "${package_dir}"
         rm -rf "${zip_dir}"
 

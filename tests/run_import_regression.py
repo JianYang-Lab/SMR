@@ -569,13 +569,14 @@ def prepare_collision(output_prefix, suffix):
     target.mkdir()
 
 
-def add_negative(cases, name, args, expected, collision=None, expected_returncode=None):
+def add_negative(cases, name, args, expected, collision=None, expected_returncode=None, absent_outputs=()):
     cases.append(
         {
             "name": name,
             "args": args,
             "expected": expected,
             "collision": collision,
+            "absent_outputs": tuple(absent_outputs),
         }
     )
 
@@ -925,6 +926,29 @@ def build_make_besd_negative_cases(input_dir, cases):
                 side_lines=default_map_lines()[:-1],
             )
 
+    # A .qassoc.gz cut exactly at a row boundary: zlib signals it only through
+    # the stream state (Z_BUF_ERROR) and every line it hands back looks
+    # complete, so the file must be rejected with the gzip read diagnostic
+    # before any data file is written rather than silently converted.  The
+    # .epi is written before any ESD file is read, so it is not checked.
+    plink_raw = gzip_bytes(base_lines("plink"))
+    plink_truncated = write_single_probe_case(
+        input_dir,
+        "plink_truncated_gz_dense",
+        "plink",
+        None,
+        gz=True,
+        dense=True,
+        raw_esd=plink_raw[:-8],
+    )
+    add_negative(
+        cases,
+        "plink_truncated_gz_dense",
+        plink_truncated["args"],
+        ["ERROR: failed to read the gzip stream."],
+        absent_outputs=(".besd", ".esi", ".summary"),
+    )
+
 
 def build_geno_uni_negative_cases(input_dir, cases):
     def probe_meta(pid, bp):
@@ -1154,9 +1178,9 @@ def build_fmat_negative_cases(input_dir, cases):
         row = spec["row"]
         idx = spec["idx"]
 
-        def add_case(name, lines, expected, gz=False, raw_bytes=None, _kind=kind):
+        def add_case(name, lines, expected, gz=False, raw_bytes=None, absent_outputs=(), _kind=kind):
             fixture = write_fmat_case(input_dir, name, _kind, lines, gz=gz, raw_bytes=raw_bytes)
-            add_negative(cases, name, fixture["args"], expected)
+            add_negative(cases, name, fixture["args"], expected, absent_outputs=absent_outputs)
 
         # Wrong column count in a text row.
         add_case(
@@ -1200,9 +1224,10 @@ def build_fmat_negative_cases(input_dir, cases):
             ["ERROR: p-value should be positive in row 2."],
         )
 
-        # Truncated/corrupt gzip streams are rejected with a gzip stream error,
-        # not a header/column error parsed from partially decompressed bytes
-        # (which depends on the Python zlib build and cut position).
+        # Truncated gzip streams.  zlib still hands back the partial last line
+        # of a truncated stream, so the reader has to check the stream error
+        # after every line: the file is rejected with the gzip read diagnostic
+        # instead of parsing a fragment as a row, and no output is written.
         raw = gzip_bytes(header + [row])
         if kind == "qtp":
             truncated = raw[:40]
@@ -1214,6 +1239,7 @@ def build_fmat_negative_cases(input_dir, cases):
             ["ERROR: failed to read the gzip stream."],
             gz=True,
             raw_bytes=truncated,
+            absent_outputs=(".besd", ".esi", ".epi"),
         )
 
         if kind == "mateqtl":
@@ -1593,6 +1619,12 @@ def run_negative_cases(binary, cases, out_dir, log_dir):
                     f"Negative case {case['name']} missing diagnostic substring {expected!r}.\n"
                     f"Log tail:\n{log_text[-2500:]}"
                 )
+        for suffix in case.get("absent_outputs", ()):
+            if Path(f"{prefix}{suffix}").exists():
+                raise AssertionError(
+                    f"Negative case {case['name']} wrote {suffix} despite failing.\n"
+                    f"Log tail:\n{log_text[-2000:]}"
+                )
     return len(cases)
 
 
@@ -1837,7 +1869,9 @@ def probe_known_issues(binary, input_dir, work_dir, log_dir):
         else f"not reproduced (rc={rc})",
     )
 
-    # 8. QTLTools permu truncated gzip can decode zero rows and exit 0.
+    # 8. A QTLTools permu .txt.gz truncated mid-row must be rejected with the
+    # gzip read diagnostic before its partial last row is parsed as a record;
+    # it must never exit 0 with a .besd.
     qtp_row = FMAT_BASE["qtp"]["row"]
     raw = gzip_bytes([qtp_row])
     qtp_truncated = write_fmat_case(

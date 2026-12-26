@@ -137,6 +137,9 @@ bool has_strict_esi_order(const std::vector<snpinfolst>& snpinfo) {
 bool read_gzip_line(gzFile gzfile, char* buffer) {
   buffer[0] = '\0';
   char* result = gzgets(gzfile, buffer, MAX_LINE_SIZE);
+  // A truncated stream hands back its partial last line (or, when cut at a row
+  // boundary, its complete lines) before the error is observable, so the zlib
+  // state is checked after every read rather than only when no line is returned.
   int errnum = Z_OK;
   const char* error = gzerror(gzfile, &errnum);
   if (errnum != Z_OK || (result == nullptr && !gzeof(gzfile))) {
@@ -603,7 +606,7 @@ void read_plink_qassoc_gz(std::vector<std::string>& rs, std::vector<int>& chr, s
       lineNum++;
     }
   }
-  gzclose(gzfile);
+  close_summary_gzip(gzfile);
   std::cout << lineNum << " SNPs summary info to be included from [" + esdpath + "]." << std::endl;
 }
 
@@ -784,7 +787,7 @@ void read_merlin_qassoc_gz(std::vector<std::string>& rs, std::vector<int>& chr, 
       lineNum++;
     }
   }
-  gzclose(gzfile);
+  close_summary_gzip(gzfile);
   std::cout << lineNum << " SNPs summary info to be included from [" + esdpath + "]." << std::endl;
 }
 

@@ -1258,6 +1258,7 @@
         {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_select_sparse", "asserts": "PLINK qassoc columns convert with exact selected cells and BIM alleles."},
         {"ctest": "regression.formats", "kind": "positive", "scenario": "plink_dense", "asserts": "Dense conversion takes alleles from BIM rather than qassoc."},
         {"ctest": "regression.imports", "kind": "negative", "scenario": "plink_bim_missing_snp", "asserts": "A SNP missing from BIM is rejected with the named-SNP diagnostic."},
+        {"ctest": "regression.imports", "kind": "negative", "scenario": "plink_truncated_gz_dense", "asserts": "A .qassoc.gz cut exactly at a row boundary exits non-zero with the gzip read diagnostic before any .esi/.besd/.summary is written."},
         {"ctest": "regression.imports", "kind": "negative", "scenario": "make_besd_multiple_formats", "asserts": "PLINK plus GEMMA flags trigger the one-flag-only conflict."}
       ]
     },

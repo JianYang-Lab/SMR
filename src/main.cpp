@@ -44,7 +44,6 @@ int main(int argc, char** argv) {
 #endif
   std::cout << "* (C) 2015-present, Yang Lab, Westlake University" << std::endl;
   std::cout << "* Please report bugs to Jian Yang jian.yang@westlake.edu.cn" << std::endl;
-  std::cout << "* MIT License" << std::endl;
   std::cout << "*******************************************************************" << std::endl;
 
   spdlog::set_pattern("%v");

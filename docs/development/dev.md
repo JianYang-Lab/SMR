@@ -54,8 +54,9 @@ presence of that file.
 ## Command dispatch
 
 `main` (`src/main.cpp`) prints the banner, calls `FLAGS_VALID_CK` (`src/cli/option_parser.hpp`) and
-then `smr::cli::run`, which is `dispatch_options(parse_options(argc, argv))` in
-`src/cli/option_parser.cpp`. `FLAGS_VALID_CK` exits with `EXIT_FAILURE` when fewer than two
+then `smr::cli::run`, which parses options with `parse_options(argc, argv)` in
+`src/cli/option_parser.cpp`, prints `Analysis started` and `Hostname` once parsing succeeds, and
+calls `dispatch_options`. `FLAGS_VALID_CK` exits with `EXIT_FAILURE` when fewer than two
 arguments follow the program name (it then lists `SMR_FLAGS`) or when an argument starting with
 `--` is not one of them; an exception that escapes is printed and also ends with `EXIT_FAILURE`.
 
@@ -205,8 +206,8 @@ Set `SMR_REFERENCE_BINARY` to it for the Release suite. The byte comparison hold
 configured like the reference: with `SMR_BLAS_BACKEND=none`, or any configuration that links the
 `eigen` tree of the `gcta_linalg` package, LD correlations differ in the last digits and so do the
 `.bld` files and the comparisons that include them, which is a backend difference, not a defect.
-Drivers compare the files an invocation produces, never its log; the banner of `main` carries the
-build date and time, the start time and the host name.
+Drivers compare the files an invocation produces, never its log; the banner carries the build date
+and time, and the run-start lines carry the start time and the host name.
 
 ## Benchmarking
 

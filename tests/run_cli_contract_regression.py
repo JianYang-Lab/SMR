@@ -1402,7 +1402,7 @@ class ContractSuite:
                 "--bfile,--gwas-summary,--beqtl-summary,--beqtl-list,",
                 "--est-n,--opt-selection,",
             ),
-            stdout_lacks=("Invalid option",),
+            stdout_lacks=("Invalid option", "Analysis started", "Hostname:"),
             stderr_empty=True,
         )
         self.run_negative(

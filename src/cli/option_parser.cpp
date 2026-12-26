@@ -8,11 +8,16 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <iostream>
 #include <unordered_map>
 #include <unordered_set>
 #include <sstream>
 #include <string>
+
+#if defined(__linux__) || defined(__APPLE__)
+#include <unistd.h>
+#endif
 
 #include <omp.h>
 
@@ -1210,7 +1215,20 @@ void dispatch_options(const CliOptions& options) {
 }
 
 void run(int option_num, char* option_str[]) {
-  dispatch_options(parse_options(option_num, option_str));
+  const CliOptions options = parse_options(option_num, option_str);
+
+  time_t curr = time(nullptr);
+  char timeStr[100];
+  strftime(timeStr, sizeof(timeStr), "%H:%M:%S %Z on %a %b %d %Y", localtime(&curr));
+  printf("Analysis started at %s. \n", timeStr);
+#if defined(__linux__) || defined(__APPLE__)
+  char hostname[256];
+  if (gethostname(hostname, sizeof(hostname)) == 0) {
+    printf("Hostname: %s\n", hostname);
+  }
+#endif
+
+  dispatch_options(options);
 }
 
 }  // namespace smr::cli

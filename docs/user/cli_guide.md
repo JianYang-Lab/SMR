@@ -30,15 +30,12 @@ smr                              # fewer than two arguments: flag list, exit 1
 
 ## Run contract
 
-- **Fewer than two arguments** (`smr` alone or `smr --bfile`): exit 1
-  with empty stderr and 42 stdout lines: the banner, then `flags include:`
-  and all 126 flags (four per line, two on the last line), then
-  `Analysis started at <time> <zone> on <weekday> <date>.` and
-  `Hostname: <host>`. (When stdout is a terminal rather than captured or
-  redirected, `Analysis started` and `Hostname` appear between the banner
-  and `flags include:`.) This is the only usage help (`--help` is not a
-  flag): `smr --help` prints the same list and `smr --help extra` is an
-  unknown flag.
+- **Fewer than two arguments** (`smr` alone, `smr -h` or `smr --bfile`): exit 1
+  with empty stderr and 40 stdout lines: the banner, then `flags include:`
+  and all 126 flags (four per line, two on the last line). Neither
+  `Analysis started` nor `Hostname` is printed. This is the only usage help
+  (`--help` is not a flag): `smr --help` prints the same list and
+  `smr --help extra` is an unknown flag.
 - **Unknown flag.** Any argument starting with `--` that is not one of the
   126 flags stops the run before options are parsed:
   `<argument>: Invalid option` on stderr, exit 1. `--help extra`,
@@ -58,13 +55,16 @@ smr                              # fewer than two arguments: flag list, exit 1
   `Analysis finished` line is not printed.
 - **Success.** Exit 0; the last two lines are `Analysis finished: <date>`
   and `Computational time: <hours>:<minutes>:<seconds>`.
-- **Banner.** Every run emits a banner first (the program name,
-  `Version <version> <OS>`, build date, time and compiler on Linux with GCC,
-  the copyright line and the bug-report address). The source next prints
+- **Banner and run start.** Every invocation prints the banner first (the
+  program name, `Version <version> <OS>`, build date, time and compiler on
+  Linux with GCC, the copyright line and the bug-report address). Once option
+  parsing succeeds and an action starts executing, `smr` prints
   `Analysis started at <time> <zone> on <weekday> <date>.` and `Hostname:
-  <host>`; on a terminal they appear right after the banner, while with
-  captured or redirected stdout they are buffered until exit and appear
-  near the end of stdout.
+  <host>` (in `smr::cli::run`, between `parse_options` and `dispatch_options`),
+  right after the option echoes on a terminal; on captured or redirected
+  stdout these `printf` lines share the buffered C stream with the other
+  `printf` output. Help and option-parse errors never print them; a run that
+  fails later during execution has already printed them.
 - **`--out <prefix>`** is optional and defaults to `smr`, so
   `smr --beqtl-summary eqtl --query` writes `smr.txt`; a bare `--out`
   followed by a flag or by nothing also selects the default. Output paths are

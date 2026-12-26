@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux ${{ matrix.backend }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - backend: mkl
+            mkl_dir: /opt/intel/oneapi/mkl/latest/lib/cmake/mkl
+          - backend: none
+            mkl_dir: ""
+    env:
+      SMR_BLAS_BACKEND: ${{ matrix.backend }}
+      MKL_DIR: ${{ matrix.mkl_dir }}
+      SMR_REFERENCE_BINARY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - name: Point CPM at the source cache
+        run: echo "CPM_SOURCE_CACHE=$HOME/.cache/CPM" >> "$GITHUB_ENV"
+      - name: Cache CPM sources and downloaded packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/CPM
+            ${{ github.workspace }}/build/Release/_deps/gcta_linalg-2.0.0
+          key: deps-${{ runner.os }}-${{ runner.arch }}-${{ matrix.backend }}-2.0.0-${{ github.sha }}
+          restore-keys: |
+            deps-${{ runner.os }}-${{ runner.arch }}-${{ matrix.backend }}-2.0.0-
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ninja-build wget gpg
+      # The mkl/ tree of gcta_linalg finds MKL::MKL itself; the prebuilt package
+      # does not carry oneMKL, so the runner supplies it as GCTA's CI does.
+      - name: Install oneMKL
+        if: matrix.backend == 'mkl'
+        run: |
+          set -euo pipefail
+          wget -qO- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB |
+            gpg --dearmor | sudo tee /usr/share/keyrings/oneapi-archive-keyring.gpg > /dev/null
+          echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main" |
+            sudo tee /etc/apt/sources.list.d/oneAPI.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y intel-oneapi-mkl-devel
+      - name: Configure
+        run: >
+          cmake -S . -B build/Release -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DSMR_BLAS_BACKEND="${SMR_BLAS_BACKEND}"
+          -DMKL_DIR="${MKL_DIR}"
+      - name: Build
+        run: cmake --build build/Release --parallel 4
+      # SMR_REFERENCE_BINARY is empty: CI runs the independent oracles and the
+      # unit and audit tests, not differential byte comparisons against a pin.
+      - name: Test
+        run: ctest --test-dir build/Release --output-on-failure
+
+  macos:
+    name: macOS none (arm64)
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      SMR_BLAS_BACKEND: none
+      OpenMP_ROOT: /opt/homebrew/opt/libomp
+      SMR_REFERENCE_BINARY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - name: Point CPM at the source cache
+        run: echo "CPM_SOURCE_CACHE=$HOME/.cache/CPM" >> "$GITHUB_ENV"
+      - name: Cache CPM sources and downloaded packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/CPM
+            ${{ github.workspace }}/build/Release/_deps/gcta_linalg-2.0.0
+          key: deps-${{ runner.os }}-${{ runner.arch }}-none-2.0.0-${{ github.sha }}
+          restore-keys: |
+            deps-${{ runner.os }}-${{ runner.arch }}-none-2.0.0-
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: brew install libomp ninja
+      - name: Configure
+        run: >
+          cmake -S . -B build/Release -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DSMR_BLAS_BACKEND="${SMR_BLAS_BACKEND}"
+      - name: Build
+        run: cmake --build build/Release --parallel 4
+      - name: Test
+        run: ctest --test-dir build/Release --output-on-failure

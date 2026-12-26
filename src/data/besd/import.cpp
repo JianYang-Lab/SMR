@@ -46,9 +46,10 @@ namespace smr {
 
 namespace {
 
-// Locale-independent std::from_chars fast path with exact atof/atoi fallback for
-// tokens it cannot parse identically (leading '+'/whitespace, trailing text, hex,
-// out-of-range, or NaN payload).
+// Locale-independent from_chars fast paths with exact atof/atoi fallbacks for
+// tokens they cannot parse identically (leading '+'/whitespace, trailing text,
+// hex, out-of-range, or NaN payload). Without __cpp_lib_to_chars (older libc++),
+// parse_double uses std::atof directly; integer from_chars stays unconditional.
 double parse_double(std::string_view text);
 int parse_int(std::string_view text);
 
@@ -57,11 +58,13 @@ double parse_double(const std::string& text) { return parse_double(std::string_v
 int parse_int(const std::string& text) { return parse_int(std::string_view(text)); }
 
 double parse_double(std::string_view text) {
+#if defined(__cpp_lib_to_chars)
   const char* first = text.data();
   const char* last = first + text.size();
   double value = 0.0;
   std::from_chars_result result = std::from_chars(first, last, value);
   if (result.ec == std::errc() && result.ptr == last && value == value) return value;
+#endif
   const std::string owned(text);
   return std::atof(owned.c_str());
 }

@@ -1,9 +1,9 @@
 # Development guide
 
-[AGENTS.md](../../AGENTS.md) is the authority for the compatibility contract, the style of new
-code, the target architecture and the verification commands; this guide adds what a change
-touches, how the parts fit and how their evidence is produced. [Build SMR](../build.md) covers
-configuring and building, [Blocked LD computation](blocked_ld.md) the `.bld` layout.
+[AGENTS.md](../../AGENTS.md) holds the top-level compatibility and third-party rules and the
+pre-commit gate block; this guide holds the detailed compatibility, commit, style, architecture
+and reference policy and how evidence is produced. [Build SMR](../build.md) covers configuring
+and building, [Blocked LD computation](blocked_ld.md) the `.bld` layout.
 
 ## Task map
 
@@ -50,6 +50,43 @@ under `src/analysis/` includes `workflows/`, when `src/cli/option_parser.cpp` in
 `smr_analysis_smr` or `smr_analysis_multi`, or when that of `smr_workflows` omits `smr_besd` or
 `smr_analysis_meta`. It reads nothing else but `#include` lines, those two link blocks and the
 presence of that file.
+
+New code follows `CLI -> Workflow -> Analysis -> Operator -> Backend`: CLI parses typed options
+and calls a Workflow; Workflow owns orchestration, data lifetimes and output selection; Analysis
+implements statistical methods on in-memory data without reading paths, writing files or printing
+result tables; Data/I/O serves Workflow and stays outside the numerical core and must not call
+upward into Analysis; Operators hold backend-neutral numerical work with platform implementations
+below them; Reporting formats results without computing statistics. Preserve SoA storage, avoid
+per-value virtual dispatch in hot loops and prefer runtime context objects over new mutable globals.
+
+## Style and commit rules
+
+- Follow GCTA's project-owned style for new and renamed modules; legacy code keeps its current
+  spelling until its owning module is migrated, and legacy files are never bulk-reformatted
+  (format only in a standalone style commit or a reviewed vertical migration).
+- Functions, variables and namespaces `lower_snake_case`, types `UpperCamelCase`, data members
+  with trailing underscore (`sample_count_`), macros and constants `UPPER_CASE`. Use role names
+  (`num_xxx` count, `idx` index, `pval`, `se`, `sd`), not `temp`/`tmp` or single letters outside
+  plain loop counters.
+- 4-space indentation in new domain modules, `#pragma once`, `.h` for interfaces and `.hpp` for
+  header-only/templates; include only what the file uses and write `std::`/`Eigen::`
+  qualifications rather than namespace-level `using`. Use `std::size_t` for container loops and
+  `Eigen::Index` for Eigen bounds; align each `#pragma omp` with its statement.
+- Domain module and file names (`data/besd/import.cpp`, `analysis/multi_smr.cpp`), not `p1`, `p2`
+  or `p3`; do not merge unrelated modules merely to cut file count.
+- Separate pure moves, renames, dead-code deletion, correctness fixes and numerical changes into
+  different commits. Compatibility-preserving work requires reference-identical artifacts.
+
+## Compatibility contract
+
+- Preserve every CLI flag, argument arity, parser side effect, dispatch order, output name and
+  output format unless the user explicitly approves a compatibility change (including accepted
+  no-op flags and order-sensitive behavior). `tests/cli_capability_ledger.json` is the interface
+  inventory; run `cli.capability_ledger.audit` after changing CLI parsing, dispatch or test
+  coverage, and never remove a flag merely because its current action ignores it.
+- Keep the BESD/BLD binary layouts and `SPARSE_FILE_TYPE_3`, `SPARSE_FILE_TYPE_3F` and
+  `DENSE_FILE_TYPE_3` unchanged (see [Data conventions](#data-conventions)). Never modify
+  `third_party/` or `cmake/CPM.cmake`.
 
 ## Command dispatch
 
@@ -107,7 +144,7 @@ compact SNP index of each value, remapped by `read_besd_file` when SNPs were fil
 The BESD file-type constants are global `constexpr` values in `src/infra/comm_func.hpp`:
 `DENSE_FILE_TYPE_1` (0), `SPARSE_FILE_TYPE_3F` (`0x40400000`), `SPARSE_FILE_TYPE_3` (3) and
 `DENSE_FILE_TYPE_3` (5). Never change them or the BESD and BLD layouts (the compatibility
-contract in AGENTS.md): the readers in `src/data/besd/` branch on them. Allele harmonisation is
+contract above): the readers in `src/data/besd/` branch on them. Allele harmonisation is
 `allele_check` (`src/data/summary/qc_filter.cpp`, five overloads): PLINK, GWAS and eQTL; BLD, GWAS
 and eQTL; GWAS and eQTL alone (`--heidi-off`); and two overloads for the exposure and outcome eQTL datasets of
 a dual-xQTL run, with and without PLINK. The eQTL
@@ -211,8 +248,8 @@ and time, and the run-start lines carry the start time and the host name.
 
 ## Benchmarking
 
-`tests/run_benchmark.py` is not a CTest test; AGENTS.md requires its interleaved A/B evidence and
-matching artifacts for a performance change:
+`tests/run_benchmark.py` is not a CTest test, but performance changes need interleaved A/B
+evidence and matching artifacts:
 `python3 tests/run_benchmark.py --baseline <old>/smr --candidate <new>/smr --work-dir <dir>`.
 It generates one synthetic input, lets the baseline binary derive the BESD and BLD inputs, and
 runs seven scenarios (`make-besd`, `query-besd`, `combine-besd`, `make-bld`, `smr-bfile`, `smr-bld`,

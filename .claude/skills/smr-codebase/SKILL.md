@@ -21,7 +21,7 @@ triggers:
 
 ## Where to read
 
-- [AGENTS.md](../../../AGENTS.md): compatibility contract, style, target architecture and verification gates.
+- [AGENTS.md](../../../AGENTS.md): top-level compatibility and third-party policy and the pre-commit gate.
 - [Build SMR](../../../docs/build.md): dependencies, configure and build, tests, coverage, install and packaging.
 - [CLI guide](../../../docs/user/cli_guide.md): invocation, run contract, actions, option groups and text input formats.
 - [Development guide](../../../docs/development/dev.md): source layout, command dispatch, data conventions and regression rules.

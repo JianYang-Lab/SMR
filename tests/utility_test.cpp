@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <functional>
@@ -17,6 +18,7 @@
 #include <stdexcept>
 #include <unordered_map>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include <dirent.h>
@@ -196,17 +198,39 @@ void test_stat_func() {
   check(threw, "gcf iteration exhaustion");
 }
 
-std::string temp_file_path(const std::string& name) {
-  try {
-    return (std::filesystem::temp_directory_path() / name).string();
-  } catch (const std::filesystem::filesystem_error& error) {
-    check(false, std::string("temp directory path: ") + error.what());
-    return {};
-  }
+// Scratch directory holding the temporary files; empty when it could not be created.
+std::filesystem::path scratch_dir;
+
+std::filesystem::path mkdtemp_under(const std::filesystem::path& base) {
+  std::string pattern = (base / "smr-utility-XXXXXX").string();
+  if (mkdtemp(pattern.data()) == nullptr) return {};
+  return pattern;
 }
 
+// Create a private directory for the temporary files below the system temporary directory, or
+// below /tmp when that is unusable, and record a failed check when neither accepts it.
+void make_scratch_dir() {
+  std::error_code ec;
+  std::filesystem::path base = std::filesystem::temp_directory_path(ec);
+  if (!ec && !base.empty()) scratch_dir = mkdtemp_under(base);
+  if (scratch_dir.empty()) scratch_dir = mkdtemp_under("/tmp");
+  if (scratch_dir.empty()) check(false, std::string("mkdtemp scratch directory: ") + std::strerror(errno));
+}
+
+void remove_scratch_dir() {
+  if (scratch_dir.empty()) return;
+  std::error_code ec;
+  std::filesystem::remove_all(scratch_dir, ec);
+}
+
+std::string scratch_file_path(const std::string& name) {
+  if (scratch_dir.empty()) return {};
+  return (scratch_dir / name).string();
+}
+
+
 std::string make_temp_file(const std::string& contents, bool empty) {
-  std::string pattern = temp_file_path("smr-utility-XXXXXX");
+  std::string pattern = scratch_file_path("smr-utility-XXXXXX");
   if (pattern.empty()) return {};
   int fd = mkstemp(pattern.data());
   check(fd != -1, "mkstemp: errno=" + std::string(std::strerror(errno)));
@@ -226,7 +250,7 @@ std::string make_temp_file(const std::string& contents, bool empty) {
 }
 
 void test_mmap() {
-  std::string absent_path = temp_file_path("smr-utility-absent-file");
+  std::string absent_path = scratch_file_path("smr-utility-absent-file");
   if (absent_path.empty()) return;
   MappedFile missing = mmap_file(absent_path.c_str());
   check(!missing.valid(), "mmap missing file");
@@ -417,6 +441,7 @@ extern "C" int fstat(int fd, struct stat* buf) {
 #endif
 
 int main() {
+  make_scratch_dir();
   test_comm_func();
   test_str_func();
   test_stat_func();
@@ -426,6 +451,7 @@ int main() {
 #endif
   test_binfo_is_x();
   test_timer();
+  remove_scratch_dir();
   if (failures != 0) {
     std::cerr << failures << " utility checks failed\n";
     return 1;

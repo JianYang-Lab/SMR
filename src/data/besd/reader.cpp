@@ -267,9 +267,11 @@ void read_besd_file(EqtlData* eqtlinfo, const std::string& besdfile, bool prtscr
     if (lSize - (sizeof(float) + sizeof(std::uint64_t) + (colNum + valNum) * sizeof(std::uint32_t) +
                  valNum * sizeof(float)) !=
         0) {
-      printf("The file size is %zu", lSize);
-      printf(" %zu + %zu + %zu + %zu + %zu\n", sizeof(float), sizeof(std::uint64_t), colNum * sizeof(std::uint32_t),
-             valNum * sizeof(std::uint32_t), valNum * sizeof(float));
+      printf("The file size is %llu", static_cast<unsigned long long>(lSize));
+      printf(" %zu + %zu + %llu + %llu + %llu\n", sizeof(float), sizeof(std::uint64_t),
+             static_cast<unsigned long long>(colNum * sizeof(std::uint32_t)),
+             static_cast<unsigned long long>(valNum * sizeof(std::uint32_t)),
+             static_cast<unsigned long long>(valNum * sizeof(float)));
       printf("ERROR: failed in binary file check.\n");
       exit(EXIT_FAILURE);
     }
@@ -369,7 +371,8 @@ void read_besd_file(EqtlData* eqtlinfo, const std::string& besdfile, bool prtscr
     eqtlinfo->val_num_ = 0;
     std::uint64_t memsize2use = eqtlinfo->include_.size() * eqtlinfo->esi_include_.size() * 2 * sizeof(float);
     if (memsize2use > 0x200000000)
-      printf("WARNING: %zu GB should be allocated for your besd file.\n", memsize2use >> 30);
+      printf("WARNING: %llu GB should be allocated for your besd file.\n",
+             static_cast<unsigned long long>(memsize2use >> 30));
     eqtlinfo->bxz_.resize(eqtlinfo->include_.size());
     eqtlinfo->sexz_.resize(eqtlinfo->include_.size());
     for (unsigned int i = 0; i < eqtlinfo->include_.size(); i++) {
@@ -444,9 +447,11 @@ void read_besd_file(EqtlData* eqtlinfo, const std::string& besdfile, bool prtscr
         *reinterpret_cast<float*>(SIGN));  // int to float then float to int back can lose pricision. hence this clause
                                            // and bellow are unbelievable
     if (lSize - ((3 + colNum + (valNum << 1)) << 2) != 0) {
-      printf("The file size is %zu", lSize);
-      printf(" %zu + %zu + %zu + %zu + %zu\n", sizeof(float), sizeof(float), (1 + colNum) * sizeof(float),
-             valNum * sizeof(float), valNum * sizeof(float));
+      printf("The file size is %llu", static_cast<unsigned long long>(lSize));
+      printf(" %zu + %zu + %llu + %llu + %llu\n", sizeof(float), sizeof(float),
+             static_cast<unsigned long long>((1 + colNum) * sizeof(float)),
+             static_cast<unsigned long long>(valNum * sizeof(float)),
+             static_cast<unsigned long long>(valNum * sizeof(float)));
       printf("ERROR: failed in binary file check.\n");
       exit(EXIT_FAILURE);
     }
@@ -555,17 +560,21 @@ void read_besd_file(EqtlData* eqtlinfo, const std::string& besdfile, bool prtscr
 
     if (gflag == SPARSE_FILE_TYPE_3F) {
       if (lSize != layout.expected_file_size_) {
-        printf("The file size is %zu", lSize);
-        printf(" %zu + %zu + %zu + %zu + %zu\n", sizeof(std::uint32_t), sizeof(std::uint64_t),
-               colNum * sizeof(std::uint64_t), valNum * sizeof(std::uint32_t), valNum * sizeof(float));
+        printf("The file size is %llu", static_cast<unsigned long long>(lSize));
+        printf(" %zu + %zu + %llu + %llu + %llu\n", sizeof(std::uint32_t), sizeof(std::uint64_t),
+               static_cast<unsigned long long>(colNum * sizeof(std::uint64_t)),
+               static_cast<unsigned long long>(valNum * sizeof(std::uint32_t)),
+               static_cast<unsigned long long>(valNum * sizeof(float)));
         printf("ERROR: wrong value number. File %s is ruined.\n", besdfile.c_str());
         exit(EXIT_FAILURE);
       }
     } else {
       if (lSize != layout.expected_file_size_) {
-        printf("The file size is %zu", lSize);
-        printf(" %zu + %zu + %zu + %zu + %zu\n", RESERVEDUNITS * sizeof(int), sizeof(std::uint64_t),
-               colNum * sizeof(std::uint64_t), valNum * sizeof(std::uint32_t), valNum * sizeof(float));
+        printf("The file size is %llu", static_cast<unsigned long long>(lSize));
+        printf(" %zu + %zu + %llu + %llu + %llu\n", RESERVEDUNITS * sizeof(int), sizeof(std::uint64_t),
+               static_cast<unsigned long long>(colNum * sizeof(std::uint64_t)),
+               static_cast<unsigned long long>(valNum * sizeof(std::uint32_t)),
+               static_cast<unsigned long long>(valNum * sizeof(float)));
         printf("ERROR: wrong value number. File %s is ruined.\n", besdfile.c_str());
         exit(EXIT_FAILURE);
       }
@@ -972,9 +981,11 @@ void read_besd_file_mmap(EqtlData* eqtlinfo, MappedFile mapped, bool prtscr) {
     if (lSize - (sizeof(float) + sizeof(std::uint64_t) + (colNum + valNum) * sizeof(std::uint32_t) +
                  valNum * sizeof(float)) !=
         0) {
-      printf("The file size is %zu", lSize);
-      printf(" %zu + %zu + %zu + %zu + %zu\n", sizeof(float), sizeof(std::uint64_t), colNum * sizeof(std::uint32_t),
-             valNum * sizeof(std::uint32_t), valNum * sizeof(float));
+      printf("The file size is %llu", static_cast<unsigned long long>(lSize));
+      printf(" %zu + %zu + %llu + %llu + %llu\n", sizeof(float), sizeof(std::uint64_t),
+             static_cast<unsigned long long>(colNum * sizeof(std::uint32_t)),
+             static_cast<unsigned long long>(valNum * sizeof(std::uint32_t)),
+             static_cast<unsigned long long>(valNum * sizeof(float)));
       printf("ERROR: failed in binary file check.\n");
       exit(EXIT_FAILURE);
     }
@@ -1065,7 +1076,8 @@ void read_besd_file_mmap(EqtlData* eqtlinfo, MappedFile mapped, bool prtscr) {
     eqtlinfo->val_num_ = 0;
     std::uint64_t memsize2use = eqtlinfo->include_.size() * eqtlinfo->esi_include_.size() * 2 * sizeof(float);
     if (memsize2use > 0x200000000)
-      printf("WARNING: %lu GB should be allocated for your besd file.\n", memsize2use >> 30);
+      printf("WARNING: %llu GB should be allocated for your besd file.\n",
+             static_cast<unsigned long long>(memsize2use >> 30));
     eqtlinfo->bxz_.resize(eqtlinfo->include_.size());
     eqtlinfo->sexz_.resize(eqtlinfo->include_.size());
     for (unsigned int i = 0; i < eqtlinfo->include_.size(); i++) {
@@ -1132,9 +1144,11 @@ void read_besd_file_mmap(EqtlData* eqtlinfo, MappedFile mapped, bool prtscr) {
 
     valNum = static_cast<std::uint32_t>(mapped.read_from<float>(4));
     if (lSize - ((3 + colNum + (valNum << 1)) << 2) != 0) {
-      printf("The file size is %zu", lSize);
-      printf(" %zu + %zu + %zu + %zu + %zu\n", sizeof(float), sizeof(float), (1 + colNum) * sizeof(float),
-             valNum * sizeof(float), valNum * sizeof(float));
+      printf("The file size is %llu", static_cast<unsigned long long>(lSize));
+      printf(" %zu + %zu + %llu + %llu + %llu\n", sizeof(float), sizeof(float),
+             static_cast<unsigned long long>((1 + colNum) * sizeof(float)),
+             static_cast<unsigned long long>(valNum * sizeof(float)),
+             static_cast<unsigned long long>(valNum * sizeof(float)));
       printf("ERROR: failed in binary file check.\n");
       exit(EXIT_FAILURE);
     }
@@ -1231,17 +1245,21 @@ void read_besd_file_mmap(EqtlData* eqtlinfo, MappedFile mapped, bool prtscr) {
 
     if (gflag == SPARSE_FILE_TYPE_3F) {
       if (lSize != layout.expected_file_size_) {
-        printf("The file size is %zu", lSize);
-        printf(" %zu + %zu + %zu + %zu + %zu\n", sizeof(std::uint32_t), sizeof(std::uint64_t),
-               colNum * sizeof(std::uint64_t), valNum * sizeof(std::uint32_t), valNum * sizeof(float));
+        printf("The file size is %llu", static_cast<unsigned long long>(lSize));
+        printf(" %zu + %zu + %llu + %llu + %llu\n", sizeof(std::uint32_t), sizeof(std::uint64_t),
+               static_cast<unsigned long long>(colNum * sizeof(std::uint64_t)),
+               static_cast<unsigned long long>(valNum * sizeof(std::uint32_t)),
+               static_cast<unsigned long long>(valNum * sizeof(float)));
         printf("ERROR: wrong value number. File %s is ruined.\n", besdfile.c_str());
         exit(EXIT_FAILURE);
       }
     } else {
       if (lSize != layout.expected_file_size_) {
-        printf("The file size is %zu", lSize);
-        printf(" %zu + %zu + %zu + %zu + %zu\n", RESERVEDUNITS * sizeof(int), sizeof(std::uint64_t),
-               colNum * sizeof(std::uint64_t), valNum * sizeof(std::uint32_t), valNum * sizeof(float));
+        printf("The file size is %llu", static_cast<unsigned long long>(lSize));
+        printf(" %zu + %zu + %llu + %llu + %llu\n", RESERVEDUNITS * sizeof(int), sizeof(std::uint64_t),
+               static_cast<unsigned long long>(colNum * sizeof(std::uint64_t)),
+               static_cast<unsigned long long>(valNum * sizeof(std::uint32_t)),
+               static_cast<unsigned long long>(valNum * sizeof(float)));
         printf("ERROR: wrong value number. File %s is ruined.\n", besdfile.c_str());
         exit(EXIT_FAILURE);
       }

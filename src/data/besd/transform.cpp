@@ -2129,7 +2129,7 @@ void combine_besd(char* eqtlsmaslstName, char* outFileName, bool save_dense_flag
   // count dense besd file amount and sparse besd file num, and return totall value number.
   std::uint64_t valnum = countNotNullNum(smasNames, densefnum, sparsefnum);
   // here valnum is used to calcultate sparsity value.
-  printf(">>%d %d %lu\n", densefnum, sparsefnum, valnum);
+  printf(">>%d %d %llu\n", densefnum, sparsefnum, static_cast<unsigned long long>(valnum));
 
   if (save_dense_flag) {
     double sparsity = 1.0 * valnum / (probeinfo.size() * snpinfo.size());

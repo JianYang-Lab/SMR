@@ -384,7 +384,7 @@ void read_ld_esi_file(LdData* ldinfo, char* esiFileName) {
   }
   ldinfo->snp_num_ = line_idx;
   fclose(esifile);
-  printf("%lu SNPs to be included from  %s .\n", ldinfo->snp_num_, esiFileName);
+  printf("%llu SNPs to be included from  %s .\n", static_cast<unsigned long long>(ldinfo->snp_num_), esiFileName);
 }
 
 void extract_ld_esi_by_chr(LdData* ldinfo, int snpchr) {

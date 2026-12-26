@@ -1,25 +1,32 @@
 # Using SMR with AI Tools (Claude, Codex, OpenCode)
 
-The SMR release package includes a built-in MCP (Model Context Protocol) server that lets you invoke SMR functionality through AI tools such as Claude, Codex, and OpenCode via natural language conversation.
+The SMR source tree includes an MCP (Model Context Protocol) server at `.claude/mcp/smr_mcp_server.py` that lets you invoke SMR functionality through AI tools such as Claude, Codex, and OpenCode via natural language conversation. It exposes 17 tools, including the `run_raw_command` escape hatch.
 
 ## Prerequisites
 
 - Python 3.8+ (the MCP server depends only on the Python standard library; no packages need to be installed)
-- The SMR binary executable (already included in this release package)
-## Release Package Structure
+- A built `smr` binary (see the [build guide](../../docs/build.md)); the repository packaging scripts do not ship the MCP server
 
-The release package is a single directory (folder name may vary) containing the SMR binary and the MCP server script:
+## Source Tree Layout
+
+The server script lives in the source tree at `.claude/mcp/smr_mcp_server.py`:
 
 ```
 <SMR_DIR>/
-├── smr                          # Pre-compiled SMR binary
-└── mcp/
-    └── smr_mcp_server.py        # MCP server script
+├── build/Release/smr                 # binary from a cmake -B build/Release build (or build/smr from -B build)
+└── .claude/mcp/
+    └── smr_mcp_server.py             # MCP server script
 ```
 
-In the configuration examples below, replace `<SMR_DIR>` with the actual absolute path to the release directory on your system (e.g., `/home/user/smr-1.4.3`).
+In the configuration examples below, replace `<SMR_DIR>` with the absolute path to your SMR source directory. The server locates the binary in this order (`find_smr_binary` in `smr_mcp_server.py`):
 
-> **Note:** The MCP server auto-detects the `smr` binary relative to its own location (`../smr`), so the folder name does not matter. You only need the absolute path for the AI client configuration.
+1. `SMR_BIN`, when the environment variable is set (returned as-is even if the path does not exist, so execution then reports the error)
+2. `smr` found on `PATH`
+3. `../smr`, `../../build/smr` and `../../smr` relative to the script's directory (`.claude/mcp/`), in that order
+4. `./build/smr` and `./smr` relative to the server's working directory, in that order
+5. Otherwise the plain name `smr` (resolved through `PATH` at execution time)
+
+A binary at `build/Release/smr` matches none of the relative candidates, so set `SMR_BIN` to its full path as in the examples below.
 
 ## Available Tools
 
@@ -58,9 +65,9 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
   "mcpServers": {
     "smr": {
       "command": "python3",
-      "args": ["<SMR_DIR>/mcp/smr_mcp_server.py"],
+      "args": ["<SMR_DIR>/.claude/mcp/smr_mcp_server.py"],
       "env": {
-        "SMR_BIN": "<SMR_DIR>/smr"
+        "SMR_BIN": "<SMR_DIR>/build/Release/smr"
       }
     }
   }
@@ -78,9 +85,9 @@ Create `.mcp.json` in your project root:
   "mcpServers": {
     "smr": {
       "command": "python3",
-      "args": ["<SMR_DIR>/mcp/smr_mcp_server.py"],
+      "args": ["<SMR_DIR>/.claude/mcp/smr_mcp_server.py"],
       "env": {
-        "SMR_BIN": "<SMR_DIR>/smr"
+        "SMR_BIN": "<SMR_DIR>/build/Release/smr"
       }
     }
   }
@@ -99,10 +106,10 @@ Create or edit `opencode.json` in your project root:
   "mcp": {
     "smr": {
       "type": "local",
-      "command": ["python3", "<SMR_DIR>/mcp/smr_mcp_server.py"],
+      "command": ["python3", "<SMR_DIR>/.claude/mcp/smr_mcp_server.py"],
       "enabled": true,
       "env": {
-        "SMR_BIN": "<SMR_DIR>/smr"
+        "SMR_BIN": "<SMR_DIR>/build/Release/smr"
       }
     }
   }
@@ -118,13 +125,13 @@ Add the following to `~/.codex/config.toml`:
 ```toml
 [mcp_servers.smr]
 command = "python3"
-args = ["<SMR_DIR>/mcp/smr_mcp_server.py"]
-env = { SMR_BIN = "<SMR_DIR>/smr" }
+args = ["<SMR_DIR>/.claude/mcp/smr_mcp_server.py"]
+env = { SMR_BIN = "<SMR_DIR>/build/Release/smr" }
 ```
 
 Restart Codex after saving.
 
-> **Note:** The `SMR_BIN` environment variable is optional. If omitted, the MCP server will auto-detect the `smr` binary at `<SMR_DIR>/smr` (one directory above the script). You only need `SMR_BIN` if you want to point to a binary in a non-standard location.
+> **Note:** The `SMR_BIN` environment variable is optional when `smr` is on `PATH` or sits at `<SMR_DIR>/build/smr`. For a binary in `build/Release/` keep `SMR_BIN` set to its full path.
 
 ## Usage Examples
 
@@ -161,15 +168,16 @@ When the preset tools don't cover your needs, you can pass arbitrary SMR command
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `SMR_BIN` | Full path to the SMR binary. Optional — auto-detected if not set. | `../smr` relative to the script |
+| `SMR_BIN` | Full path to the SMR binary. Optional — auto-detected in the order above if not set. | Unset (searches `PATH`, then the relative candidates) |
 | `SMR_MCP_TIMEOUT` | Timeout for a single command execution (seconds) | 3600 |
 | `SMR_MCP_CWD` | Working directory for SMR execution | Inherits current directory |
 
 If `SMR_BIN` is not set, the MCP server searches for the binary in the following order:
 
-1. The `smr` binary inside the release package (one directory above the script — auto-detected based on the script's own location, so the folder name does not matter)
-2. The `build/smr` path in a source tree
-3. The `smr` found in the system PATH
+1. `smr` found on `PATH`
+2. `../smr`, `../../build/smr` and `../../smr` relative to the script's directory
+3. `./build/smr` and `./smr` relative to the working directory
+4. Fallback: the plain name `smr`
 
 ## Troubleshooting
 

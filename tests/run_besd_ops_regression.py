@@ -95,6 +95,20 @@ def dev_full_available():
         return False
 
 
+def procfs_read_only_target(target):
+    """True when target can be read but cannot be opened for writing, the property
+    the /proc symlink output-open-failure scenarios rely on (macOS has no /proc)."""
+    try:
+        open(target, "rb").close()
+    except OSError:
+        return False
+    try:
+        open(target, "r+b").close()
+    except OSError:
+        return True
+    return False
+
+
 def symlink_to_full(path):
     """Symlink path to /dev/full; returns DEV_FULL_SKIP when it is unavailable."""
     if not dev_full_available():
@@ -2004,27 +2018,38 @@ def run_update_scenarios(suite, fx):
         ),
     )
 
-    # Final output open failures via read-only /proc targets.
-    suite.negative(
-        "update_epi_neg_final_output_error",
-        ["--beqtl-summary", "ds", "--update-epi", valid_epi_update],
-        "Error: can not open the EPI file ds.epi to save!",
-        setup=lambda cwd: (
-            copy_triplet(q_dense, cwd / "ds"),
-            remove_path(with_ext(cwd / "ds", ".epi")),
-            os.symlink("/proc/version", str(with_ext(cwd / "ds", ".epi"))),
-        ),
-    )
-    suite.negative(
-        "update_esi_neg_final_output_error",
-        ["--beqtl-summary", "ds", "--update-esi", valid_esi_update],
-        "Error: can not open the ESI file to save!",
-        setup=lambda cwd: (
-            copy_triplet(q_dense, cwd / "ds"),
-            remove_path(with_ext(cwd / "ds", ".esi")),
-            os.symlink("/proc/self/statm", str(with_ext(cwd / "ds", ".esi"))),
-        ),
-    )
+    # Final output open failures via read-only /proc targets (skipped when the
+    # platform has no /proc, e.g. macOS, so the symlink target is unusable).
+    if procfs_read_only_target("/proc/version"):
+        suite.negative(
+            "update_epi_neg_final_output_error",
+            ["--beqtl-summary", "ds", "--update-epi", valid_epi_update],
+            "Error: can not open the EPI file ds.epi to save!",
+            setup=lambda cwd: (
+                copy_triplet(q_dense, cwd / "ds"),
+                remove_path(with_ext(cwd / "ds", ".epi")),
+                os.symlink("/proc/version", str(with_ext(cwd / "ds", ".epi"))),
+            ),
+        )
+    else:
+        suite.skipped.append(
+            ("update_epi_neg_final_output_error", "/proc/version is not available on this platform")
+        )
+    if procfs_read_only_target("/proc/self/statm"):
+        suite.negative(
+            "update_esi_neg_final_output_error",
+            ["--beqtl-summary", "ds", "--update-esi", valid_esi_update],
+            "Error: can not open the ESI file to save!",
+            setup=lambda cwd: (
+                copy_triplet(q_dense, cwd / "ds"),
+                remove_path(with_ext(cwd / "ds", ".esi")),
+                os.symlink("/proc/self/statm", str(with_ext(cwd / "ds", ".esi"))),
+            ),
+        )
+    else:
+        suite.skipped.append(
+            ("update_esi_neg_final_output_error", "/proc/self/statm is not available on this platform")
+        )
 
     # --add-n positive and negative (grouped with update workflows).
     def check_add_n(cwd, binary):

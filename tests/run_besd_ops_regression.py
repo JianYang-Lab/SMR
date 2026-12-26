@@ -144,15 +144,20 @@ def snapshot_files(directory):
     }
 
 
+def rlimit_as_preexec_fn(address_space_mb):
+    """Return a preexec_fn bounding the virtual address space of the child to address_space_mb."""
+    limit_bytes = int(address_space_mb) * 1024 * 1024
+
+    def preexec_fn():
+        resource.setrlimit(resource.RLIMIT_AS, (limit_bytes, limit_bytes))
+
+    return preexec_fn
+
+
 def run_command(command, log_path, cwd, timeout=120, expected_returncode=0, address_space_mb=None):
     environment = os.environ.copy()
     environment.update(THREAD_ENV)
-    preexec_fn = None
-    if address_space_mb is not None:
-        limit_bytes = int(address_space_mb) * 1024 * 1024
-
-        def preexec_fn():
-            resource.setrlimit(resource.RLIMIT_AS, (limit_bytes, limit_bytes))
+    preexec_fn = None if address_space_mb is None else rlimit_as_preexec_fn(address_space_mb)
 
     result = subprocess.run(
         [str(item) for item in command],
@@ -555,10 +560,29 @@ def binary_uses_asan(binary):
     return "libasan" in (result.stdout + "\n" + result.stderr).lower()
 
 
+def rlimit_as_applicable():
+    """Return True unless a throwaway child cannot be given RLIMIT_AS, as on macOS."""
+    probe_mb = 300  # The smallest limit a scenario uses.
+    try:
+        subprocess.run(
+            [sys.executable, "-c", "pass"],
+            preexec_fn=rlimit_as_preexec_fn(probe_mb),
+            check=False,
+            timeout=30,
+        )
+    except subprocess.TimeoutExpired:
+        raise
+    except subprocess.SubprocessError:
+        # Only the preexec_fn, i.e. setrlimit itself, can raise here.
+        return False
+    return True
+
+
 class Suite:
     def __init__(self, binary, reference, work_dir):
         self.binary = Path(binary).resolve()
         self.asan_instrumented = binary_uses_asan(self.binary)
+        self.rlimit_as_applicable = rlimit_as_applicable()
         self.skipped = []
         self.reference = Path(reference).resolve() if reference else None
         self.work_dir = Path(work_dir).resolve()
@@ -603,13 +627,12 @@ class Suite:
     def skip_if_incompatible_rlimit(self, name, address_space_mb):
         if address_space_mb is None:
             return False
-        if sys.platform != "linux":
-            # macOS accepts no usable RLIMIT_AS and does not enforce it.
-            reason = f"uses RLIMIT_AS ({address_space_mb} MB), which only Linux enforces"
-        elif self.asan_instrumented:
+        if self.asan_instrumented:
             reason = (
                 f"uses RLIMIT_AS ({address_space_mb} MB), which prevents ASan shadow memory mapping"
             )
+        elif not self.rlimit_as_applicable:
+            reason = "RLIMIT_AS cannot be applied on this platform"
         else:
             return False
         self.skipped.append((name, reason))

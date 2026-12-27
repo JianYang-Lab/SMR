@@ -16,17 +16,17 @@ help: ## Show this help message
 	@perl -ne 'printf "  make %-14s %s\n", $$1, $$2 if /^([a-zA-Z_-]+):.*?##\s+(.*)/' $(MAKEFILE_LIST)
 
 build: ## Build smr (runs CMake configure if needed)
-	./scripts/local/build.sh -g
+	./scripts/linux/build.sh -g
 
 fmt: ## Format sources (clang-format + #pragma omp re-indent)
 	clang-format -i $(SOURCES)
-	perl scripts/indent_omp_pragma.pl $(SOURCES)
+	perl scripts/dev/indent_omp_pragma.pl $(SOURCES)
 
 fmt-check: ## Check formatting without modifying files
 	@fail=0; \
 	for f in $(SOURCES); do \
 		tmp=$$(mktemp); \
-		clang-format "$$f" > "$$tmp" && perl scripts/indent_omp_pragma.pl "$$tmp" >/dev/null; \
+		clang-format "$$f" > "$$tmp" && perl scripts/dev/indent_omp_pragma.pl "$$tmp" >/dev/null; \
 		if ! cmp -s "$$f" "$$tmp"; then echo "Would reformat: $$f"; fail=1; fi; \
 		rm -f "$$tmp"; \
 	done; \

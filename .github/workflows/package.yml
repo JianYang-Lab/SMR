@@ -178,8 +178,10 @@ jobs:
           python-version: "3.12"
       - name: Install build dependencies
         run: brew install dylibbundler libomp ninja
-      - name: Build, package and sign with scripts/macos/build.sh
-        run: scripts/macos/build.sh -g -p
+      - name: Build with scripts/macos/build.sh
+        run: scripts/macos/build.sh -g
+      - name: Package and sign with scripts/macos/package.sh
+        run: scripts/macos/package.sh
       - name: Smoke-test the extracted zip
         run: |
           set -euo pipefail

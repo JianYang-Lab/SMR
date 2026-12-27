@@ -27,7 +27,7 @@ Through `gcta::math_abi` the package carries the `-march` flag in both trees, an
 
 ## Configure and build
 
-The Makefile wraps local Linux and macOS builds. Plain `make` prints help; `make build` runs `./scripts/local/build.sh -g`.
+The Makefile wraps local Linux builds. Plain `make` prints help; `make build` runs `./scripts/linux/build.sh -g`. On macOS, build with `scripts/macos/build.sh` instead.
 
 ```sh
 make build
@@ -44,7 +44,7 @@ cmake --build build/Release --parallel 8
 
 The variables to decide at configure time:
 
-- `CMAKE_BUILD_TYPE`: `Release` when it is not set; the helper scripts pass their `BUILD_TYPE` (`RelWithDebInfo` for `scripts/local/build.sh`, `Release` for the other two).
+- `CMAKE_BUILD_TYPE`: `Release` when it is not set; the helper scripts pass their `BUILD_TYPE` (`RelWithDebInfo` for `scripts/linux/build.sh`, `Release` for `scripts/macos/build.sh` and `scripts/hpc/build.sh`).
 - `GCTA_LINALG_DIR` (cache variable or environment variable): optional local package override, as described above; when set it takes precedence over downloading and is not checked against `GCTA_LINALG_VERSION`.
 - `GCTA_LINALG_VERSION` (cache variable or environment variable, default `2.0.0`): GCTA release version to download from GitHub when `GCTA_LINALG_DIR` is unset. Only versions with a pinned SHA256 hash in `cmake/SMRLinalg.cmake` and the current platform are accepted.
 - `SMR_BLAS_BACKEND`: the BLAS backend of Eigen; `mkl` (default), `openblas` or `none`.
@@ -58,7 +58,7 @@ The variables to decide at configure time:
 
 The configure ends with one summary line: `smr <version> | <build type> | BLAS: <backend> | linalg: gcta_linalg <version>, <mkl|eigen> package | mimalloc: <ON|OFF> | arch: <flag or none>`. The remaining variables, such as the oneMKL threading layer and interface width, are documented in `cmake/SMRBlas.cmake`, `cmake/SMRMKL.cmake` and `cmake/SMRLinalg.cmake`.
 
-All three helper scripts (`scripts/local/build.sh`, `scripts/macos/build.sh` and `scripts/hpc/build.sh`) accept `-f` (`--fresh` to CMake, a fresh configure), `-g` (run the configure step) and `--help`. The first two also configure when `build/<BUILD_TYPE>` does not exist.
+All three build helper scripts (`scripts/linux/build.sh`, `scripts/macos/build.sh` and `scripts/hpc/build.sh`) accept `-f` (`--fresh` to CMake, a fresh configure), `-g` (run the configure step) and `--help`. The first two also configure when `build/<BUILD_TYPE>` does not exist.
 
 ## Tests and gates
 
@@ -85,7 +85,7 @@ The first command builds, the second runs the whole suite against the reference 
 
 `tests/run_coverage.sh` takes the build directory as its only argument (`build/Coverage` by default) and passes `GCTA_LINALG_DIR` from the environment when set (otherwise CMake downloads `gcta_linalg` into `<build>/_deps`). It links the `mkl` backend, so oneMKL must be found. It removes an existing build directory (`SMR_COVERAGE_CLEAN=0` keeps it), configures a Debug build with `--coverage -O0 -g`, the `mkl` backend and `BUILD_WITH_MIMALLOC=OFF`, builds with `TEST_JOBS` (default 8) jobs and runs CTest with `SMR_REFERENCE_BINARY` cleared. gcovr then reports the lines of `src/` in `coverage.txt` and `coverage.json` under `<build>/coverage/`, and `tests/audit_coverage.py` applies the floors: 98% effective total line coverage and 95% per file by default (`SMR_COVERAGE_MIN_TOTAL`, `SMR_COVERAGE_MIN_FILE_LINE`), with a 95% raw gcovr backstop (`SMR_COVERAGE_MIN_LINE`). Report-only mode prints the percentages without enforcing them; omit `SMR_COVERAGE_REPORT_ONLY=1` to enforce the floors.
 
-`make fmt-check` is the formatting counterpart: it lists the `src/` files of the Makefile's `SOURCES` list that `make fmt` (clang-format plus `scripts/indent_omp_pragma.pl`) would rewrite, and needs `clang-format` and `perl`.
+`make fmt-check` is the formatting counterpart: it lists the `src/` files of the Makefile's `SOURCES` list that `make fmt` (clang-format plus `scripts/dev/indent_omp_pragma.pl`) would rewrite, and needs `clang-format` and `perl`.
 
 `.github/workflows/ci.yml` runs on pushes to `main` and pull requests: `ubuntu-22.04` with `SMR_BLAS_BACKEND=mkl` (installs `intel-oneapi-mkl-devel`) and `none`, and `macos-15` (arm64) with `none`. It caches CPM sources and `build/Release/_deps/gcta_linalg-2.0.0`, builds and runs `ctest` with `SMR_REFERENCE_BINARY` empty, so CI checks the independent oracles, unit tests and audits without reference byte comparisons.
 
@@ -104,13 +104,13 @@ cmake --install build/Release                      # the configured prefix
 cmake --install build/Release --prefix /opt/smr    # override
 ```
 
-`scripts/local/build.sh` and `scripts/hpc/build.sh` configure the prefix as `build/<BUILD_TYPE>/installed/usr`; a manual configure and `scripts/macos/build.sh` leave it untouched.
+`scripts/linux/build.sh` and `scripts/hpc/build.sh` configure the prefix as `build/<BUILD_TYPE>/installed/usr`; a manual configure and `scripts/macos/build.sh` leave it untouched.
 
 Three scripts package a binary:
 
 - `scripts/linux/package.sh` packages an existing build of `smr` into `smr-<version>-Linux-<arch>.tar.gz` in `OUTPUT_DIR` (default `<repo>/build`), from `BUILD_DIR` (default `<repo>/build/Release`, relative paths resolved against the repository root) which must contain `smr` and be configured with `SMR_STATIC_LINK=ON`. The tarball has one top-level directory `smr-<version>-Linux-<arch>` containing only `smr`, with the version from `src/config.h` and `<arch>` from `uname -m` (for example `smr-1.4.3-Linux-x86_64.tar.gz` with directory `smr-1.4.3-Linux-x86_64`). It needs `tar`, `readelf`, `ldd`, `sha256sum` and `install`, checks that the staged and extracted binary links only glibc base libraries with no unresolved `ldd` entries (warning when glibc exceeds 2.35), and from another directory with `LD_PRELOAD` and `LD_LIBRARY_PATH` unset runs the extracted `smr` on the no-argument flag list (exit 1, `* Version <version> Linux` banner) and, when `python3` and `tests/generate_synthetic.py` are available, on `--make-besd` and an SMR analysis run (skipped with a warning otherwise). Pass `-h` for usage or `KEEP_STAGE=1` to keep staging files; it prints the tarball path and SHA256 at the end.
-- `scripts/macos/build.sh -p` builds `smr` (configuring `build/<BUILD_TYPE>` first if missing or given `-g`), copies it into `build/<BUILD_TYPE>/package` and runs `dylibbundler` to collect non-system dylibs (libz, libomp) in `libs/` and rewrite install names to `@executable_path/libs/`, writing `build/<BUILD_TYPE>/smr-<version>-macOS-<arch>.zip` with one top-level directory `smr-<version>-macOS-<arch>` holding `smr` and `libs/`. It needs `dylibbundler`, `zip` and `codesign`, with the version from `src/config.h` and `<arch>` from `uname -m`. After `dylibbundler` it re-signs `libs/*.dylib` and `smr` ad hoc with `codesign` and verifies the signatures, and refuses to archive when `otool -L` on `smr` lists dependencies outside `@executable_path/`, `/usr/lib/` or `/System/Library/`. It creates the zip with `COPYFILE_DISABLE=1` and `zip -r -X` so macOS extended attributes do not add `._*` entries.
-- `scripts/hpc/build.sh -i` runs `cmake --install` into the configured prefix, copies the oneMKL kernels `libmkl_avx512.so.2`, `libmkl_avx2.so.2` and `libmkl_def.so.2` into its `lib/` and strips them, and builds an AppImage of the install tree with `linuxdeploy` and `appimagetool`, which it takes from `LINUX_DEPLOY_BIN` and `APP_IMAGE_TOOL_BIN` with the runtime file from `APP_IMAGE_RUNTIME_FILE`.
+- `scripts/macos/package.sh` packages an existing macOS build (run `scripts/macos/build.sh` first): it takes `smr` from `build/<BUILD_TYPE>` (`BUILD_TYPE` environment variable, default `Release`), copies it into `build/<BUILD_TYPE>/package` and runs `dylibbundler` to collect non-system dylibs (libz, libomp) in `libs/` and rewrite install names to `@executable_path/libs/`, writing `build/<BUILD_TYPE>/smr-<version>-macOS-<arch>.zip` with one top-level directory `smr-<version>-macOS-<arch>` holding `smr` and `libs/`. It needs `dylibbundler`, `zip`, `codesign` and `otool`, with the version from `src/config.h` and `<arch>` from `uname -m`. After `dylibbundler` it re-signs `libs/*.dylib` and `smr` ad hoc with `codesign` and verifies the signatures, and refuses to archive when `otool -L` on `smr` lists dependencies outside `@executable_path/`, `/usr/lib/` or `/System/Library/`. It creates the zip with `COPYFILE_DISABLE=1` and `zip -r -X` so macOS extended attributes do not add `._*` entries. Pass `-h` for usage.
+- `scripts/hpc/package.sh` packages an existing HPC build (run `scripts/hpc/build.sh -g` first to configure and build with the install prefix): after loading the site modules `gcc/11.2.0 cmake intelmkl`, it runs `cmake --install` into the configured prefix, copies the oneMKL kernels `libmkl_avx512.so.2`, `libmkl_avx2.so.2` and `libmkl_def.so.2` into its `lib/` and strips them, and builds an AppImage of the install tree with `linuxdeploy` and `appimagetool`, which it takes from `LINUX_DEPLOY_BIN` and `APP_IMAGE_TOOL_BIN` with the runtime file from `APP_IMAGE_RUNTIME_FILE`. Pass `-h` for usage.
 
 ### GitHub releases
 
@@ -123,12 +123,12 @@ Three scripts package a binary:
 
 ## macOS
 
-`scripts/macos/build.sh` and `scripts/local/build.sh` both build on macOS. Both set `OpenMP_ROOT=/opt/homebrew/opt/libomp`, the Homebrew `libomp` prefix, so that `find_package(OpenMP REQUIRED)` finds the library; `scripts/macos/build.sh` keeps a value given in the environment. It defaults to `BUILD_TYPE=Release`, `SMR_BLAS_BACKEND=none` and the default generator, and writes `build/Release/smr`. OneMKL is disabled on macOS, so every macOS build links the `eigen` tree of the package and uses Eigen's native backend unless `SMR_BLAS_BACKEND=openblas` is chosen. On Apple Silicon CMake downloads `gcta_linalg` (`macos-arm64`) into `<build>/_deps` unless `GCTA_LINALG_DIR` is set in the environment.
+On macOS, build with `scripts/macos/build.sh` (or configure manually). It sets `OpenMP_ROOT` to `/opt/homebrew/opt/libomp` by default, the Homebrew `libomp` prefix, so that `find_package(OpenMP REQUIRED)` finds the library, and keeps a value given in the environment. It defaults to `BUILD_TYPE=Release`, `SMR_BLAS_BACKEND=none` and the default generator, and writes `build/Release/smr`. OneMKL is disabled on macOS, so every macOS build links the `eigen` tree of the package and uses Eigen's native backend unless `SMR_BLAS_BACKEND=openblas` is chosen. On Apple Silicon CMake downloads `gcta_linalg` (`macos-arm64`) into `<build>/_deps` unless `GCTA_LINALG_DIR` is set in the environment.
 
-Ordinary builds need neither `dylibbundler` nor `zip`; `scripts/macos/build.sh -p` needs `dylibbundler`, `zip` and `codesign`, and after `dylibbundler` it re-signs `libs/*.dylib` and `smr` ad hoc with `codesign` and verifies the signatures ([Install and packages](#install-and-packages)).
+Ordinary builds with `scripts/macos/build.sh` need neither `dylibbundler` nor `zip`; `scripts/macos/package.sh` needs `dylibbundler`, `zip` and `codesign`, and after `dylibbundler` it re-signs `libs/*.dylib` and `smr` ad hoc with `codesign` and verifies the signatures ([Install and packages](#install-and-packages)).
 
 ## HPC clusters
 
 `scripts/hpc/build.sh` targets a cluster that provides the `module` command. It runs `module load gcc/11.2.0 cmake intelmkl`, defaults to `BUILD_TYPE=Release` and `SMR_BLAS_BACKEND=mkl`, and configures `build/<BUILD_TYPE>` with `-DCMAKE_TOOLCHAIN_FILE=cmake/hpc-toolchain.cmake`, which pins `gcc` and `g++` under `/soft/compiler/gcc/gcc-11.2.0/bin` and `MKL_DIR` to `/soft/compiler/intel/oneapi-2022.2/mkl/2022.1.0/lib/cmake/mkl`. The module names and paths belong to one site; adapt them to your cluster. Unlike the other two scripts it configures only when `-g` is given, so pass `-g` on the first run. CMake downloads `gcta_linalg` into `<build>/_deps` when `GCTA_LINALG_DIR` is unset in the environment; on a cluster whose glibc is older than the prebuilt archive's, build a local package and set `GCTA_LINALG_DIR`.
 
-`-i` installs and builds an AppImage ([Install and packages](#install-and-packages)). It bundles the oneMKL kernels from `MKL_LIBDIR`, which defaults to `$MKLROOT/lib/intel64` or, without `MKLROOT`, to `/soft/compiler/intel/oneapi-2022.2/mkl/2022.1.0/lib/intel64`.
+`scripts/hpc/package.sh` installs and builds an AppImage ([Install and packages](#install-and-packages)) from a build configured with `scripts/hpc/build.sh -g`. It bundles the oneMKL kernels from `MKL_LIBDIR`, which defaults to `$MKLROOT/lib/intel64` or, without `MKLROOT`, to `/soft/compiler/intel/oneapi-2022.2/mkl/2022.1.0/lib/intel64`.

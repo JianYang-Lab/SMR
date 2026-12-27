@@ -212,7 +212,7 @@ endif()
 include(GNUInstallDirs)
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 
-# Required by AppImage packaging (scripts/hpc/build.sh, linuxdeploy)
+# Required by AppImage packaging (scripts/hpc/package.sh, linuxdeploy)
 install(FILES resources/smr.desktop DESTINATION share/applications)
 install(FILES resources/smr.png DESTINATION share/icons/hicolor/256x256/apps)
 install(FILES resources/smr.svg DESTINATION share/icons/hicolor/scalable/apps)

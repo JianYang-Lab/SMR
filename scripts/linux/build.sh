@@ -46,11 +46,6 @@ function parse_args {
 function run {
     parse_args "$@"
 
-    # Set OpenMP root for macOS (Homebrew libomp)
-    if [[ "$(uname)" == "Darwin" ]]; then
-        export OpenMP_ROOT=/opt/homebrew/opt/libomp
-    fi
-    
     build_dir="${CWD}/build/${BUILD_TYPE}"
 
     if [[ $cmake_gen == 1 || ! -d "$build_dir" ]]; then

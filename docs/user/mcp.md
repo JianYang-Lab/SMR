@@ -1,20 +1,20 @@
-# Using SMR with AI Tools (Claude, Codex, OpenCode)
+# SMR MCP server
 
-The SMR source tree includes an MCP (Model Context Protocol) server at `.claude/mcp/smr_mcp_server.py` that lets you invoke SMR functionality through AI tools such as Claude, Codex, and OpenCode via natural language conversation. It exposes 17 tools, including the `run_raw_command` escape hatch.
+The SMR source tree includes an MCP (Model Context Protocol) server at `scripts/mcp/smr_mcp_server.py` that lets you invoke SMR functionality through AI tools such as Codex and OpenCode via natural language conversation. It exposes 17 tools, including the `run_raw_command` escape hatch.
 
 ## Prerequisites
 
 - Python 3.8+ (the MCP server depends only on the Python standard library; no packages need to be installed)
-- A built `smr` binary (see the [build guide](../../docs/build.md)); the repository packaging scripts do not ship the MCP server
+- A built `smr` binary (see the [build guide](../build.md)); the repository packaging scripts do not ship the MCP server
 
 ## Source Tree Layout
 
-The server script lives in the source tree at `.claude/mcp/smr_mcp_server.py`:
+The server script lives in the source tree at `scripts/mcp/smr_mcp_server.py`:
 
 ```
 <SMR_DIR>/
 ├── build/Release/smr                 # binary from a cmake -B build/Release build (or build/smr from -B build)
-└── .claude/mcp/
+└── scripts/mcp/
     └── smr_mcp_server.py             # MCP server script
 ```
 
@@ -22,7 +22,7 @@ In the configuration examples below, replace `<SMR_DIR>` with the absolute path 
 
 1. `SMR_BIN`, when the environment variable is set (returned as-is even if the path does not exist, so execution then reports the error)
 2. `smr` found on `PATH`
-3. `../smr`, `../../build/smr` and `../../smr` relative to the script's directory (`.claude/mcp/`), in that order
+3. `../smr`, `../../build/smr` and `../../smr` relative to the script's directory (`scripts/mcp/`), in that order
 4. `./build/smr` and `./smr` relative to the server's working directory, in that order
 5. Otherwise the plain name `smr` (resolved through `PATH` at execution time)
 
@@ -56,16 +56,16 @@ The MCP server exposes 17 tools. The AI automatically selects the appropriate to
 
 ## Configuration
 
-### 1. Claude Desktop (macOS)
+### 1. Generic MCP client (`mcpServers` JSON)
 
-Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
+For clients that read a `mcpServers` JSON object in their MCP configuration file, add:
 
 ```json
 {
   "mcpServers": {
     "smr": {
       "command": "python3",
-      "args": ["<SMR_DIR>/.claude/mcp/smr_mcp_server.py"],
+      "args": ["<SMR_DIR>/scripts/mcp/smr_mcp_server.py"],
       "env": {
         "SMR_BIN": "<SMR_DIR>/build/Release/smr"
       }
@@ -74,29 +74,9 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json`:
 }
 ```
 
-Restart Claude Desktop after saving.
+Restart the client after saving if it does not reload MCP configuration automatically.
 
-### 2. Claude Code
-
-Create `.mcp.json` in your project root:
-
-```json
-{
-  "mcpServers": {
-    "smr": {
-      "command": "python3",
-      "args": ["<SMR_DIR>/.claude/mcp/smr_mcp_server.py"],
-      "env": {
-        "SMR_BIN": "<SMR_DIR>/build/Release/smr"
-      }
-    }
-  }
-}
-```
-
-Or add the same entry to the user-level config at `~/.claude.json`.
-
-### 3. OpenCode
+### 2. OpenCode
 
 Create or edit `opencode.json` in your project root:
 
@@ -104,28 +84,30 @@ Create or edit `opencode.json` in your project root:
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "smr": {
-      "type": "local",
-      "command": ["python3", "<SMR_DIR>/.claude/mcp/smr_mcp_server.py"],
-      "enabled": true,
-      "env": {
-        "SMR_BIN": "<SMR_DIR>/build/Release/smr"
+    "servers": {
+      "smr": {
+        "type": "local",
+        "command": ["python3", "<SMR_DIR>/scripts/mcp/smr_mcp_server.py"],
+        "environment": {
+          "SMR_BIN": "<SMR_DIR>/build/Release/smr"
+        },
+        "protocol": "legacy"
       }
     }
   }
 }
 ```
 
-Restart OpenCode after saving.
+`"protocol": "legacy"` skips probing for newer protocol revisions, since the server speaks the classic MCP `initialize` handshake (`2025-06-18`). OpenCode reloads MCP configuration changes automatically (or run `/reload`).
 
-### 4. Codex (OpenAI)
+### 3. Codex
 
 Add the following to `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.smr]
 command = "python3"
-args = ["<SMR_DIR>/.claude/mcp/smr_mcp_server.py"]
+args = ["<SMR_DIR>/scripts/mcp/smr_mcp_server.py"]
 env = { SMR_BIN = "<SMR_DIR>/build/Release/smr" }
 ```
 

@@ -9,4 +9,4 @@ Software website: https://yanglab.westlake.edu.cn/software/smr/
 - [Build SMR](docs/build.md): dependencies, building, testing, packaging and installing `smr`.
 - [CLI guide](docs/user/cli_guide.md): invocation, actions, option groups, input formats and examples.
 - [Development guide](docs/development/dev.md): source layout, command dispatch, tests and the reference binary.
-- [SMR MCP server](.claude/mcp/CLAUDE_CODE_USAGE.md): client configuration and tools for AI assistants.
+- [SMR MCP server](docs/user/mcp.md): client configuration and tools for AI assistants.

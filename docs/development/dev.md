@@ -19,7 +19,7 @@ Identify the owning layer and read its callers before editing; for a flag,
 | SNP, probe or individual selection | `allele_check`, `freq_check`, `update_geIndx`, `esi_man`, `epi_man` in `src/data/summary/qc_filter.cpp`; `ld_esi_man` in `src/data/genotype/ld_matrix.cpp` | `regression.filters`, `regression.bfile_options`, `regression.bld_e2e_multi`, `unit.smr_numeric` |
 | Infrastructure | `src/infra/` | `unit.utilities`, `regression.mmap_dense` |
 | Module sources, links, test registration | `CMakeLists.txt`, `cmake/`, `tests/CMakeLists.txt` | `architecture.dependency_audit`, `cli.capability_ledger.audit` |
-| MCP server | `.claude/mcp/smr_mcp_server.py` | `regression.mcp` |
+| MCP server | `scripts/mcp/smr_mcp_server.py` | `regression.mcp` |
 
 ## Source layout
 

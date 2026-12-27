@@ -4,7 +4,7 @@ SMR MCP Server
 
 Exposes SMR (Summary-data-based Mendelian Randomization) CLI functionality
 as MCP (Model Context Protocol) tools, enabling conversational invocation
-through Claude or other LLM clients.
+through MCP-compatible AI clients.
 
 Usage:
     python3 smr_mcp_server.py

@@ -26,7 +26,7 @@ triggers:
 - [CLI guide](../../../docs/user/cli_guide.md): invocation, run contract, actions, option groups and text input formats.
 - [Development guide](../../../docs/development/dev.md): source layout, command dispatch, data conventions and regression rules.
 - [Blocked LD computation](../../../docs/development/blocked_ld.md): `.bld` binary layout and blocked algorithm.
-- [SMR MCP server](../../mcp/CLAUDE_CODE_USAGE.md): client configuration and the 17 MCP tools.
+- [SMR MCP server](../../../docs/user/mcp.md): client configuration and the 17 MCP tools.
 - `ChangeLog` for release history and <https://yanglab.westlake.edu.cn/software/smr/> for methods and website documentation.
 
 ## Project facts

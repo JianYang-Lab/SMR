@@ -407,8 +407,10 @@ def build_input_fixtures(input_dir):
         # Stride 17 is coprime to both n_normal values (38 and 39), so this permutes
         # n_normal distinct targets spaced by 0.05 (~816 binary32 ULPs apart in estn).
         # The previous modulo-17 formula squeezed 38-39 targets onto 17 levels 0.04
-        # apart, producing exact estn ties right at method 0's fixed rank cut, where
-        # SMR's unstable qsort(comp_estn) tie order varies across C libraries.
+        # apart, producing exact estn ties right at method 0's fixed rank cut, which the
+        # former qsort ordered differently across C libraries. qc() now keeps the input
+        # order of ties (std::stable_sort, pinned by qc_method0_tied_estn); these targets
+        # stay distinct so the method 1 margins searched for below do not rely on ties.
         base = [1000.0 + ((k * 17) % n_normal - (n_normal - 1) / 2.0) * 0.05 for k in range(n_normal)]
         for low_drop in range(8, 40):
             for high_gain in range(15, 60):
@@ -449,7 +451,24 @@ def build_input_fixtures(input_dir):
     write_dense_besd(qc_dense, qc_snps, qc_probes, qc_cells, sample_size=500)
     write_sparse_besd(qc_sparse, qc_snps, qc_probes, qc_cells, sample_size=500)
 
-    for prefix in (dense_prefix, sparse_prefix, qc_dense, qc_sparse):
+    # qc_method0_tied_estn: the three lowest-estn SNPs of each probe share one (beta, se)
+    # cell, so their estimates are bit-identical in C++ and in the model. Method 0 then cuts
+    # exactly the first two of them in (chr, bp) order only while qc() keeps the input order
+    # of tied SNPs; an unstable sort drops a different pair per C library.
+    tied_low_cell = cell_for_estn(0.25, 980.0, 1.0)
+    qc_tied_cells = {}
+    for pi, group in enumerate((0, 1)):
+        base_bp = 1_000_000 if group == 0 else 3_000_000
+        for k in range(41):
+            si = qc_si[1, base_bp + k * 2_000]
+            if k < 3:
+                qc_tied_cells[pi, si] = tied_low_cell
+            else:
+                qc_tied_cells[pi, si] = cell_for_estn(0.25, 1000.0, 1.0 + 0.03 * (k % 5))
+    qc_tied_dense = input_dir / "qc_tied_dense"
+    write_dense_besd(qc_tied_dense, qc_snps, qc_probes, qc_tied_cells, sample_size=500)
+
+    for prefix in (dense_prefix, sparse_prefix, qc_dense, qc_sparse, qc_tied_dense):
         check_written_besd(prefix)
 
     return {
@@ -461,6 +480,7 @@ def build_input_fixtures(input_dir):
         "qc_probes": qc_probes,
         "qc_dense": qc_dense,
         "qc_sparse": qc_sparse,
+        "qc_tied_dense": qc_tied_dense,
     }
 
 
@@ -2348,6 +2368,18 @@ def run_suite(binary, fixtures, suite_dir, log_dir):
     )
     if [stats["rmnum"] for _, stats in qc0_exp["qc_summary"]] != [2, 2] or len(qc0_exp["qc_outliers"]) != 4:
         raise AssertionError("QC method 0 small-sample expectation mismatch")
+
+    # qc() keeps the input order of SNPs tied on estimated sample size, so method 0 cuts
+    # exactly the first two of three bit-identical low cells per probe, in (chr, bp) order.
+    qc0_tied_dir = fresh_dir(suite_dir / "qc_method0_tied_estn")
+    qc0_tied_exp = make_sparse_and_check(
+        binary, "qc_method0_tied_estn", fx["qc_tied_dense"], qc0_tied_dir / "out",
+        sparse_selection_options(cis_kb=100, trans_kb=30, trans_p=0, other_p=0, extract_cis=True, qc=(0, 99, True), addn=500),
+        qc0_tied_dir, log_dir,
+    )
+    tied_cut = [(probe["id"], item["id"]) for probe, item in qc0_tied_exp["qc_outliers"]]
+    if tied_cut != [("QP1", "q0_0"), ("QP1", "q0_1"), ("QP2", "q1_0"), ("QP2", "q1_1")]:
+        raise AssertionError(f"Tied estn SNPs lost their input order at method 0's cut: {tied_cut}")
 
     # 9. Region extraction windows/chromosomes and allele/frequency QC overloads.
     run_region_and_freq_qc_scenarios(binary, fixtures, suite_dir, log_dir)

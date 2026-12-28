@@ -2202,12 +2202,14 @@
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "qc_z50"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "qc_z3_default"},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "qc_method0"},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "qc_method0_tied_estn"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "qc_mad_unimplemented"},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "qc_bad_method"}
       ],
       "behavioral_cases": [
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "qc_z4_dense", "asserts": "QC method 1 writes exact surviving cells, .qc.summary rmnum values and .outlier rows."},
         {"ctest": "regression.data_management", "kind": "positive", "scenario": "qc_method0", "asserts": "QC method 0 cuts the lowest-estn SNPs with a different exact outlier set."},
+        {"ctest": "regression.data_management", "kind": "positive", "scenario": "qc_method0_tied_estn", "asserts": "QC method 0 keeps the input order of SNPs tied on estimated sample size: the first two tied SNPs in (chr, bp) order are cut and the third survives."},
         {"ctest": "regression.data_management", "kind": "negative", "scenario": "qc_mad_unimplemented", "asserts": "--beqtl-qc 2 exits 1 with 'MAD method is comming soon.'."}
       ]
     },

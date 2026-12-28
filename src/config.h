@@ -1,2 +1,2 @@
 #pragma once
-#define SMR_VERSION "1.4.3"
+#define SMR_VERSION "1.5.0"

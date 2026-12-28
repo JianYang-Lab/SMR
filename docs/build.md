@@ -114,7 +114,7 @@ Three scripts package a binary:
 
 ### GitHub releases
 
-`.github/workflows/package.yml` builds and publishes release packages when a tag is pushed (`push` on tags matching `"**"`; there is no `workflow_dispatch`). Before any build starts, a version check fails unless the tag, with one optional leading `v` removed, equals `SMR_VERSION` in `src/config.h` (for `1.4.3`, both `1.4.3` and `v1.4.3` pass).
+`.github/workflows/package.yml` builds and publishes release packages when a tag is pushed (`push` on tags matching `"**"`; there is no `workflow_dispatch`). Before any build starts, a version check fails unless the tag, with one optional leading `v` removed, equals `SMR_VERSION` in `src/config.h` (for `1.5.0`, both `1.5.0` and `v1.5.0` pass).
 
 - Linux is built on `ubuntu-22.04` with the `mkl` backend and static linking, and runs the full CTest suite before packaging; macOS is built on `macos-15` (arm64) with the `none` backend. The release files are `smr-<version>-Linux-x86_64.tar.gz` (top-level directory `smr-<version>-Linux-x86_64/` containing `smr`) and `smr-<version>-macOS-arm64.zip` (top-level directory `smr-<version>-macOS-arm64/` containing `smr` and `libs/`).
 - Each archive is extracted and smoke-tested before upload: the Linux tarball is tested on the runner by `scripts/linux/package.sh` and again in a clean `ubuntu:22.04` container without compilers or oneMKL, and the macOS zip is tested unzipped on `macos-15`, each checking the no-argument flag list, `--make-besd` and an SMR analysis run.

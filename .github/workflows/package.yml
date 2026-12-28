@@ -1,16 +1,19 @@
-name: Tagged portable packages
+name: Portable package release
 
 on:
-  push:
-    tags:
-      - "**"
+  workflow_call:
+    inputs:
+      source_ref:
+        description: Branch, tag ref, or commit to build
+        required: true
+        type: string
+      release_tag:
+        description: GitHub Release tag to create or update
+        required: true
+        type: string
 
 permissions:
   contents: read
-
-concurrency:
-  group: tagged-portable-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   prepare:
@@ -24,9 +27,11 @@ jobs:
       source_sha: ${{ steps.version.outputs.source_sha }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.source_ref }}
       - id: version
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
           version=$(sed -n 's/^#define SMR_VERSION "\([^"]*\)"$/\1/p' src/config.h)
@@ -234,7 +239,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Publish ${{ github.ref_name }}
+    name: Publish ${{ inputs.release_tag }}
     needs: [prepare, linux, macos]
     runs-on: ubuntu-22.04
     timeout-minutes: 30
@@ -242,9 +247,9 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      RELEASE_TAG: ${{ github.ref_name }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
       VERSION: ${{ needs.prepare.outputs.version }}
-      SOURCE_REF: ${{ github.ref }}
+      SOURCE_REF: ${{ inputs.source_ref }}
       SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
     steps:
       - name: Download Linux package

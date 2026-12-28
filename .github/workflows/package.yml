@@ -11,13 +11,18 @@ on:
         description: GitHub Release tag to create or update
         required: true
         type: string
+      rolling:
+        description: Publish a rolling prerelease and move the tag to the built commit
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   prepare:
-    name: Validate version tag
+    name: Resolve source
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     permissions:
@@ -25,6 +30,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       source_sha: ${{ steps.version.outputs.source_sha }}
+      should_build: ${{ steps.version.outputs.should_build }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -32,20 +38,75 @@ jobs:
       - id: version
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
+          ROLLING: ${{ inputs.rolling }}
+          SOURCE_REF: ${{ inputs.source_ref }}
         run: |
           set -euo pipefail
           version=$(sed -n 's/^#define SMR_VERSION "\([^"]*\)"$/\1/p' src/config.h)
           [[ -n "${version}" ]] || { echo "cannot read SMR_VERSION from src/config.h" >&2; exit 1; }
-          if [[ "${RELEASE_TAG#v}" != "${version}" ]]; then
+          source_sha=$(git rev-parse HEAD)
+          if [[ "${ROLLING}" != "true" && "${RELEASE_TAG#v}" != "${version}" ]]; then
             echo "::error::tag '${RELEASE_TAG}' does not match SMR_VERSION '${version}' (expected '${version}' or 'v${version}')"
             exit 1
           fi
+          should_build=true
+          if [[ "${ROLLING}" == "true" ]]; then
+            # Query remote tags directly so results do not depend on which tags
+            # checkout fetched. Peel annotated tags via ^{} so tag object SHAs
+            # are never compared with the commit SHA. Formal release tags match
+            # tagged.yml ("**" minus nightly-dev); rolling tags are the nightly-*
+            # ones.
+            all_tags=$(git ls-remote --tags origin)
+            decision=$(printf '%s\n' "${all_tags}" | awk -v rolling="${RELEASE_TAG}" -v head="${source_sha}" '
+              {
+                if (index($2, "refs/tags/") != 1) next
+                name = substr($2, 11)
+                if (name == "") next
+                if (substr(name, length(name) - 2) == "^{}") {
+                  name = substr(name, 1, length(name) - 3)
+                  peeled[name] = $1
+                } else {
+                  direct[name] = $1
+                }
+              }
+              END {
+                rolling_sha = ""
+                if (rolling in peeled) rolling_sha = peeled[rolling]
+                else if (rolling in direct) rolling_sha = direct[rolling]
+                if (rolling_sha != "" && rolling_sha == head) {
+                  printf "rolling %s\n", rolling
+                } else {
+                  found = ""
+                  for (name in direct) {
+                    if (index(name, "nightly-") == 1) continue
+                    sha = (name in peeled) ? peeled[name] : direct[name]
+                    if (sha == head) { found = name; break }
+                  }
+                  if (found != "") printf "tagged %s\n", found
+                  else print "build -"
+                }
+              }
+            ')
+            kind=${decision%% *}
+            matched=${decision#* }
+            if [[ "${kind}" == "rolling" ]]; then
+              should_build=false
+              echo "::notice::Skipping ${RELEASE_TAG}: ${SOURCE_REF} HEAD (${source_sha}) already matches rolling tag ${matched}; no new commit to package."
+            elif [[ "${kind}" == "tagged" ]]; then
+              should_build=false
+              echo "::notice::Skipping ${RELEASE_TAG}: ${SOURCE_REF} HEAD (${source_sha}) is tagged as ${matched}, which builds a formal tag release via tagged.yml."
+            else
+              echo "Neither rolling tag ${RELEASE_TAG} nor a formal release tag points to ${SOURCE_REF} HEAD (${source_sha}); building."
+            fi
+          fi
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
-          echo "source_sha=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
+          echo "source_sha=${source_sha}" >> "${GITHUB_OUTPUT}"
+          echo "should_build=${should_build}" >> "${GITHUB_OUTPUT}"
 
   linux:
     name: Linux mkl x86_64 package
     needs: prepare
+    if: needs.prepare.outputs.should_build == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     permissions:
@@ -151,6 +212,7 @@ jobs:
   macos:
     name: macOS none arm64 package
     needs: prepare
+    if: needs.prepare.outputs.should_build == 'true'
     runs-on: macos-15
     timeout-minutes: 60
     permissions:
@@ -241,6 +303,7 @@ jobs:
   publish:
     name: Publish ${{ inputs.release_tag }}
     needs: [prepare, linux, macos]
+    if: needs.prepare.outputs.should_build == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     permissions:
@@ -248,6 +311,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ inputs.release_tag }}
+      ROLLING: ${{ inputs.rolling }}
       VERSION: ${{ needs.prepare.outputs.version }}
       SOURCE_REF: ${{ inputs.source_ref }}
       SOURCE_SHA: ${{ needs.prepare.outputs.source_sha }}
@@ -277,8 +341,14 @@ jobs:
           set -euo pipefail
           built_at=$(date -u +'%Y-%m-%d %H:%M:%S UTC')
           notes="${RUNNER_TEMP}/release-notes.md"
-          cat > "${notes}" <<EOF
-          SMR ${VERSION} (${SOURCE_REF}, commit \`${SOURCE_SHA}\`, built ${built_at}).
+          if [[ "${ROLLING}" == "true" ]]; then
+            printf 'Nightly build of `%s` at commit `%s`: SMR %s plus unreleased changes, built %s. It is a pre-release and not the latest stable release.\n' \
+              "${SOURCE_REF}" "${SOURCE_SHA}" "${VERSION}" "${built_at}" > "${notes}"
+          else
+            printf 'SMR %s (%s, commit `%s`, built %s).\n' \
+              "${VERSION}" "${SOURCE_REF}" "${SOURCE_SHA}" "${built_at}" > "${notes}"
+          fi
+          cat >> "${notes}" <<EOF
 
           Assets:
           - \`smr-${VERSION}-Linux-x86_64.tar.gz\`: self-contained Linux x86_64 binary built with SMR_BLAS_BACKEND=mkl and SMR_STATIC_LINK=ON on Ubuntu 22.04 (glibc 2.35 or newer, CPU x86-64-v3 or newer); oneMKL, libstdc++, libgomp and zlib are linked statically. Extract with \`tar -xzf\` and run \`./smr-${VERSION}-Linux-x86_64/smr\`.
@@ -287,7 +357,50 @@ jobs:
           \`smr\` prints its banner and full flag list and exits 1 when run with no arguments (there is no \`--help\` or \`--version\` flag). Verify downloads with \`sha256sum -c SHA256SUMS\` (Linux) or \`shasum -a 256 -c SHA256SUMS\` (macOS).
           EOF
           assets=("${PWD}/dist/release/"*)
-          if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
+          if [[ "${ROLLING}" == "true" ]]; then
+            # Upload and publish every asset before moving the tag so a failed
+            # publish leaves the tag off SOURCE_SHA and the next run retries.
+            if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
+              created_draft=false
+            else
+              gh release create "${RELEASE_TAG}" \
+                --repo "${GITHUB_REPOSITORY}" \
+                --target "${SOURCE_SHA}" \
+                --title "Nightly ${RELEASE_TAG#nightly-} (${built_at})" \
+                --notes-file "${notes}" \
+                --prerelease \
+                --latest=false \
+                --draft
+              created_draft=true
+            fi
+            stage_release() {
+              gh release upload "${RELEASE_TAG}" "${assets[@]}" \
+                --repo "${GITHUB_REPOSITORY}" \
+                --clobber &&
+              gh release edit "${RELEASE_TAG}" \
+                --repo "${GITHUB_REPOSITORY}" \
+                --title "Nightly ${RELEASE_TAG#nightly-} (${built_at})" \
+                --notes-file "${notes}" \
+                --prerelease \
+                --latest=false \
+                --draft=false
+            }
+            if ! stage_release; then
+              # A new draft auto-creates the tag at SOURCE_SHA before staging;
+              # roll back only that new draft/tag so the same-commit skip never
+              # hides an unpublished commit.
+              if [[ "${created_draft}" == "true" ]]; then
+                gh release delete "${RELEASE_TAG}" \
+                  --repo "${GITHUB_REPOSITORY}" \
+                  --yes \
+                  --cleanup-tag || true
+              fi
+              exit 1
+            fi
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/${RELEASE_TAG}" \
+              -f sha="${SOURCE_SHA}" \
+              -F force=true > /dev/null
+          elif gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1; then
             gh release upload "${RELEASE_TAG}" "${assets[@]}" \
               --repo "${GITHUB_REPOSITORY}" \
               --clobber

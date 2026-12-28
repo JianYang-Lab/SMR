@@ -1,0 +1,35 @@
+name: Nightly portable packages
+
+on:
+  # 02:37 in UTC+8. Off the UTC top-of-hour Actions backlog and offset from
+  # GCTA's 02:17 nightly so the two do not compete for macOS runners.
+  schedule:
+    - cron: "37 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-portable
+  # Never interrupt an active publish; queued runs re-check dev HEAD
+  # against the rolling tag.
+  cancel-in-progress: false
+
+jobs:
+  package:
+    # Schedules only fire on the default branch; apply the same restriction to
+    # manual dispatches so feature branches cannot overwrite rolling releases.
+    if: github.ref_name == github.event.repository.default_branch
+    name: Nightly ${{ matrix.branch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: [dev]
+    uses: ./.github/workflows/package.yml
+    with:
+      source_ref: ${{ matrix.branch }}
+      release_tag: nightly-${{ matrix.branch }}
+      rolling: true
+    permissions:
+      contents: write

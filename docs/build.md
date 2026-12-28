@@ -52,7 +52,7 @@ The variables to decide at configure time:
   - `openblas`: a system OpenBLAS, found on the default library search paths or under `OPENBLAS_ROOT` (a cache entry or an environment variable); when none is installed, CPM builds OpenBLAS from source.
   - `none`: Eigen's native backend.
   - `-DBUILD_WITH_MKL=OFF` is the legacy switch that turns the `mkl` backend into `none`.
-- `BUILD_WITH_MIMALLOC` (default `ON`): links mimalloc as the global allocator.
+- `BUILD_WITH_MIMALLOC` (default `ON`): links mimalloc as the global allocator: the static library, except on macOS, where the single mimalloc object file is linked because an archive leaves out the malloc-zone registration that routes allocations made inside system libraries through mimalloc.
 - `SMR_STATIC_LINK` (default `OFF`): Linux-only option that statically links the C++ runtime, `libgomp`, zlib and, for the `mkl` backend, oneMKL into `smr`, leaving only glibc base libraries dynamically linked (an `ON` value outside Linux fails at configure time). It requires GCC's static C++ and OpenMP runtime archives and, for `mkl`, an installed oneMKL with its static libraries. `scripts/linux/package.sh` requires a build configured with it.
 - `BUILD_TESTING` (default `ON`, from CTest): registers the tests.
 

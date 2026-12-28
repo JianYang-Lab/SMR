@@ -37,9 +37,7 @@ void read_esi_file(EqtlData* eqtlinfo, const std::string& esifile, bool prtscr) 
   char* buf = line_buf.data();
   int lineNum = 0;
   bool ptrnullfrq = false, warn1 = false, warn2 = false;
-  // A directory opens for reading but cannot yield a line: do not seek, reserve or read it.
-  const bool is_dir = is_directory_stream(esi_fp);
-  const std::size_t est_lines = is_dir ? 0 : estimate_lines_from_file(esi_fp, 40);
+  const std::size_t est_lines = estimate_lines_from_file(esi_fp, 40);
   eqtlinfo->esi_chr_.reserve(est_lines);
   eqtlinfo->esi_rs_.reserve(est_lines);
   eqtlinfo->esi_gd_.reserve(est_lines);
@@ -51,7 +49,7 @@ void read_esi_file(EqtlData* eqtlinfo, const std::string& esifile, bool prtscr) 
   eqtlinfo->snp_name_map_.reserve(est_lines);
 
   std::string_view cols[10];
-  while (!is_dir && std::fgets(buf, static_cast<int>(MAX_LINE_SIZE), esi_fp)) {
+  while (std::fgets(buf, static_cast<int>(MAX_LINE_SIZE), esi_fp)) {
     if (buf[0] == '\0' || buf[0] == '\n' || buf[0] == '\r') continue;
 
     const int col_num = split_tokens_view(buf, cols, 10);
@@ -270,9 +268,7 @@ void read_epi_file(EqtlData* eqtlinfo, const std::string& epifile, bool prtscr) 
   std::vector<char> line_buf(MAX_LINE_SIZE);
   char* buf = line_buf.data();
   int rowNum = 0;
-  // A directory opens for reading but cannot yield a line: do not seek, reserve or read it.
-  const bool is_dir = is_directory_stream(epi_fp);
-  const std::size_t est_lines = is_dir ? 0 : estimate_lines_from_file(epi_fp, 40);
+  const std::size_t est_lines = estimate_lines_from_file(epi_fp, 40);
   eqtlinfo->epi_chr_.reserve(est_lines);
   eqtlinfo->epi_prb_id_.reserve(est_lines);
   eqtlinfo->epi_gd_.reserve(est_lines);
@@ -283,7 +279,7 @@ void read_epi_file(EqtlData* eqtlinfo, const std::string& epifile, bool prtscr) 
   eqtlinfo->probe_name_map_.reserve(est_lines);
 
   std::string_view cols[10];
-  while (!is_dir && std::fgets(buf, static_cast<int>(MAX_LINE_SIZE), epi_fp)) {
+  while (std::fgets(buf, static_cast<int>(MAX_LINE_SIZE), epi_fp)) {
     rowNum++;
     if (buf[0] == '\0' || buf[0] == '\n' || buf[0] == '\r') continue;
 

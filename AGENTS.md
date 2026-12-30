@@ -10,6 +10,10 @@ Preserve CLI flags, argument arity, parser side effects, dispatch order and outp
 
 Never touch `third_party/` or `cmake/CPM.cmake`.
 
+## License
+
+The root `LICENSE` is GPL v2. Do not rewrite or harmonize source-file copyright or license headers without explicit maintainer approval.
+
 ## Verification
 
 Run these gates before committing (full policy in the [development guide](docs/development/dev.md#regression-requirements)):
